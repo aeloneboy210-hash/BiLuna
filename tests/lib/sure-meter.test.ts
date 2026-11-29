@@ -42,3 +42,10 @@ describe('splitConfidence', () => {
     expect(splitConfidence('Please rest.')).toBeNull()
   })
 })
+
+describe('learning answers', () => {
+  it('reads established science as fairly sure', () => {
+    expect(sureLevel('This is well-established biology; a doctor can answer questions about your own body.')).toBe(3)
+    expect(sureLevel('এটি প্রতিষ্ঠিত জীববিজ্ঞান।')).toBe(3)
+  })
+})

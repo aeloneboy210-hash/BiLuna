@@ -151,9 +151,13 @@ export async function askBiLuna(
       const first = checkReply(marked, lang)
       // A short calm reply to swearing ("মনে হচ্ছে মনটা ভালো নেই…") can trip the advice check and get a confidence
       // line it does not need. With no health topic in the chat and no long answer, it stays small talk.
+      // The same for a short off-topic reply that ends by inviting a health question but forgot its small-talk
+      // mark: the "How sure I am" line under it would sit under nothing.
+      const bare = first.ok ? dropConfidence(first.text) : ''
+      const invites = !hasConfidence(opts.text) && /[?？]\s*$/.test(bare)
       const checked =
-        rude && !cards.length && first.ok && first.kind === 'answer' && dropConfidence(first.text).length < 250
-          ? { ...first, text: dropConfidence(first.text), kind: 'smallTalk' as const }
+        ((rude && bare.length < 250) || (invites && bare.length < 500)) && !cards.length && first.ok && first.kind === 'answer'
+          ? { ...first, text: bare, kind: 'smallTalk' as const }
           : first
       // BiLuna never gives a dose. One the patient wrote, or one read from their own uploaded prescription
       // (the ✅ ⚠️ ❓ lines BiLuna writes for each medicine it reads), may be repeated; any other amount, in

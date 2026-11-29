@@ -10,7 +10,12 @@ const UNSURE = [
   /(নিশ্চিত নই|নিশ্চিত না|বলা যায় না|বলতে পারছি না|জানি না|সাধারণ তথ্য)/,
   /\bnot (fairly |very |completely )?sure\b/i,
 ]
-const FAIRLY = [/\b(fairly|quite|very|completely|absolutely) sure\b/i, /\bconfident\b/i, /(মোটামুটি নিশ্চিত|বেশ নিশ্চিত)/]
+const FAIRLY = [
+  /\b(fairly|quite|very|completely|absolutely) sure\b/i,
+  /\bconfident\b/i,
+  /\bwell[- ]established\b|\btextbook\b|\bbasic (?:biology|science)\b/i,
+  /(মোটামুটি নিশ্চিত|বেশ নিশ্চিত|প্রতিষ্ঠিত)/,
+]
 const LIKELY = [/\b(likely|probably|most often|usually|commonly)\b/i, /(সম্ভবত|সাধারণত)/]
 
 export function sureLevel(text: string): SureLevel {

@@ -461,3 +461,13 @@ test('a real health answer to a rude message keeps its confidence line', async (
   const r = await askBiLuna([{ author: 'patient', body: 'this fucking cough will not stop' }], 'en', { generate: f.generate })
   expect(r.ok && r.kind).toBe('answer')
 })
+
+test('a short reply that only invites a health question gets no confidence line', async () => {
+  // The reply a November tester got, with a "How sure I am" line under it.
+  const f = fake(
+    'I am here to help you with your health and medical concerns. If you have a question about physical health, symptoms, or understanding a medical report, I am happy to help with that. Is there something bothering your body or health that you would like to talk about?',
+  )
+  const r = await askBiLuna([{ author: 'patient', body: 'write me a poem' }], 'en', { generate: f.generate })
+  expect(r.ok && r.kind).not.toBe('answer')
+  expect(r.ok && r.text).not.toContain('How sure I am')
+})
