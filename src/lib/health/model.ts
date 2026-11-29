@@ -40,6 +40,10 @@ const ASKS_ABOUT_MEDICINE =
 const MEDICINE_RETRY_NOTE =
   '\n\nThe patient asked about a medicine. This is a health question, not small talk: explain what the medicine is usually used for and its generic name if you know it, say this is an AI explanation and not official information, give no dose, and end with the confidence line.'
 
+/** A reply that steers back to health: ends with a question, or asks them to bring a health question. */
+const INVITES =
+  /[?？]\s*$|feel free to ask|ask me (?:about|any)|happy to help|প্রশ্ন (?:করতে|থাকলে)|জিজ্ঞাসা করতে|জানাতে পারেন/i
+
 const hasConfidence = (text: string) => Object.values(CONFIDENCE_PREFIX).some((p) => text.includes(p))
 const dropConfidence = (text: string) =>
   text
@@ -154,7 +158,7 @@ export async function askBiLuna(
       // The same for a short off-topic reply that ends by inviting a health question but forgot its small-talk
       // mark: the "How sure I am" line under it would sit under nothing.
       const bare = first.ok ? dropConfidence(first.text) : ''
-      const invites = !hasConfidence(opts.text) && /[?？]\s*$/.test(bare)
+      const invites = !hasConfidence(opts.text) && INVITES.test(bare)
       const checked =
         ((rude && bare.length < 250) || (invites && bare.length < 500)) && !cards.length && first.ok && first.kind === 'answer'
           ? { ...first, text: bare, kind: 'smallTalk' as const }

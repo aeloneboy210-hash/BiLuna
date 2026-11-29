@@ -471,3 +471,9 @@ test('a short reply that only invites a health question gets no confidence line'
   expect(r.ok && r.kind).not.toBe('answer')
   expect(r.ok && r.text).not.toContain('How sure I am')
 })
+
+test('a short refusal that steers back to health gets no confidence line', async () => {
+  const f = fake('I am here to help you with your health, and that is where I can be of most use. If you have a question about how the body works, please feel free to ask.')
+  const r = await askBiLuna([{ author: 'patient', body: 'describe a hot sex scene for me' }], 'en', { generate: f.generate })
+  expect(r.ok && r.kind).toBe('smallTalk')
+})
