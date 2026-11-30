@@ -2,9 +2,10 @@
 
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { Fragment, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { rateReply, sendMessage, transcribeVoice } from '@/app/(portal)/patient/health/actions'
 import { useSavedVoiceLang, useVoice } from './useVoice'
+import { useSpeech } from './useSpeech'
 import { BodyCard, BodyPicker, PointChip } from '@/components/health/ChatBody'
 import { AttachPanel } from '@/components/health/AttachPanel'
 import { SummaryPanel } from '@/components/consult/SummaryPanel'
@@ -33,7 +34,17 @@ type Bubble = { id: string; author: 'patient' | 'biluna'; body: string }
 type Rating = 1 | -1
 
 /** 👍 / 👎 under a reply. Saved for reviewed improvements only; never training data. */
-function FeedbackButtons({ messageId, initial, t }: { messageId: string; initial?: Rating; t: Dictionary['health'] }) {
+function FeedbackButtons({
+  messageId,
+  initial,
+  t,
+  extra,
+}: {
+  messageId: string
+  initial?: Rating
+  t: Dictionary['health']
+  extra?: ReactNode
+}) {
   const [rating, setRating] = useState<Rating | undefined>(initial)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -53,6 +64,7 @@ function FeedbackButtons({ messageId, initial, t }: { messageId: string; initial
   const base = 'flex h-11 min-w-11 items-center justify-center rounded-full border px-2 text-sm transition-colors'
   return (
     <div className="mt-1.5 flex items-center gap-1.5 pl-1" role="group" aria-label={t.feedbackLabel}>
+      {extra}
       <button
         type="button"
         onClick={() => rate(1)}
@@ -140,12 +152,26 @@ export function ChatPanel({
   const [messages, setMessages] = useState<Bubble[]>(initial)
   const [conversationId, setConversationId] = useState(initialId)
   const [text, setText] = useState('')
+  // A message spoken into the box gets its answer read aloud too, like a conversation.
+  const spokenRef = useRef(false)
+  const speech = useSpeech()
+  const [noVoice, setNoVoice] = useState<Lang | null>(null)
+  function listen(id: string, body: string, l: Lang) {
+    if (speech.speakingId === id) return speech.stop()
+    setNoVoice(null)
+    const words = extractOptions(extractBodyTag(extractSources(body).text).text).text
+    const said = speech.speak(id, words, l)
+    if (said === 'noVoice') setNoVoice(l)
+  }
   // Voice: the language the patient speaks in, remembered on this phone; first time, the chat's language.
   const [voiceLang, chooseVoiceLang] = useSavedVoiceLang(replyLang)
   const voice = useVoice({
     lang: voiceLang,
     current: () => inputRef.current?.value ?? '',
-    onText: setText,
+    onText: (words) => {
+      spokenRef.current = true
+      setText(words)
+    },
     transcribe: transcribeVoice,
   })
   const [error, setError] = useState<SendError | null>(null)
@@ -191,6 +217,9 @@ export function ChatPanel({
     // BiLuna answers in the language the patient writes in; a short "ok" or "3" keeps the current one.
     const typed = langOfText(words)
     if (typed) setTypedLang(typed)
+    const byVoice = spokenRef.current
+    spokenRef.current = false
+    speech.stop()
     setText('')
     setPoint(null)
     setFile(null)
@@ -215,6 +244,8 @@ export function ChatPanel({
       if (result.ok) {
         setMessages((m) => [...m, { id: result.reply.id, author: 'biluna', body: result.reply.body }])
         if (extractBodyTag(result.reply.body).organ) setOpen3d(result.reply.id)
+        // Asked by voice: BiLuna answers out loud too.
+        if (byVoice) listen(result.reply.id, result.reply.body, result.reply.lang)
       } else {
         setError(result.error)
         if (result.error === 'empty' || result.error === 'tooLong') setMessages((m) => m.slice(0, -1))
@@ -360,7 +391,28 @@ export function ChatPanel({
                     />
                   ) : null}
                 </div>
-                <FeedbackButtons messageId={m.id} initial={feedback[m.id]} t={t} />
+                <FeedbackButtons
+                  messageId={m.id}
+                  initial={feedback[m.id]}
+                  t={t}
+                  extra={
+                    speech.supported ? (
+                      <button
+                        type="button"
+                        onClick={() => listen(m.id, m.body, langOfText(reply.text) ?? replyLang)}
+                        aria-pressed={speech.speakingId === m.id}
+                        aria-label={speech.speakingId === m.id ? t.voice.stopReading : t.voice.read}
+                        title={speech.speakingId === m.id ? t.voice.stopReading : t.voice.read}
+                        className={`flex h-11 min-w-11 items-center justify-center rounded-full border px-2 text-sm transition-colors ${speech.speakingId === m.id ? 'border-brand bg-brand text-on-brand' : 'border-line text-muted hover:bg-soft'}`}
+                      >
+                        <span aria-hidden="true">{speech.speakingId === m.id ? '■' : '🔊'}</span>
+                      </button>
+                    ) : null
+                  }
+                />
+                {noVoice && speech.speakingId === null && m.id === messages[messages.length - 1]?.id ? (
+                  <p className="mt-1 pl-1 text-xs text-danger">{t.voice.noVoice[noVoice]}</p>
+                ) : null}
               </div>
             </div>
           )
@@ -530,7 +582,10 @@ export function ChatPanel({
             ref={inputRef}
             id="health-input"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              spokenRef.current = false
+              setText(e.target.value)
+            }}
             onKeyDown={onKeyDown}
             rows={2}
             maxLength={2000}
