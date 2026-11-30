@@ -250,12 +250,6 @@ const en = {
       working: 'Turning your voice into text…',
       language: 'Voice language',
       check: 'Check the words, then send.',
-      read: 'Listen to this answer',
-      stopReading: 'Stop reading',
-      noVoice: {
-        bn: 'This phone has no Bangla voice. In your phone settings, open Text-to-speech and add Bangla to Google speech services.',
-        en: 'This phone has no English voice for reading aloud.',
-      },
       problems: {
         blocked: 'BiLuna cannot use the microphone. Allow the microphone for this site in your browser settings, then try again.',
         noSpeech: 'I did not hear anything. Tap the microphone and speak a little louder.',
@@ -813,12 +807,6 @@ const bn: Dictionary = {
       working: 'আপনার কথা লেখায় রূপান্তর হচ্ছে…',
       language: 'কথার ভাষা',
       check: 'লেখাটি দেখে নিয়ে পাঠান।',
-      read: 'উত্তরটি শুনুন',
-      stopReading: 'পড়া থামান',
-      noVoice: {
-        bn: 'এই ফোনে বাংলা কণ্ঠ নেই। ফোনের সেটিংসে Text-to-speech খুলে Google speech services-এ বাংলা যোগ করুন।',
-        en: 'এই ফোনে ইংরেজিতে পড়ে শোনানোর কণ্ঠ নেই।',
-      },
       problems: {
         blocked: 'বিলুনা মাইক্রোফোন ব্যবহার করতে পারছে না। ব্রাউজারের সেটিংসে এই সাইটের জন্য মাইক্রোফোন চালু করে আবার চেষ্টা করুন।',
         noSpeech: 'কিছু শুনতে পাইনি। মাইক্রোফোন চেপে একটু জোরে বলুন।',
