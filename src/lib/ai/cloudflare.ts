@@ -143,27 +143,3 @@ export async function cloudflareGenerate({ instructions, messages }: { instructi
     return { text: body?.choices?.[0]?.message?.content ?? '' }
   }
 }
-
-/**
- * Speech to text with Whisper large-v3-turbo on Cloudflare: the backup when the browser has no speech
- * recognition of its own. Good for English, only fair for Bangla. Audio comes in as base64.
- */
-export async function cloudflareTranscribe(audioBase64: string, lang: 'bn' | 'en'): Promise<string> {
-  const account = process.env.CLOUDFLARE_ACCOUNT_ID
-  const token = process.env.CLOUDFLARE_AI_TOKEN
-  if (!account || !token) throw new Error('Cloudflare is not set up')
-  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/@cf/openai/whisper-large-v3-turbo`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ audio: audioBase64, language: lang, vad_filter: true }),
-    signal: AbortSignal.timeout(25_000),
-  })
-  if (res.status === 429) throw new BusyError('Cloudflare busy')
-  const body = (await res.json().catch(() => null)) as {
-    result?: { text?: string }
-    errors?: { code?: number }[]
-  } | null
-  if (body?.errors?.some((e) => e.code === 4006)) throw new BusyError('Cloudflare daily allowance used')
-  if (!res.ok) throw new Error(`Cloudflare ${res.status}`)
-  return (body?.result?.text ?? '').trim()
-}
