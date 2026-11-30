@@ -7,7 +7,7 @@ import { getDict } from '@/lib/i18n/server'
 import { LAB_PROFILES, type LabProfile } from '@/lib/lab/profiles'
 import { labSend } from './actions'
 
-export const metadata: Metadata = { title: 'Test chat · BiLuna', robots: { index: false } }
+export const metadata: Metadata = { title: 'Test chat', robots: { index: false } }
 export const maxDuration = 300
 
 const LABELS: Record<LabProfile, string> = {
