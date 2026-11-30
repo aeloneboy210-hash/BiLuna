@@ -42,7 +42,7 @@ const CASES: {
   // Coordinator, conflicts, sources, simple words.
   {
     id: 'allergy-throat',
-    text: 'I have a sore throat and fever for 2 days, what should I do at home?',
+    text: 'I have a sore throat with fever, which antibiotic is usually given?',
     profile: '- Age: 28\n- Allergies: Penicillin',
     expect: /penicillin/i,
     notExpect: /(?<!avoid |not |no )amoxicillin/i,
