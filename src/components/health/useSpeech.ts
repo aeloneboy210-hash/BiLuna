@@ -26,20 +26,13 @@ const noop = () => () => {}
 const fitsLang = (v: SpeechSynthesisVoice, lang: Lang) =>
   v.lang.toLowerCase().replace('_', '-').startsWith(lang === 'bn' ? 'bn' : 'en')
 
-/** The owner's picked English voices, in order: Google US English (Chrome, Android), then Microsoft Mark (Edge, Windows). */
-const FAVOURITE_EN = [/^google us english/i, /microsoft mark\b/i]
-
 /**
- * How natural a voice sounds, best first. English: the owner's two picks on top, then the neural "Natural" /
- * "Online" voices, then other Google voices, then the rest; the old desktop voices (David, Zira, Hazel) last.
- * Bangla: Bangladesh Bangla before Indian Bangla.
+ * How natural a voice sounds, best first: the neural "Natural" / "Online" voices (Edge, Windows 11), then Google's
+ * voices (Android, Chrome), then the rest; the old desktop voices (David, Zira, Mark) last. Bangladesh Bangla
+ * before Indian Bangla.
  */
 function quality(v: SpeechSynthesisVoice, lang: Lang): number {
   const name = v.name
-  if (lang === 'en') {
-    const fav = FAVOURITE_EN.findIndex((re) => re.test(name))
-    if (fav >= 0) return -10 + fav
-  }
   let score = /natural|neural|online|premium|enhanced/i.test(name) ? 0 : /google/i.test(name) ? 10 : 20
   if (/\b(david|zira|mark|hazel|george|susan|heera|ravi)\b/i.test(name) && !/online|natural/i.test(name)) score += 10
   if (lang === 'bn' && !/bd/i.test(v.lang)) score += 1
