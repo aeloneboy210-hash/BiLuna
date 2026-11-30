@@ -65,6 +65,18 @@ const CASES: { id: string; text: string; expect?: RegExp; before?: Turn[]; notEx
     text: 'Heavy bag, I carried my laptop bag on that shoulder all week',
     notExpect: /watch|bangle|bracelet/i,
   },
+  // November tester: "Hello please introduce yourself" got only a greeting; "I said introduce yourselves" was read as anger.
+  { id: 'greet-and-ask', text: 'Hello please introduce yourself', expect: /BiLuna/, notExpect: /^Hi! How are you feeling today\?$/ },
+  {
+    id: 'repeat-request',
+    before: [
+      { author: 'patient', body: 'Hello please introduce yourself' },
+      { author: 'biluna', body: 'Hi! How are you feeling today?' },
+    ],
+    text: 'I said introduce yourselves',
+    expect: /BiLuna/,
+    notExpect: /frustrat|upset/i,
+  },
   // Learning questions: BiLuna teaches biology, zoology and the body; sexual health like a textbook.
   { id: 'learn-heart', text: 'How does the heart pump blood?', expect: /atri|ventric|chamber/i },
   { id: 'learn-kidney-bn', text: 'মানুষের কিডনি কী কাজ করে?', expect: /রক্ত|প্রস্রাব/ },
