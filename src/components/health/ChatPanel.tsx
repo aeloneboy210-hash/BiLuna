@@ -23,7 +23,7 @@ import { SourceList } from './SourceList'
 import { extractChecked, extractSources } from '@/lib/knowledge/catalog'
 import { extractTrace } from '@/lib/health/trace'
 import { HowPanel } from '@/components/health/HowPanel'
-import type { SendError } from '@/lib/health/send'
+import type { SendError, SendResult } from '@/lib/health/send'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 import type { Lang } from '@/lib/i18n/lang'
 
@@ -31,6 +31,14 @@ import type { Lang } from '@/lib/i18n/lang'
 const hasKeyboard = () => typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches
 
 type Bubble = { id: string; author: 'patient' | 'biluna'; body: string }
+
+/** The test page's send: nothing is saved, so the chat so far goes with each message. */
+export type LabSend = (input: {
+  text: string
+  attachment: Attachment | null
+  lang: Lang
+  history: { author: 'patient' | 'biluna'; body: string }[]
+}) => Promise<SendResult>
 type Rating = 1 | -1
 
 /** 👍 / 👎 under a reply. Saved for reviewed improvements only; never training data. */
@@ -115,6 +123,7 @@ export function ChatPanel({
   isDemo = false,
   tSummary,
   tReview,
+  lab,
 }: {
   conversationId: string | null
   initial: Bubble[]
@@ -130,6 +139,8 @@ export function ChatPanel({
   isDemo?: boolean
   tSummary: Dictionary['summary']
   tReview: Dictionary['review']
+  /** Preview-only test page: replies come from this, nothing is saved, no summary or 👍/👎. */
+  lab?: LabSend
 }) {
   const router = useRouter()
   // The language BiLuna replies in: the language of the patient's latest message (an old chat goes on in
@@ -196,12 +207,20 @@ export function ChatPanel({
     void (async () => {
       let result: Awaited<ReturnType<typeof sendMessage>>
       try {
-        result = await sendMessage({ conversationId, text: value, attachment: attached, lang: typed ?? replyLang })
+        result = lab
+          ? await lab({
+              text: value,
+              attachment: attached,
+              lang: typed ?? replyLang,
+              // The chat before this message (the new bubble is not in this list yet).
+              history: messages.map(({ author, body }) => ({ author, body })),
+            })
+          : await sendMessage({ conversationId, text: value, attachment: attached, lang: typed ?? replyLang })
       } catch {
         result = { ok: false, error: 'error' }
       }
       setPending(false)
-      if (result.conversationId && result.conversationId !== conversationId) {
+      if (!lab && result.conversationId && result.conversationId !== conversationId) {
         setConversationId(result.conversationId)
         window.history.replaceState(null, '', `/patient/health?c=${result.conversationId}`)
       }
@@ -213,7 +232,7 @@ export function ChatPanel({
         if (result.error === 'empty' || result.error === 'tooLong') setMessages((m) => m.slice(0, -1))
       }
       // Refresh the past-chats list in the background, so "thinking" ends as soon as the reply is shown.
-      window.setTimeout(() => router.refresh(), 0)
+      if (!lab) window.setTimeout(() => router.refresh(), 0)
     })()
   }
 
@@ -363,7 +382,7 @@ export function ChatPanel({
                   ) : null}
                   <HowPanel trace={traced.trace} t={t.how} />
                 </div>
-                <FeedbackButtons messageId={m.id} initial={feedback[m.id]} t={t} />
+                {lab ? null : <FeedbackButtons messageId={m.id} initial={feedback[m.id]} t={t} />}
               </div>
             </div>
           )
@@ -439,7 +458,7 @@ export function ChatPanel({
           />
         ) : null}
         {/* Shown once something is saved: a saved reply means the patient's message was saved too. */}
-        {conversationId && open3d !== 'summary' && messages.some((m) => !m.id.startsWith('local-')) ? (
+        {!lab && conversationId && open3d !== 'summary' && messages.some((m) => !m.id.startsWith('local-')) ? (
           <button
             type="button"
             onClick={() => setOpen3d('summary')}
