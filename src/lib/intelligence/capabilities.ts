@@ -22,7 +22,7 @@ export const CAPABILITY_GROUPS: CapabilityGroup[] = [
     items: [
       c('reasoning', 'AI Reasoning Engine', 'এআই যুক্তি ইঞ্জিন', 'working', 'Answers in the Health chat', 'হেলথ চ্যাটের উত্তর'),
       c('medicalKnowledge', 'Medical Knowledge Engine', 'চিকিৎসা জ্ঞান ইঞ্জিন', 'working', '20 guideline cards from WHO, UNICEF, NHS and CDC; not yet checked by a doctor', 'WHO, UNICEF, NHS ও CDC থেকে ২০টি নির্দেশিকা কার্ড; এখনও ডাক্তার যাচাই করেননি'),
-      c('voice', 'Voice Intelligence', 'ভয়েস ইন্টেলিজেন্স', 'demo', 'Speak and listen in the chat', 'চ্যাটে বলা ও শোনা'),
+      c('voice', 'Voice Intelligence', 'ভয়েস ইন্টেলিজেন্স', 'roadmap', 'Speak and listen in the chat', 'চ্যাটে বলা ও শোনা'),
       c('image', 'Image Intelligence', 'ছবি ইন্টেলিজেন্স', 'working', 'Report and prescription upload', 'রিপোর্ট ও প্রেসক্রিপশন আপলোড'),
       c('multilingual', 'Multilingual Intelligence', 'বহুভাষিক ইন্টেলিজেন্স', 'working', 'Bangla and English replies', 'বাংলা ও ইংরেজি উত্তর'),
       c('contextMemory', 'Context Memory Engine', 'প্রসঙ্গ স্মৃতি ইঞ্জিন', 'working', 'Your health profile, with your consent', 'আপনার সম্মতিতে স্বাস্থ্য প্রোফাইল'),

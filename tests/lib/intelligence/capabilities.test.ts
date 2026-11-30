@@ -30,7 +30,7 @@ test('statuses match what is really built', () => {
   expect(status.contextMemory).toBe('working')
   expect(status.consent).toBe('working')
   expect(status.feedback).toBe('working')
-  expect(status.voice).toBe('demo')
+  expect(status.voice).toBe('roadmap')
   expect(status.visualization3d).toBe('working')
   expect(status.emergency).toBe('working')
   expect(status.escalation).toBe('working')
