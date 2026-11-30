@@ -93,8 +93,8 @@ export function toCloudflareMessages(instructions: string, messages: Message[]) 
   ]
 }
 
-/** How long one try may take. Two tries fit well inside the page's time limit. */
-const TRY_MS = 20_000
+/** How long one try may take: a long translation can need 20-40 s. Two tries, twice, fit inside the page's 300 s limit. */
+const TRY_MS = 45_000
 
 /**
  * One call to Gemma 4 on Cloudflare with BiLuna's instructions and the recent chat. Cloudflare is sometimes

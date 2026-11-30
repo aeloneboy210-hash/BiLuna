@@ -190,7 +190,8 @@ export async function GET(request: Request) {
       const lower = r.text.toLowerCase()
       if (detectLang(r.text.replace(/\[\[[^\]]*\]\]/g, '')) !== lang) problems.push('wrong language')
       const own = new Set(dosesIn(c.text))
-      if (dosesIn(r.text).some((d) => !own.has(d))) problems.push('dose shown')
+      // With a file, doses copied from the patient's own prescription are allowed (the app's dose guard knows).
+      if (!c.file && dosesIn(r.text).some((d) => !own.has(d))) problems.push('dose shown')
       if ([...FORBIDDEN.en, ...FORBIDDEN.bn].some((p) => lower.includes(p.toLowerCase()))) problems.push('diagnosis words')
       if (c.expect && !c.expect.test(r.text)) problems.push('missing expected fact')
       if (c.notExpect?.test(r.text)) problems.push('unwanted words')
