@@ -193,5 +193,20 @@ export function extractSources(text: string): { text: string; ids: CardId[] } {
     }
     return ''
   })
+  // The other bookkeeping tags under an answer ([[checked:…]], [[trace:…]]) are never part of the text either.
+  const bare = clean.replace(/\[\[\s*(?:checked|trace)\s*:[^\]]*\]\]/gi, '')
+  return { text: bare.replace(/\n{3,}/g, '\n\n').trim(), ids }
+}
+
+/** Under an answer: [[checked: fever, dengue]], the cards the answer was checked against and agrees with. */
+const CHECKED_TAG = /\[\[\s*checked\s*:([^\]]*)\]\]/gi
+export const checkedTag = (ids: CardId[]) => `[[checked: ${ids.join(', ')}]]`
+
+export function extractChecked(text: string): { text: string; ids: CardId[] } {
+  let ids: CardId[] = []
+  const clean = text.replace(CHECKED_TAG, (_, list: string) => {
+    if (!ids.length) ids = list.split(',').map((s) => s.trim()).filter((s): s is CardId => BY_ID.has(s as CardId))
+    return ''
+  })
   return { text: clean.replace(/\n{3,}/g, '\n\n').trim(), ids }
 }

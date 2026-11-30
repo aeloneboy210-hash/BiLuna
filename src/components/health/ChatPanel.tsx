@@ -20,7 +20,9 @@ import { CONFIDENCE_PREFIX } from '@/lib/health/safety-filter'
 import { SureMeter } from './SureMeter'
 import { splitConfidence } from '@/lib/health/sure-meter'
 import { SourceList } from './SourceList'
-import { extractSources } from '@/lib/knowledge/catalog'
+import { extractChecked, extractSources } from '@/lib/knowledge/catalog'
+import { extractTrace } from '@/lib/health/trace'
+import { HowPanel } from '@/components/health/HowPanel'
 import type { SendError } from '@/lib/health/send'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 import type { Lang } from '@/lib/i18n/lang'
@@ -309,7 +311,9 @@ export function ChatPanel({
               </Fragment>
             )
           }
-          const cited = extractSources(m.body)
+          const traced = extractTrace(m.body)
+          const verified = extractChecked(traced.text)
+          const cited = extractSources(verified.text)
           const tagged = extractBodyTag(cited.text)
           const opts = extractOptions(tagged.text)
           const reply = { text: opts.text, organ: tagged.organ }
@@ -324,7 +328,16 @@ export function ChatPanel({
                 >
                   <span className="sr-only">{t.biluna}: </span>
                   <ReplyText body={reply.text} />
-                  {cited.ids.length ? <SourceList ids={cited.ids} lang={lang} title={t.sources} note={t.sourcesNote} /> : null}
+                  {cited.ids.length ? (
+                    <SourceList
+                      ids={cited.ids}
+                      checked={verified.ids}
+                      lang={lang}
+                      title={t.sources}
+                      note={t.sourcesNote}
+                      checkedText={t.sourcesChecked}
+                    />
+                  ) : null}
                   {opts.options.length && isLatest ? (
                     <div className="mt-1 flex flex-wrap gap-2" role="group" aria-label={t.tapAnswer}>
                       {opts.options.map((o) => (
@@ -348,6 +361,7 @@ export function ChatPanel({
                       t={t.body}
                     />
                   ) : null}
+                  <HowPanel trace={traced.trace} t={t.how} />
                 </div>
                 <FeedbackButtons messageId={m.id} initial={feedback[m.id]} t={t} />
               </div>
@@ -489,6 +503,23 @@ export function ChatPanel({
             >
               ✕
             </button>
+          </div>
+        ) : null}
+        {file && !pending ? (
+          // Translating a document is one task in three steps for BiLuna: read it, translate it line by line,
+          // then explain it in plain words, all in one answer.
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.attach.translate}>
+            <span className="text-xs font-semibold text-muted">{t.attach.translate}</span>
+            {[t.attach.translateBn, t.attach.translateEn].map((label) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => send(label, file)}
+                className="min-h-10 rounded-full border border-brand px-3 text-sm font-semibold text-brand hover:bg-soft"
+              >
+                🔤 {label}
+              </button>
+            ))}
           </div>
         ) : null}
         <div className="flex items-end gap-2">

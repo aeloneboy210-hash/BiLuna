@@ -12,6 +12,7 @@ import { askBiLuna } from '@/lib/health/model'
 import { profileForPrompt } from '@/lib/health/profile-prompt'
 import { handleSend, type SendResult } from '@/lib/health/send'
 import { getProfile, logEvent, setFeedback } from '@/lib/intelligence/store'
+import { getA11y } from '@/lib/a11y/server'
 
 const UUID = /^[0-9a-f-]{36}$/i
 
@@ -31,6 +32,8 @@ export async function sendMessage(input: {
       ? { name: a.name, mediaType: a.mediaType, data: a.data }
       : undefined
   const lang = input.lang === 'bn' || input.lang === 'en' ? input.lang : undefined
+  // "Simple words" under Settings: BiLuna answers in short, everyday sentences.
+  const simple = (await getA11y()).includes('simple')
   try {
     return await handleSend(
       { conversationId, text: String(input.text ?? ''), attachment, lang },
@@ -39,7 +42,7 @@ export async function sendMessage(input: {
         addMessage,
         loadHistory,
         loadProfile: async () => profileForPrompt(await getProfile()),
-        ask: (history, lang, profile, file) => askBiLuna(history, lang, { profile, attachment: file }),
+        ask: (history, lang, profile, file) => askBiLuna(history, lang, { profile, attachment: file, simple }),
         logEvent,
       },
     )

@@ -2,6 +2,9 @@ import type { Lang } from '@/lib/i18n/lang'
 import { attachmentLine, checkAttachment, type Attachment } from './attachment'
 import { typedLang, asksForLanguage } from './lang-detect'
 import type { AskResult, ChatTurn } from './model'
+import { translateTarget } from './coordinator'
+import { traceTag } from './trace'
+import { checkedTag } from '@/lib/knowledge/catalog'
 
 export const MAX_MESSAGE_LENGTH = 2000
 
@@ -58,7 +61,8 @@ export async function handleSend(
 
   // The language of what they typed; a short "ok" or "3" keeps the chat's language.
   // "amk banglai bolo" / "speak English" switches the reply language even when the words are in the other one.
-  const lang = asksForLanguage(words) ?? typedLang(words) ?? input.lang ?? 'en'
+  // "Translate this into Bangla": the whole reply is in the language the document is translated into.
+  const lang = translateTarget(words) ?? asksForLanguage(words) ?? typedLang(words) ?? input.lang ?? 'en'
   const conversationId = input.conversationId ?? (await deps.createConversation(text.slice(0, 60)))
 
   const saved = await deps.addMessage(conversationId, 'patient', text, lang)
@@ -73,12 +77,16 @@ export async function handleSend(
     return { ok: false, error: answer.reason, conversationId }
   }
 
-  const stored = await deps.addMessage(conversationId, 'biluna', answer.text, lang)
+  // The guideline cards the answer was checked against, and what each part of BiLuna did, are kept with it.
+  const checked = answer.checked?.length ? `\n${checkedTag(answer.checked)}` : ''
+  const trace = answer.trace?.length ? `\n${traceTag(answer.trace)}` : ''
+  const body = `${answer.text}${checked}${trace}`
+  const stored = await deps.addMessage(conversationId, 'biluna', body, lang)
   if (!stored.ok) return { ok: false, error: 'error', conversationId }
 
   if (answer.retried) await log('retry', lang)
   if (answer.kind === 'clarify') await log('clarify', lang)
   await log('reply', lang)
 
-  return { ok: true, conversationId, reply: { id: stored.id, body: answer.text, lang } }
+  return { ok: true, conversationId, reply: { id: stored.id, body, lang } }
 }

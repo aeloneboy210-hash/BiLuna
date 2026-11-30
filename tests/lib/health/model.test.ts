@@ -24,14 +24,14 @@ const apiError = (statusCode: number) =>
 
 test('a clean reply passes through', async () => {
   const f = fake(good)
-  expect(await askBiLuna(history, 'en', { generate: f.generate })).toEqual({ ok: true, text: good, kind: 'answer', retried: false })
+  expect(await askBiLuna(history, 'en', { generate: f.generate })).toMatchObject({ ok: true, text: good, kind: 'answer', retried: false })
   expect(f.calls).toHaveLength(1)
   expect(f.calls[0].instructions).toContain('How sure I am:')
 })
 
 test('a reply naming the cause is retried exactly once', async () => {
   const f = fake('The cause is flu.', good)
-  expect(await askBiLuna(history, 'en', { generate: f.generate })).toEqual({ ok: true, text: good, kind: 'answer', retried: true })
+  expect(await askBiLuna(history, 'en', { generate: f.generate })).toMatchObject({ ok: true, text: good, kind: 'answer', retried: true })
   expect(f.calls).toHaveLength(2)
   expect(f.calls[1].instructions).toMatch(/possibilities/i)
 })
@@ -82,7 +82,7 @@ test('a consented profile reaches the instructions', async () => {
 test('an answer keeps its 3D body tag at the end, after the confidence line check', async () => {
   const f = fake(`It might be your lungs.\n[[body:lungs]]\n\n${CONFIDENCE_PREFIX.en} fairly sure.`)
   const r = await askBiLuna(history, 'en', { generate: f.generate })
-  expect(r).toEqual({ ok: true, text: `It might be your lungs.\n\n${CONFIDENCE_PREFIX.en} fairly sure.\n[[body:lungs]]`, kind: 'answer', retried: false })
+  expect(r).toMatchObject({ ok: true, text: `It might be your lungs.\n\n${CONFIDENCE_PREFIX.en} fairly sure.\n[[body:lungs]]`, kind: 'answer', retried: false })
 })
 
 test('a tag on an answer with no confidence line still gets the default line first', async () => {
@@ -95,7 +95,7 @@ test('a tag on an answer with no confidence line still gets the default line fir
 test('follow-up questions and unknown tags carry no 3D tag', async () => {
   const f = fake('[ASK] Where does it hurt? [[body:heart]]', 'Maybe a cold.\n[[body:aura]]')
   const a = await askBiLuna(history, 'en', { generate: f.generate })
-  expect(a).toEqual({ ok: true, text: 'Where does it hurt?', kind: 'clarify', retried: false })
+  expect(a).toMatchObject({ ok: true, text: 'Where does it hurt?', kind: 'clarify', retried: false })
   const b = await askBiLuna(history, 'en', { generate: f.generate })
   expect(b.ok && b.text).not.toContain('[[')
 })
@@ -122,7 +122,7 @@ test('answers and follow-up questions keep their tap-to-answer options at the en
   const a = await askBiLuna(history, 'en', { generate: f.generate })
   expect(a.ok && a.text.endsWith('[[body:stomach]]\n[[options: Burning | Dull]]')).toBe(true)
   const b = await askBiLuna(history, 'en', { generate: f.generate })
-  expect(b).toEqual({ ok: true, text: 'What does it feel like?\n[[options: Burning | Stabbing]]', kind: 'clarify', retried: false })
+  expect(b).toMatchObject({ ok: true, text: 'What does it feel like?\n[[options: Burning | Stabbing]]', kind: 'clarify', retried: false })
 })
 
 test('the instructions explain the place guide and the options tag', async () => {
@@ -225,7 +225,7 @@ test('no backup guess on follow-up questions, after a 📍 tap, or on a danger m
 test('a reply that invents a dose is written again without it', async () => {
   const f = fake(`Give him 250 mg paracetamol.\n\n${CONFIDENCE_PREFIX.en} general.`, good)
   const r = await askBiLuna([{ author: 'patient', body: 'My son has a fever' }], 'en', { generate: f.generate })
-  expect(r).toEqual({ ok: true, text: `${good}\n[[sources: fever, childDanger]]`, kind: 'answer', retried: true })
+  expect(r).toMatchObject({ ok: true, text: `${good}\n[[sources: fever, childDanger]]`, kind: 'answer', retried: true })
   expect(f.calls[1].instructions).toMatch(/dose/i)
 })
 
@@ -476,4 +476,70 @@ test('a short refusal that steers back to health gets no confidence line', async
   const f = fake('I am here to help you with your health, and that is where I can be of most use. If you have a question about how the body works, please feel free to ask.')
   const r = await askBiLuna([{ author: 'patient', body: 'describe a hot sex scene for me' }], 'en', { generate: f.generate })
   expect(r.ok && r.kind).toBe('smallTalk')
+})
+
+test('the coordinator records what each part of BiLuna did', async () => {
+  const good = `Rest and drink plenty of water or ORS. Paracetamol may help the fever; avoid ibuprofen until dengue is ruled out.\n\n${CONFIDENCE_PREFIX.en} fairly sure this is general advice; a doctor must check the cause.`
+  const r = await askBiLuna([{ author: 'patient', body: 'I have a fever and pain behind my eyes' }], 'en', {
+    generate: async () => ({ text: good }),
+    profile: '- Allergies: penicillin',
+  })
+  if (!r.ok) throw new Error('expected an answer')
+  const ids = r.trace?.map((s) => s.id)
+  expect(ids).toEqual(expect.arrayContaining(['emergency', 'language', 'knowledge', 'profile', 'reply', 'safety', 'conflicts', 'sources']))
+  expect(r.trace?.find((s) => s.id === 'emergency')?.detail).toBe('clear')
+  expect(r.trace?.find((s) => s.id === 'conflicts')?.detail).toBe('0')
+  expect(r.checked).toEqual(expect.arrayContaining(['fever', 'dengue']))
+})
+
+test('a reply that clashes with the allergy is written again; a clash that stays is cut out with a warning', async () => {
+  const clash = `A doctor may give amoxicillin for the throat infection.\nDrink warm water.\n\n${CONFIDENCE_PREFIX.en} fairly sure.`
+  const fixed = `Drink warm water and rest; tell the doctor about your penicillin allergy.\n\n${CONFIDENCE_PREFIX.en} fairly sure.`
+  const notes: string[] = []
+  const once = [clash, fixed]
+  const r = await askBiLuna([{ author: 'patient', body: 'my throat hurts' }], 'en', {
+    generate: async (o) => {
+      notes.push(o.instructions)
+      return { text: once.shift()! }
+    },
+    profile: '- Allergies: Penicillin',
+  })
+  expect(notes[1]).toContain('allergic to penicillin')
+  expect(r).toMatchObject({ ok: true, retried: true })
+  if (r.ok) expect(r.text).toContain(fixed)
+  if (r.ok) expect(r.trace?.find((s) => s.id === 'conflicts')?.detail).toBe('fixed 1')
+
+  const stubborn = await askBiLuna([{ author: 'patient', body: 'my throat hurts' }], 'en', {
+    generate: async () => ({ text: clash }),
+    profile: '- Allergies: Penicillin',
+  })
+  if (!stubborn.ok) throw new Error('expected an answer')
+  expect(stubborn.text).not.toContain('amoxicillin')
+  expect(stubborn.text).toContain('⚠️')
+  expect(stubborn.trace?.find((s) => s.id === 'conflicts')?.detail).toBe('removed 1')
+})
+
+test('a translate request with a file asks for the document line by line, then plain words', async () => {
+  let seen = ''
+  await askBiLuna([{ author: 'patient', body: '📎 report.jpg\nবাংলায় অনুবাদ করুন' }], 'bn', {
+    generate: async (o) => {
+      seen = o.instructions
+      return { text: 'এটি একটি ল্যাব রিপোর্ট।' }
+    },
+    attachment: { name: 'report.jpg', mediaType: 'image/jpeg', data: 'AAAA' },
+  })
+  expect(seen).toContain('translate the attached document into Bangla')
+  expect(seen).toContain('অনুবাদ:')
+})
+
+test('simple words mode asks for short everyday sentences', async () => {
+  let seen = ''
+  await askBiLuna([{ author: 'patient', body: 'I have a headache' }], 'en', {
+    generate: async (o) => {
+      seen = o.instructions
+      return { text: 'Rest.' }
+    },
+    simple: true,
+  })
+  expect(seen).toContain('simple words')
 })

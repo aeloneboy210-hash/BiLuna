@@ -13,11 +13,12 @@ import { unexplainedDoses } from './dose-guard'
 import { strayWords } from './stray-words'
 import { CONFIDENCE_PREFIX, SMALL_TALK_MARK } from './safety-filter'
 import { checkReply, type ReplyKind } from './safety-filter'
-import { extractSources, sourcesTag } from '@/lib/knowledge/catalog'
+import { extractSources, sourcesTag, type CardId } from '@/lib/knowledge/catalog'
 import { dropRepeats, dropStockOpeners } from './comfort'
-import { findCards, knowledgeBlock } from '@/lib/knowledge/find'
-import { asksForLanguage } from './lang-detect'
-import { isRude } from './rude'
+import { knowledgeBlock } from '@/lib/knowledge/find'
+import { conflictNote, findConflicts, removeConflicts } from './conflicts'
+import { planNotes, planTurn, type Trace } from './coordinator'
+import { checkSources } from '@/lib/knowledge/source-check'
 
 export type ChatTurn = { author: 'patient' | 'biluna'; body: string }
 type ModelPart = { type: 'text'; text: string } | { type: 'file'; data: string; mediaType: string; filename: string }
@@ -26,7 +27,18 @@ type ModelMessage = { role: 'user' | 'assistant'; content: string | ModelPart[] 
 /** The one call to the model, kept small so tests can replace it. */
 export type Generate = (opts: { instructions: string; messages: ModelMessage[] }) => Promise<{ text: string }>
 
-export type AskResult = { ok: true; text: string; kind: ReplyKind; retried: boolean } | { ok: false; reason: 'busy' | 'unsafe' | 'error' }
+export type AskResult =
+  | {
+      ok: true
+      text: string
+      kind: ReplyKind
+      retried: boolean
+      /** What each part of BiLuna did, for "How BiLuna answered". */
+      trace?: Trace
+      /** The guideline cards the answer was checked against and agrees with. */
+      checked?: CardId[]
+    }
+  | { ok: false; reason: 'busy' | 'unsafe' | 'error' }
 
 /** Free-tier model; set BILUNA_AI_MODEL in Vercel to change it without a code change. */
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
@@ -105,7 +117,7 @@ const otherLines = (text: string) => text.split('\n').filter((l) => !MEDICINE_LI
 export async function askBiLuna(
   history: ChatTurn[],
   lang: Lang,
-  deps: { generate?: Generate; profile?: string | null; attachment?: Attachment } = {},
+  deps: { generate?: Generate; profile?: string | null; attachment?: Attachment; simple?: boolean } = {},
 ): Promise<AskResult> {
   const generate = deps.generate ?? defaultGenerate
   const messages: ModelMessage[] = history.slice(-HISTORY_LIMIT).map((m) => ({
@@ -127,24 +139,20 @@ export async function askBiLuna(
       }
     }
   }
-  // Guideline cards for what the patient is talking about (WHO, UNICEF, NHS, CDC), read before answering.
-  const cards = findCards(history.filter((m) => m.author === 'patient').map((m) => m.body))
+  // The coordinator decides which parts of BiLuna take part in this answer (see coordinator.ts).
+  const profile = deps.profile ?? null
+  const plan = planTurn({ history, lang, profile, file: Boolean(file), simple: deps.simple })
+  const { cards, later, rude } = plan
   // After BiLuna's first reply, answers go straight to the point: no comforting opener (tester feedback).
-  const later = history.some((m) => m.author === 'biluna')
-  const instructions = buildInstructions(lang, deps.profile ?? null, knowledgeBlock(cards), later)
-  // "amk banglai bolo": the patient wants the same help in another language, not a fresh start (tester feedback).
-  const latestPatient = [...history].reverse().find((m) => m.author === 'patient')?.body ?? ''
-  const switched = later && asksForLanguage(latestPatient) === lang
-  const rude = isRude(latestPatient) && !detectDanger(latestPatient)
-  const switchNote = switched
-    ? `\n\nThe patient just asked you to speak ${lang === 'bn' ? 'Bangla' : 'English'}. Do not greet them and do not start over. Give your previous reply again, all of it, in ${lang === 'bn' ? 'Bangla' : 'English'}: the same content, the same question and the same tap-to-answer options, translated. Then stop.`
-    : ''
+  const instructions = buildInstructions(lang, profile, knowledgeBlock(cards), later)
+  const notes = planNotes(plan, lang)
 
   try {
     // A failed first draft is written again once, with a note saying what was wrong.
     let extra = ''
+    let conflictsFound = 0
     for (let attempt = 0; attempt < 2; attempt++) {
-      const { text } = await generate({ instructions: instructions + switchNote + extra, messages })
+      const { text } = await generate({ instructions: instructions + notes + extra, messages })
       // The 3D body tag comes off before the safety check and goes back at the very end, answers only.
       // A sources line the AI wrote itself is dropped: only the cards BiLuna really gave it are listed.
       const tagged = extractBodyTag(extractSources(text).text)
@@ -194,12 +202,22 @@ export async function askBiLuna(
           continue
         }
       }
+      // Conflict detection: a clash with the patient's allergy, a condition or a guideline card is written
+      // again once; if it stays, the clashing sentences are cut and a warning is added.
+      const clashes = checked.ok ? findConflicts(`${checked.text}\n${opts.options.join('\n')}`, plan.cardIds, profile) : []
+      if (clashes.length && attempt === 0) {
+        conflictsFound = clashes.length
+        extra = conflictNote(clashes)
+        continue
+      }
       if (checked.ok) {
+        const safeText = clashes.length ? removeConflicts(checked.text, clashes, plan.cardIds, profile, lang) : checked.text
+        if (clashes.length) conflictsFound = clashes.length
         // If the AI left the 3D tag out, the patient's own words choose the organ, so the body still lights
         // up. Not after a 📍 tap (the AI picks an organ in that place or none) or a danger message.
         const organ =
           tagged.organ ?? (said.trimStart().startsWith(POINT_MARK) || detectDanger(said) ? null : guessOrgan(said))
-        const opened = later && checked.kind !== 'smallTalk' ? dropStockOpeners(checked.text) : checked.text
+        const opened = later && checked.kind !== 'smallTalk' ? dropStockOpeners(safeText) : safeText
         const reply = dropRepeats(opened, Object.values(CONFIDENCE_PREFIX))
         // A full answer lists the guideline cards it was given, so the patient can open the sources.
         const main = cards.length && checked.kind === 'answer' ? `${reply}\n${sourcesTag(cards.map((c) => c.id))}` : reply
@@ -222,7 +240,23 @@ export async function askBiLuna(
             .join('\n')
             .trim()
         }
-        return { ok: true, text: body, kind: checked.kind, retried: attempt > 0 }
+        // Source verification: which guideline cards the finished answer really follows.
+        const agrees = checked.kind === 'answer' ? checkSources(reply, plan.cardIds) : []
+        const trace: Trace = plan.steps
+          .filter((id) => id !== 'sources' || checked.kind === 'answer')
+          .map((id) => {
+            if (id === 'emergency') return { id, detail: plan.danger ?? 'clear' }
+            if (id === 'language') return { id, detail: plan.switched ? `${lang} switched` : lang }
+            if (id === 'knowledge') return { id, detail: String(cards.length) }
+            if (id === 'translate') return { id, detail: plan.translate ?? lang }
+            if (id === 'safety') return { id, detail: attempt > 0 ? 'rewritten' : 'passed' }
+            if (id === 'conflicts') return { id, detail: clashes.length ? `removed ${clashes.length}` : conflictsFound ? `fixed ${conflictsFound}` : '0' }
+            if (id === 'sources') return { id, detail: `${agrees.length}/${cards.length}` }
+            return { id }
+          })
+        if (organ && checked.kind === 'answer' && !plan.point) trace.splice(trace.findIndex((s) => s.id === 'reply'), 0, { id: 'body', detail: organ })
+        else if (plan.point) trace[trace.findIndex((s) => s.id === 'body')] = { id: 'body', detail: organ ?? 'place' }
+        return { ok: true, text: body, kind: checked.kind, retried: attempt > 0, trace, checked: agrees }
       }
       if (checked.reason === 'empty') return { ok: false, reason: 'error' }
       extra = RETRY_NOTE

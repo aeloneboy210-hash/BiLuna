@@ -35,8 +35,12 @@ test('statuses match what is really built', () => {
   expect(status.emergency).toBe('working')
   expect(status.escalation).toBe('working')
   expect(status.image).toBe('working')
-  expect(status.sourceVerification).toBe('roadmap')
-  expect(status.coordinator).toBe('roadmap')
+  expect(status.sourceVerification).toBe('working')
+  expect(status.coordinator).toBe('working')
+  expect(status.conflicts).toBe('working')
+  expect(status.translation).toBe('working')
+  expect(status.accessibility).toBe('working')
+  expect(status.knowledgeUpdates).toBe('roadmap')
 })
 
 test('summarizeToday counts events and what is left of the daily limit', () => {

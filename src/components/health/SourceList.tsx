@@ -2,11 +2,29 @@ import type { Lang } from '@/lib/i18n/lang'
 import { cardMeta, type CardId } from '@/lib/knowledge/catalog'
 
 /** "📚 Based on" under an answer: the guideline pages BiLuna read before answering, each opening in a new tab. */
-export function SourceList({ ids, lang, title, note }: { ids: CardId[]; lang: Lang; title: string; note: string }) {
+export function SourceList({
+  ids,
+  checked = [],
+  lang,
+  title,
+  note,
+  checkedText,
+}: {
+  ids: CardId[]
+  /** The cards the answer was checked against and agrees with: marked ✔. */
+  checked?: CardId[]
+  lang: Lang
+  title: string
+  note: string
+  /** "✔ Answer checked against {n} of {m} guidelines" */
+  checkedText?: string
+}) {
   const sources = ids.flatMap((id) => cardMeta(id)?.sources ?? [])
   const unique = sources.filter((s, i) => sources.findIndex((o) => o.url === s.url) === i)
   if (!unique.length) return null
-  const topics = ids.map((id) => cardMeta(id)?.title[lang]).filter(Boolean)
+  const topics = ids
+    .map((id) => (cardMeta(id) ? `${checked.includes(id) ? '✔ ' : ''}${cardMeta(id)!.title[lang]}` : null))
+    .filter(Boolean)
   return (
     <div lang={lang} className="mt-2 border-t border-line pt-2">
       <p className="text-xs font-semibold text-muted">
@@ -28,6 +46,11 @@ export function SourceList({ ids, lang, title, note }: { ids: CardId[]; lang: La
           </li>
         ))}
       </ul>
+      {checked.length && checkedText ? (
+        <p className="mt-1 text-xs font-semibold text-ok">
+          {checkedText.replace('{n}', String(checked.filter((id) => ids.includes(id)).length)).replace('{m}', String(ids.length))}
+        </p>
+      ) : null}
       <p className="mt-1 text-[0.7rem] text-muted">{note}</p>
     </div>
   )

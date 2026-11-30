@@ -374,3 +374,44 @@ html[lang="bn"] :is(h1, h2, h3) {
 @media (prefers-reduced-motion: reduce) {
   .sure-meter, .sure-meter-bar, .sure-meter-icon { animation: none; }
 }
+
+/* ---------- Accessibility modes (Settings → Easier to use) ---------- */
+/* Large text: every size is set in rem, so a bigger root size makes the whole site bigger. */
+html.a11y-large {
+  font-size: 118.75%;
+}
+/* High contrast: darker text, stronger lines, solid backgrounds. */
+html.a11y-contrast {
+  --color-ground: #ffffff;
+  --color-soft: #e6eefb;
+  --color-tint: #c9daf5;
+  --color-line: #4a5f80;
+  --color-field: #213a63;
+  --color-ink: #000814;
+  --color-body: #0c1c38;
+  --color-muted: #23395e;
+  --color-brand: #0b4a9e;
+  --color-aqua: #08367a;
+  --color-danger: #8f1209;
+  --color-warn: #5c3700;
+  --color-ok: #075227;
+}
+html.a11y-contrast .glass,
+html.a11y-contrast header {
+  background: var(--color-surface);
+  backdrop-filter: none;
+  border-color: var(--color-line);
+}
+html.a11y-contrast a:focus-visible,
+html.a11y-contrast button:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+/* Less motion: the same as the phone's "reduce motion" setting. */
+html.a11y-calm *,
+html.a11y-calm *::before,
+html.a11y-calm *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
