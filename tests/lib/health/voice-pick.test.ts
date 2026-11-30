@@ -29,3 +29,19 @@ test('the voice the patient chose wins, if the device still has it', () => {
 test('no Bangla voice means none, never an English one', () => {
   expect(pickVoice(LIST.filter((x) => !x.lang.startsWith('bn')), 'bn')).toBeNull()
 })
+
+test("the owner's picks come first for English: Google US English, then Microsoft Mark", () => {
+  const withPicks = [
+    ...LIST,
+    v('Microsoft Mark - English (United States)', 'en-US'),
+    v('Google US English', 'en-US'),
+  ]
+  expect(voicesFor(withPicks, 'en').slice(0, 2).map((x) => x.name)).toEqual([
+    'Google US English',
+    'Microsoft Mark - English (United States)',
+  ])
+  // Edge on Windows has no Google voice: Mark is the default there.
+  expect(pickVoice(withPicks.filter((x) => !/^Google/.test(x.name)), 'en')?.name).toContain('Mark')
+  // A voice the patient chose themselves still wins.
+  expect(pickVoice(withPicks, 'en', 'Google UK English Female')?.name).toBe('Google UK English Female')
+})
