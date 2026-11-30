@@ -251,6 +251,12 @@ const en = {
       language: 'Voice language',
       check: 'Check the words, then send.',
       read: 'Listen to this answer',
+      chooser: 'Reading voice',
+      tryIt: 'Try it',
+      sample: {
+        en: "Hello, I'm BiLuna. Tell me how you feel, and we'll work it out together.",
+        bn: 'আমি বিলুনা। আপনার কেমন লাগছে আমাকে বলুন, আমরা একসাথে বুঝে নেব।',
+      },
       stopReading: 'Stop reading',
       noVoice: {
         bn: 'This phone has no Bangla voice. In your phone settings, open Text-to-speech and add Bangla to Google speech services.',
@@ -814,6 +820,12 @@ const bn: Dictionary = {
       language: 'কথার ভাষা',
       check: 'লেখাটি দেখে নিয়ে পাঠান।',
       read: 'উত্তরটি শুনুন',
+      chooser: 'পড়ার কণ্ঠ',
+      tryIt: 'শুনে দেখুন',
+      sample: {
+        en: "Hello, I'm BiLuna. Tell me how you feel, and we'll work it out together.",
+        bn: 'আমি বিলুনা। আপনার কেমন লাগছে আমাকে বলুন, আমরা একসাথে বুঝে নেব।',
+      },
       stopReading: 'পড়া থামান',
       noVoice: {
         bn: 'এই ফোনে বাংলা কণ্ঠ নেই। ফোনের সেটিংসে Text-to-speech খুলে Google speech services-এ বাংলা যোগ করুন।',

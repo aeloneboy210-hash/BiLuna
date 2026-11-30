@@ -634,6 +634,37 @@ export function ChatPanel({
                   : ''}
             {voice.problem ? <span className="text-danger">{t.voice.problems[voice.problem]}</span> : null}
           </p>
+          {speech.supported && speech.voiceChoice(voiceLang).options.length ? (
+            <details className="text-xs">
+              <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-full border border-field px-3 font-semibold text-brand hover:bg-soft">
+                <span aria-hidden>🔊</span> {t.voice.chooser}
+              </summary>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <label htmlFor="biluna-voice" className="sr-only">
+                  {t.voice.chooser}
+                </label>
+                <select
+                  id="biluna-voice"
+                  value={speech.voiceChoice(voiceLang).current ?? ''}
+                  onChange={(e) => speech.chooseVoice(voiceLang, e.target.value)}
+                  className="min-h-9 max-w-64 rounded-lg border border-field bg-surface px-2 text-sm text-ink"
+                >
+                  {speech.voiceChoice(voiceLang).options.map((v) => (
+                    <option key={v.voiceURI} value={v.voiceURI}>
+                      {v.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => listen('voice-sample', t.voice.sample[voiceLang], voiceLang)}
+                  className="min-h-9 rounded-full border border-brand px-3 font-semibold text-brand hover:bg-soft"
+                >
+                  {speech.speakingId === 'voice-sample' ? '■' : t.voice.tryIt}
+                </button>
+              </div>
+            </details>
+          ) : null}
           {voice.supported ? (
             <div role="group" aria-label={t.voice.language} className="flex items-center gap-1 text-xs">
               <span aria-hidden>🎤</span>
