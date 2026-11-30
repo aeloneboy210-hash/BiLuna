@@ -61,16 +61,13 @@ export function useSpeech() {
       if (!voice) return 'noVoice'
       s.cancel()
       const mine = ++run.current
-      const pieces = speechPieces(speakable(text, lang))
+      const pieces = speechPieces(speakable(text))
       setSpeakingId(id)
       pieces.forEach((piece, i) => {
         const u = new SpeechSynthesisUtterance(piece)
         u.voice = voice
         u.lang = voice.lang
-        // A calm, gentle, unhurried way of speaking, like a caring nurse robot: a little slower and softer.
-        u.rate = lang === 'bn' ? 0.85 : 0.82
-        u.pitch = 0.95
-        u.volume = 0.9
+        u.rate = lang === 'bn' ? 0.95 : 1
         if (i === pieces.length - 1) {
           u.onend = () => {
             if (run.current === mine) setSpeakingId(null)
