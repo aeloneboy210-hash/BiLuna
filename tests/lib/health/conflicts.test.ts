@@ -62,3 +62,21 @@ test('a warning in another part of the sentence does not hide a suggestion', () 
   expect(findConflicts('Avoid aspirin, but ibuprofen is fine.', ['dengue'], null)).toHaveLength(1)
   expect(findConflicts('Paracetamol is the usual choice; avoid ibuprofen.', ['dengue'], null)).toEqual([])
 })
+
+import { profileReminder } from '@/lib/health/conflicts'
+const PREFIX = ['How sure I am:']
+
+test('an answer about antibiotics reminds a penicillin-allergic patient, above the confidence line', () => {
+  const out = profileReminder('Antibiotics do not help a cold.\n\nHow sure I am: fairly sure.', '- Allergies: Penicillin', 'en', PREFIX)
+  expect(out).toBe('Antibiotics do not help a cold.\n\n⚠️ Your profile says you are allergic to Penicillin: remind the doctor or pharmacist before any medicine is chosen.\n\nHow sure I am: fairly sure.')
+})
+
+test('no reminder when the answer already names it, or the topic does not touch it', () => {
+  expect(profileReminder('Because of your penicillin allergy, tell the doctor. Antibiotics…', '- Allergies: Penicillin', 'en', PREFIX)).not.toContain('⚠️')
+  expect(profileReminder('Rest and drink water.', '- Allergies: Penicillin', 'en', PREFIX)).toBe('Rest and drink water.')
+  expect(profileReminder('A pharmacist can suggest a painkiller.', null, 'en', PREFIX)).toBe('A pharmacist can suggest a painkiller.')
+})
+
+test('asthma and painkillers get a reminder too, in Bangla', () => {
+  expect(profileReminder('ফার্মাসিস্ট একটি ব্যথানাশক দিতে পারেন।', '- Conditions: asthma', 'bn', PREFIX)).toContain('asthma লেখা আছে')
+})

@@ -227,3 +227,63 @@ export function removeConflicts(
     ? warning
     : `${text}\n\n${warning}`.trim();
 }
+
+/** Medicine kinds the patient's allergy or condition matters for, in plain words. */
+const REMINDER_TOPICS: { applies: RegExp; topic: RegExp }[] = [
+  {
+    applies: /penicillin|পেনিসিলিন|sulfa|sulpha|সালফা/i,
+    topic:
+      /antibiotic|অ্যান্টিবায়োটিক|এন্টিবায়োটিক|penicillin|amoxicillin|পেনিসিলিন/i,
+  },
+  {
+    applies:
+      /aspirin|nsaid|ibuprofen|অ্যাসপিরিন|asthma|হাঁপানি|অ্যাজমা|ulcer|আলসার|kidney|কিডনি/i,
+    topic:
+      /painkiller|pain relief|pain medicine|ব্যথানাশক|ব্যথার ওষুধ|aspirin|ibuprofen/i,
+  },
+];
+
+/**
+ * When the answer talks about a kind of medicine the patient's allergy or condition matters for (antibiotics
+ * with a penicillin allergy, painkillers with asthma) and does not mention it, one plain line reminds them.
+ * Placed above the confidence line.
+ */
+export function profileReminder(
+  reply: string,
+  profile: string | null,
+  lang: Lang,
+  confidencePrefixes: string[],
+): string {
+  const allergies = profileField(profile, "Allergies");
+  const conditions = profileField(profile, "Conditions");
+  const facts = [allergies, conditions].filter(Boolean);
+  if (!facts.length) return reply;
+  const relevant = REMINDER_TOPICS.find(
+    (r) => facts.some((f) => r.applies.test(f)) && r.topic.test(reply),
+  );
+  if (!relevant) return reply;
+  const which =
+    [allergies, conditions].find((f) => f && relevant.applies.test(f)) ?? "";
+  const name =
+    which
+      .split(/[,;]/)
+      .find((w) => relevant.applies.test(w))
+      ?.trim() ?? which;
+  if (reply.toLowerCase().includes(name.toLowerCase())) return reply;
+  const isAllergy = Boolean(allergies && relevant.applies.test(allergies));
+  const line =
+    lang === "bn"
+      ? isAllergy
+        ? `⚠️ আপনার প্রোফাইলে ${name} অ্যালার্জি লেখা আছে: কোনো ওষুধ বেছে নেওয়ার আগে ডাক্তার বা ফার্মাসিস্টকে তা মনে করিয়ে দিন।`
+        : `⚠️ আপনার প্রোফাইলে ${name} লেখা আছে: কোনো ওষুধ বেছে নেওয়ার আগে ডাক্তার বা ফার্মাসিস্টকে তা বলুন।`
+      : isAllergy
+        ? `⚠️ Your profile says you are allergic to ${name}: remind the doctor or pharmacist before any medicine is chosen.`
+        : `⚠️ Your profile says you have ${name}: tell the doctor or pharmacist before any medicine is chosen.`;
+  const lines = reply.split("\n");
+  const at = lines.findIndex((l) =>
+    confidencePrefixes.some((p) => l.trim().startsWith(p)),
+  );
+  if (at < 0) return `${reply}\n\n${line}`;
+  lines.splice(at, 0, line, "");
+  return lines.join("\n");
+}

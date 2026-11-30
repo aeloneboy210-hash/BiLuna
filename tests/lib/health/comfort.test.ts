@@ -45,3 +45,7 @@ test('drops lines that are only web-page tags', () => {
   expect(dropRepeats('ORS দিন।\n\n<div style="font-size: 0.8em; color: gray;">\n</div>', [])).toBe('ORS দিন।')
   expect(dropRepeats('Use a <b>cool</b> cloth.', [])).toBe('Use a <b>cool</b> cloth.')
 })
+
+test('a guideline page name on its own line is dropped (the sources box lists them)', () => {
+  expect(dropRepeats('Rest.\n\nNHS — Common cold\nWHO — Dengue and severe dengue', [])).toBe('Rest.')
+})
