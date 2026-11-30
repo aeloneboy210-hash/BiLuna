@@ -23,42 +23,13 @@ function voices(): SpeechSynthesisVoice[] {
 const none: SpeechSynthesisVoice[] = []
 const noop = () => () => {}
 
-const fitsLang = (v: SpeechSynthesisVoice, lang: Lang) =>
-  v.lang.toLowerCase().replace('_', '-').startsWith(lang === 'bn' ? 'bn' : 'en')
-
-/**
- * How natural a voice sounds, best first: the neural "Natural" / "Online" voices (Edge, Windows 11), then Google's
- * voices (Android, Chrome), then the rest; the old desktop voices (David, Zira, Mark) last. Bangladesh Bangla
- * before Indian Bangla.
- */
-function quality(v: SpeechSynthesisVoice, lang: Lang): number {
-  const name = v.name
-  let score = /natural|neural|online|premium|enhanced/i.test(name) ? 0 : /google/i.test(name) ? 10 : 20
-  if (/\b(david|zira|mark|hazel|george|susan|heera|ravi)\b/i.test(name) && !/online|natural/i.test(name)) score += 10
-  if (lang === 'bn' && !/bd/i.test(v.lang)) score += 1
-  if (lang === 'en' && !/in|gb|us/i.test(v.lang)) score += 1
-  return score
-}
-
-/** The voices for one language, nicest first. */
-export function voicesFor(list: SpeechSynthesisVoice[], lang: Lang): SpeechSynthesisVoice[] {
-  return list.filter((v) => fitsLang(v, lang)).sort((a, b) => quality(a, lang) - quality(b, lang))
-}
-
-/** The voice the patient chose on this device, if it is still there; otherwise the nicest one. */
-export function pickVoice(list: SpeechSynthesisVoice[], lang: Lang, chosen?: string | null): SpeechSynthesisVoice | null {
-  const options = voicesFor(list, lang)
-  return options.find((v) => v.voiceURI === chosen) ?? options[0] ?? null
-}
-
-const CHOSEN_KEY = (lang: Lang) => `biluna-voice-${lang}`
-const chosenListeners = new Set<() => void>()
-function readChosen(lang: Lang): string | null {
-  try {
-    return window.localStorage.getItem(CHOSEN_KEY(lang))
-  } catch {
-    return null
-  }
+/** A Bangla voice for Bangla (Bangladesh first), an English one for English; Google's voices first, they sound best. */
+export function pickVoice(list: SpeechSynthesisVoice[], lang: Lang): SpeechSynthesisVoice | null {
+  const prefix = lang === 'bn' ? 'bn' : 'en'
+  const fits = list.filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith(prefix))
+  const rank = (v: SpeechSynthesisVoice) =>
+    (lang === 'bn' ? (/bd/i.test(v.lang) ? 0 : 1) : /in|gb/i.test(v.lang) ? 0 : 1) * 2 + (/google/i.test(v.name) ? 0 : 1)
+  return fits.sort((a, b) => rank(a) - rank(b))[0] ?? null
 }
 
 export type SpeakResult = 'ok' | 'noVoice' | 'unsupported'
@@ -86,7 +57,7 @@ export function useSpeech() {
     (id: string, text: string, lang: Lang): SpeakResult => {
       const s = synth()
       if (!s) return 'unsupported'
-      const voice = pickVoice(list.length ? list : s.getVoices(), lang, readChosen(lang))
+      const voice = pickVoice(list.length ? list : s.getVoices(), lang)
       if (!voice) return 'noVoice'
       s.cancel()
       const mine = ++run.current
@@ -96,8 +67,10 @@ export function useSpeech() {
         const u = new SpeechSynthesisUtterance(piece)
         u.voice = voice
         u.lang = voice.lang
-        // A little unhurried, but the voice's own pitch: changing it makes voices sound more robotic.
-        u.rate = 0.95
+        // A calm, gentle, unhurried way of speaking, like a caring nurse robot: a little slower and softer.
+        u.rate = lang === 'bn' ? 0.95 : 0.92
+        u.pitch = 0.95
+        u.volume = 0.9
         if (i === pieces.length - 1) {
           u.onend = () => {
             if (run.current === mine) setSpeakingId(null)
@@ -115,26 +88,5 @@ export function useSpeech() {
 
   // Hidden on the server and first paint, then shown where the phone can speak: no hydration mismatch.
   const supported = useSyncExternalStore(noop, () => Boolean(synth()), () => false)
-  const chosenVersion = useSyncExternalStore(
-    (cb) => {
-      chosenListeners.add(cb)
-      return () => chosenListeners.delete(cb)
-    },
-    () => `${readChosen('bn')}|${readChosen('en')}`,
-    () => '',
-  )
-  /** Every voice for a language with the one in use, for the voice chooser. */
-  const voiceChoice = (lang: Lang) => {
-    const options = voicesFor(list, lang)
-    const current = chosenVersion !== null ? pickVoice(list, lang, readChosen(lang)) : null
-    return { options, current: current?.voiceURI ?? null }
-  }
-  const chooseVoice = (lang: Lang, uri: string) => {
-    try {
-      window.localStorage.setItem(CHOSEN_KEY(lang), uri)
-    } catch {}
-    chosenListeners.forEach((cb) => cb())
-  }
-
-  return { speak, stop, speakingId, supported, voiceChoice, chooseVoice }
+  return { speak, stop, speakingId, supported }
 }
