@@ -124,7 +124,7 @@ export function planNotes(plan: Plan, lang: Lang): string {
 4. The confidence line.`)
   } else if (plan.translate) {
     notes.push(
-      `The patient asked for a translation, but no file is attached to this message. If they mean something already in this chat (such as your last reply), translate it into ${name(plan.translate)}. If they mean a report or prescription they sent earlier, say kindly that BiLuna does not keep files, and ask them to attach it again and tap the translate button.`,
+      `The patient asked for a translation, but no file is attached to this message. If they mean something already in this chat (such as your last reply), translate it into ${name(plan.translate)}. If they mean a report or prescription they sent earlier, say kindly that BiLuna does not keep files, and ask them to attach it again and tap the translate button. That reply is not a health answer: start it with "[SMALL_TALK]" and add no confidence line.`,
     )
   }
   if (plan.simple) {

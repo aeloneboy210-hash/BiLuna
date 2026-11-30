@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   // A report or prescription (up to 3 MB) travels to the chat action as base64, about 4 MB.
   experimental: { serverActions: { bodySizeLimit: "5mb" } },
+  // The lab's translation check reads the fictional sample report from disk (preview links only).
+  outputFileTracingIncludes: { "/lab/models/pipeline": ["./public/samples/*.jpg"] },
   // Basic protection on every page: no showing BiLuna inside another site's frame (so no one can trick a
   // patient into tapping "Share" or "Delete"), no guessing file types, and no full addresses sent to
   // other sites.
