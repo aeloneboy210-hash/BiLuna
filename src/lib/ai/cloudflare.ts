@@ -93,32 +93,55 @@ export function toCloudflareMessages(instructions: string, messages: Message[]) 
   ]
 }
 
-/** One call to Gemma 4 on Cloudflare with BiLuna's instructions and the recent chat. */
+/** How long one try may take. Two tries fit well inside the page's time limit. */
+const TRY_MS = 20_000
+
+/**
+ * One call to Gemma 4 on Cloudflare with BiLuna's instructions and the recent chat. Cloudflare is sometimes
+ * slow for a moment, so a try that times out or hits a server hiccup (5xx) is made once more; if that is slow
+ * too, the patient sees the calm "busy, try again in a minute" message instead of "something went wrong".
+ */
 export async function cloudflareGenerate({ instructions, messages }: { instructions: string; messages: Message[] }) {
   const account = process.env.CLOUDFLARE_ACCOUNT_ID
   const token = process.env.CLOUDFLARE_AI_TOKEN
   if (!account || !token) throw new Error('Cloudflare is not set up')
-  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1/chat/completions`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: CLOUDFLARE_MODEL,
-      max_tokens: 1500,
-      temperature: 0.3,
-      ...(CLOUDFLARE_MODEL.includes('gemma-4') ? { chat_template_kwargs: { enable_thinking: false } } : {}),
-      messages: toCloudflareMessages(instructions, messages),
-    }),
-    signal: AbortSignal.timeout(25_000),
+  const payload = JSON.stringify({
+    model: CLOUDFLARE_MODEL,
+    max_tokens: 1500,
+    temperature: 0.3,
+    ...(CLOUDFLARE_MODEL.includes('gemma-4') ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+    messages: toCloudflareMessages(instructions, messages),
   })
-  if (res.status === 429) throw new BusyError('Cloudflare busy')
-  const body = (await res.json().catch(() => null)) as {
-    choices?: { message?: { content?: string | null } }[]
-    errors?: { code?: number }[]
-  } | null
-  // 4006: the free daily allowance is used up. Treated as busy so the patient sees a calm message.
-  if (body?.errors?.some((e) => e.code === 4006)) throw new BusyError('Cloudflare daily allowance used')
-  if (!res.ok) throw new Error(`Cloudflare ${res.status}`)
-  return { text: body?.choices?.[0]?.message?.content ?? '' }
+  for (let attempt = 0; ; attempt++) {
+    const last = attempt === 1
+    let res: Response
+    try {
+      res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1/chat/completions`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: payload,
+        signal: AbortSignal.timeout(TRY_MS),
+      })
+    } catch (error) {
+      const slow = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
+      if (!slow) throw error
+      if (last) throw new BusyError('Cloudflare slow')
+      continue
+    }
+    if (res.status === 429) throw new BusyError('Cloudflare busy')
+    if (res.status >= 500) {
+      if (last) throw new BusyError(`Cloudflare ${res.status}`)
+      continue
+    }
+    const body = (await res.json().catch(() => null)) as {
+      choices?: { message?: { content?: string | null } }[]
+      errors?: { code?: number }[]
+    } | null
+    // 4006: the free daily allowance is used up. Treated as busy so the patient sees a calm message.
+    if (body?.errors?.some((e) => e.code === 4006)) throw new BusyError('Cloudflare daily allowance used')
+    if (!res.ok) throw new Error(`Cloudflare ${res.status}`)
+    return { text: body?.choices?.[0]?.message?.content ?? '' }
+  }
 }
 
 /**

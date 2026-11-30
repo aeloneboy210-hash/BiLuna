@@ -10,7 +10,7 @@ import { feedbackFor } from '@/lib/intelligence/store'
 export const metadata: Metadata = { title: 'BiLuna Health' }
 
 // The model gets up to 25 seconds, retried once; leave room for both.
-export const maxDuration = 60
+export const maxDuration = 120
 
 const UUID = /^[0-9a-f-]{36}$/i
 
