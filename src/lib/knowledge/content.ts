@@ -30,7 +30,7 @@ export const CONTENT: Record<CardId, CardContent> = {
     keywords: ['diarrhoea', 'diarrhea', 'loose motion', 'loose stool', 'watery stool', 'ors', 'cholera', 'dysentery', 'ডায়রিয়া', 'ডাইরিয়া', 'পাতলা পায়খানা', 'পাতলা পায়খানা', 'স্যালাইন', 'খাবার স্যালাইন', 'আমাশয়', 'কলেরা', 'patla paykhana', 'saline', 'dairia'],
     facts: `- The biggest danger in diarrhoea is losing too much water and salts (dehydration), especially for children.
 - ORS (oral rehydration salts, খাবার স্যালাইন) replaces what is lost: mix one packet with the amount of clean water written on the packet, and sip it often, after every loose stool. Throw away mixed ORS the packet says not to keep.
-- Keep eating normal food, and keep breastfeeding babies. Health workers usually give children with diarrhoea zinc too; ask them.
+- Keep eating normal food, and keep breastfeeding babies and young children who still breastfeed (do not mention breastfeeding for older children). Health workers usually give children with diarrhoea zinc too; ask them.
 - Wash hands with soap and drink safe water.
 - See a doctor soon for blood in the stool, diarrhoea lasting 14 days or more, high fever, or if it is not getting better.
 - Go to a hospital at once if the person cannot drink, is very sleepy or hard to wake, has sunken eyes, passes very little or no urine, or vomits everything.`,

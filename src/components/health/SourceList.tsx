@@ -1,4 +1,4 @@
-import type { Lang } from '@/lib/i18n/lang'
+import { localDigits, type Lang } from '@/lib/i18n/lang'
 import { cardMeta, type CardId } from '@/lib/knowledge/catalog'
 
 /** "📚 Based on" under an answer: the guideline pages BiLuna read before answering, each opening in a new tab. */
@@ -48,7 +48,10 @@ export function SourceList({
       </ul>
       {checked.length && checkedText ? (
         <p className="mt-1 text-xs font-semibold text-ok">
-          {checkedText.replace('{n}', String(checked.filter((id) => ids.includes(id)).length)).replace('{m}', String(ids.length))}
+          {localDigits(
+            checkedText.replace('{n}', String(checked.filter((id) => ids.includes(id)).length)).replace('{m}', String(ids.length)),
+            lang,
+          )}
         </p>
       ) : null}
       <p className="mt-1 text-[0.7rem] text-muted">{note}</p>

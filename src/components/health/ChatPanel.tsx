@@ -162,6 +162,8 @@ export function ChatPanel({
   // Our own "waiting for BiLuna" flag. A transition would also wait for Next.js to reload the page
   // after the sign-in cookie refresh, keeping "thinking" on screen for seconds after the reply.
   const [pending, setPending] = useState(false)
+  // Locks at once on the first tap, before the screen updates: a fast double tap sends only one message.
+  const sending = useRef(false)
   const endRef = useRef<HTMLDivElement>(null)
   const sentFirst = useRef(false)
   const [point, setPoint] = useState<BodyPoint | null>(null)
@@ -194,7 +196,8 @@ export function ChatPanel({
 
   function send(raw: string, attached: Attachment | null = file) {
     const words = raw.trim()
-    if ((!words && !point && !attached) || pending) return
+    if ((!words && !point && !attached) || pending || sending.current) return
+    sending.current = true
     // The pointed line uses the language of the words typed, so BiLuna replies in that language.
     const value = point ? `${pointedLine(point, langOfText(words) ?? replyLang)}${words ? `\n${words}` : ''}` : words
     setError(null)
@@ -226,6 +229,7 @@ export function ChatPanel({
         result = { ok: false, error: 'error' }
       }
       setPending(false)
+      sending.current = false
       if (!lab && result.conversationId && result.conversationId !== conversationId) {
         setConversationId(result.conversationId)
         window.history.replaceState(null, '', `/patient/health?c=${result.conversationId}`)
@@ -389,7 +393,7 @@ export function ChatPanel({
                       t={t.body}
                     />
                   ) : null}
-                  <HowPanel trace={traced.trace} t={r.how} />
+                  <HowPanel trace={traced.trace} t={r.how} lang={rLang} />
                 </div>
                 {lab ? null : <FeedbackButtons messageId={m.id} initial={feedback[m.id]} t={t} />}
               </div>

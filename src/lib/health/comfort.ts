@@ -14,23 +14,23 @@ const STOCK = [
   /শুনে (?:খুব |অনেক )?(?:খারাপ|কষ্ট) (?:লাগছে|লাগল)/,
   /নিশ্চয়ই (?:খুব |অনেক )?(?:অস্বস্তি|কষ্ট|খারাপ)/,
   /(?:দুঃখিত|দুঃখ পেলাম)/,
-];
+]
 
 /** The first sentence of a paragraph: up to and including its end mark (. ! ? or the Bangla ।). */
-const FIRST_SENTENCE = /^[^.!?।\n]*[.!?।]+\s*/u;
+const FIRST_SENTENCE = /^[^.!?।\n]*[.!?।]+\s*/u
 
 export function dropStockOpeners(text: string): string {
-  let rest = text.trimStart();
+  let rest = text.trimStart()
   // At most the first two sentences, and only while each is a stock line.
   for (let i = 0; i < 2; i++) {
-    const m = FIRST_SENTENCE.exec(rest);
-    if (!m || !STOCK.some((re) => re.test(m[0]))) break;
-    const after = rest.slice(m[0].length);
+    const m = FIRST_SENTENCE.exec(rest)
+    if (!m || !STOCK.some((re) => re.test(m[0]))) break
+    const after = rest.slice(m[0].length)
     // Never leave a reply with nothing in it.
-    if (!after.trim()) break;
-    rest = after.trimStart();
+    if (!after.trim()) break
+    rest = after.trimStart()
   }
-  return rest;
+  return rest
 }
 
 /**
@@ -38,28 +38,24 @@ export function dropStockOpeners(text: string): string {
  * a second confidence line, or a line of bare web-page tags, those are taken out (the first confidence line,
  * the specific one, stays).
  */
-export function dropRepeats(
-  text: string,
-  confidencePrefixes: string[],
-): string {
-  let seenConfidence = false;
+export function dropRepeats(text: string, confidencePrefixes: string[]): string {
+  let seenConfidence = false
   return text
-    .split("\n")
+    .split('\n')
     .filter((line) => {
-      const t = line.trim();
-      if (/^(?:sources?|references?|তথ্যসূত্র|উৎস|সূত্র)\s*[:：]/iu.test(t))
-        return false;
+      const t = line.trim()
+      if (/^(?:sources?|references?|তথ্যসূত্র|উৎস|সূত্র)\s*[:：]/iu.test(t)) return false
       // A guideline page name on its own line ("NHS — Common cold"): the sources box under the answer lists them.
-      if (/^[-*•]?\s*(?:WHO|NHS|CDC|UNICEF)\s+[—–-]\s+\S/.test(t)) return false;
+      if (/^[-*•]?\s*(?:WHO|NHS|CDC|UNICEF)\s+[—–-]\s+\S/.test(t)) return false
       // Web-page code the AI sometimes adds (an empty <div> for a footnote): the chat shows plain text only.
-      if (/^(?:<\/?[a-z][^>]*>\s*)+$/i.test(t)) return false;
+      if (/^(?:<\/?[a-z][^>]*>\s*)+$/i.test(t)) return false
       if (confidencePrefixes.some((p) => t.startsWith(p))) {
-        if (seenConfidence) return false;
-        seenConfidence = true;
+        if (seenConfidence) return false
+        seenConfidence = true
       }
-      return true;
+      return true
     })
-    .join("\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
 }

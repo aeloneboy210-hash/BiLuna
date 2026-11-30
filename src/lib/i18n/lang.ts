@@ -7,3 +7,7 @@ export function parseLang(value: string | undefined): Lang {
   return value === 'bn' ? 'bn' : 'en'
 }
 
+
+/** Numbers in the reader's digits: ২ of ৩ in Bangla, 2 of 3 in English. */
+export const localDigits = (text: string, lang: Lang) =>
+  lang === 'bn' ? text.replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]) : text

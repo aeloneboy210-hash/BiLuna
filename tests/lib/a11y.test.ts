@@ -15,3 +15,9 @@ test('a mode turns on and off', () => {
 test('each mode becomes a class on the page', () => {
   expect(a11yClasses(['large', 'calm'])).toBe('a11y-large a11y-calm')
 })
+
+import { localDigits } from '@/lib/i18n/lang'
+test('numbers use Bangla digits in Bangla', () => {
+  expect(localDigits('2 of 3', 'bn')).toBe('২ of ৩')
+  expect(localDigits('2 of 3', 'en')).toBe('2 of 3')
+})

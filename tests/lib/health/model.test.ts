@@ -543,3 +543,15 @@ test('simple words mode asks for short everyday sentences', async () => {
   })
   expect(seen).toContain('simple words')
 })
+
+test('if cutting a clash takes the confidence line, a plain one goes back', async () => {
+  const clash = `Rest and drink water.\n\n${CONFIDENCE_PREFIX.en} fairly sure amoxicillin would help.`
+  const r = await askBiLuna([{ author: 'patient', body: 'tooth infection' }], 'en', {
+    generate: async () => ({ text: clash }),
+    profile: '- Allergies: Penicillin',
+  })
+  if (!r.ok) throw new Error('expected an answer')
+  expect(r.text).not.toContain('amoxicillin would help')
+  expect(r.text).toContain('⚠️')
+  expect(r.text).toContain(`${CONFIDENCE_PREFIX.en} a doctor or pharmacist must choose`)
+})
