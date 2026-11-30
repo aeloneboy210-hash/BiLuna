@@ -3,8 +3,8 @@
  * the "How sure I am" line is kept (it matters), and the text is cut into short pieces at sentence ends,
  * because some phones stop reading a long piece halfway.
  */
-export function speakable(text: string): string {
-  return text
+export function speakable(text: string, lang: 'bn' | 'en' = 'en'): string {
+  return sayName(text, lang)
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
@@ -21,6 +21,14 @@ export function speakable(text: string): string {
     .filter(Boolean)
     .map((line) => (/[.!?।:]$/u.test(line) ? line : `${line}.`))
     .join(' ')
+}
+
+/**
+ * Phone voices guess made-up words: English voices said "Bai Luna". A spoken spelling makes them say it right
+ * ("Bee-Luna"); in Bangla speech the Bangla name is used.
+ */
+function sayName(text: string, lang: 'bn' | 'en'): string {
+  return text.replace(/\bBiLuna\b/g, lang === 'bn' ? 'বিলুনা' : 'Bee Luna')
 }
 
 const MAX_PIECE = 180

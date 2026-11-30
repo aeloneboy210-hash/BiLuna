@@ -23,3 +23,9 @@ test('a very long sentence is cut too', () => {
   const pieces = speechPieces(`${'word, '.repeat(120)}end.`)
   expect(pieces.every((p) => p.length <= 270)).toBe(true)
 })
+
+test('says its name the right way: Bee Luna in English, বিলুনা in Bangla', () => {
+  expect(speakable('My name is BiLuna.', 'en')).toBe('My name is Bee Luna.')
+  expect(speakable('আমি BiLuna।', 'bn')).toBe('আমি বিলুনা।')
+  expect(speakable('আমি বিলুনা।', 'bn')).toBe('আমি বিলুনা।')
+})
