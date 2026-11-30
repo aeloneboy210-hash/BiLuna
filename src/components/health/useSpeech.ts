@@ -68,7 +68,7 @@ export function useSpeech() {
         u.voice = voice
         u.lang = voice.lang
         // A calm, gentle, unhurried way of speaking, like a caring nurse robot: a little slower and softer.
-        u.rate = lang === 'bn' ? 0.85 : 0.82
+        u.rate = lang === 'bn' ? 0.95 : 0.92
         u.pitch = 0.95
         u.volume = 0.9
         if (i === pieces.length - 1) {
