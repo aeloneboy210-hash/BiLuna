@@ -555,3 +555,12 @@ test('if cutting a clash takes the confidence line, a plain one goes back', asyn
   expect(r.text).toContain('⚠️')
   expect(r.text).toContain(`${CONFIDENCE_PREFIX.en} a doctor or pharmacist must choose`)
 })
+
+import { noTicksOnResults } from '@/lib/health/model'
+test('no green tick in front of a lab result; medicine lines keep their marks', () => {
+  expect(noTicksOnResults('✅ Haemoglobin: 10.8 g/dL, which is below the range of 12.0 – 15.5.')).toBe(
+    'Haemoglobin: 10.8 g/dL, which is below the range of 12.0 – 15.5.',
+  )
+  expect(noTicksOnResults('- 2. ✅ Tab. Napa 500mg 1+1+1')).toBe('- 2. ✅ Tab. Napa 500mg 1+1+1')
+  expect(noTicksOnResults('✅ হিমোগ্লোবিন ১০.৮, স্বাভাবিক সীমার নিচে')).toBe('হিমোগ্লোবিন ১০.৮, স্বাভাবিক সীমার নিচে')
+})

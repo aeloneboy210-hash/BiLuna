@@ -117,6 +117,18 @@ const MEDICINE_LINE =
 const medicineLines = (text: string) => text.split('\n').filter((l) => MEDICINE_LINE.test(l))
 const otherLines = (text: string) => text.split('\n').filter((l) => !MEDICINE_LINE.test(l))
 
+/**
+ * A green ✅ in front of a lab result reads as "normal" even when the value is out of range (tester feedback).
+ * The marks are only for medicine lines read off a prescription, so they come off any line that gives a range.
+ */
+const RESULT_LINE = /range|within|above|below|normal|সীমা|স্বাভাবিক|বেশি|কম/i
+const MEDICINE_FORM = /\b(tab|cap|syp|susp|inj|drop)s?\b\.?|ট্যাবলেট|ক্যাপসুল|সিরাপ/i
+export const noTicksOnResults = (text: string) =>
+  text
+    .split('\n')
+    .map((l) => (/^\s*(?:[-*•]\s*)?(?:[\d০-৯]+[.)]\s*)?✅/.test(l) && RESULT_LINE.test(l) && !MEDICINE_FORM.test(l) ? l.replace(/✅\s*/, '') : l))
+    .join('\n')
+
 export async function askBiLuna(
   history: ChatTurn[],
   lang: Lang,
@@ -251,7 +263,7 @@ export async function askBiLuna(
         const organ =
           tagged.organ ?? (said.trimStart().startsWith(POINT_MARK) || detectDanger(said) ? null : guessOrgan(said))
         const opened = later && checked.kind !== 'smallTalk' ? dropStockOpeners(safeText) : safeText
-        const cleaned = dropRepeats(opened, Object.values(CONFIDENCE_PREFIX))
+        const cleaned = noTicksOnResults(dropRepeats(opened, Object.values(CONFIDENCE_PREFIX)))
         // An allergy or condition from the profile that matters for this answer is always said, in one line.
         const reply =
           checked.kind === 'answer'
