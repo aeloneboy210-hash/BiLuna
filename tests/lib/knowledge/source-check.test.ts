@@ -39,3 +39,8 @@ test('the checked tag goes on and comes off cleanly, next to the sources tag', (
   expect(extractSources(a.text)).toEqual({ text: 'Answer', ids: ['fever'] })
   expect(extractChecked('[[checked: nonsense, fever]]').ids).toEqual(['fever'])
 })
+
+test('a headache answer that only says rest and water is not marked as following the fever card', () => {
+  const answer = 'Rest in a quiet dark room, drink water, and take breaks from screens.'
+  expect(checkSources(answer, ['headache', 'fever'])).toEqual(['headache'])
+})

@@ -231,15 +231,16 @@ export async function askBiLuna(
           body += `\n\n${q.q}\n${optionsTag(q.options)}`
         }
         // Someone who spoke of self-harm gets warmth and the helplines, not a confidence rating or quiz buttons.
-        const last = [...history].reverse().find((m) => m.author === 'patient')
-        if (last && detectDanger(last.body) === 'selfHarm') {
-          const prefixes = Object.values(CONFIDENCE_PREFIX)
-          body = extractOptions(extractBodyTag(body).text)
-            .text.split('\n')
+        // Any other emergency gets no confidence rating either: the emergency card speaks first (tester feedback).
+        const prefixes = Object.values(CONFIDENCE_PREFIX)
+        const dropRating = (text: string) =>
+          text
+            .split('\n')
             .filter((l) => !prefixes.some((p) => l.trim().startsWith(p)))
             .join('\n')
             .trim()
-        }
+        if (plan.danger === 'selfHarm') body = dropRating(extractOptions(extractBodyTag(body).text).text)
+        else if (plan.danger) body = dropRating(body)
         // Source verification: which guideline cards the finished answer really follows.
         const agrees = checked.kind === 'answer' ? checkSources(reply, plan.cardIds) : []
         const trace: Trace = plan.steps

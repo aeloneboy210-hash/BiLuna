@@ -32,6 +32,9 @@ const hasKeyboard = () => typeof window !== 'undefined' && window.matchMedia('(p
 
 type Bubble = { id: string; author: 'patient' | 'biluna'; body: string }
 
+/** The words under a reply (sources, ✔ line, How panel), in both languages: they follow the reply's language. */
+export type ReplyLabels = Pick<Dictionary['health'], 'sources' | 'sourcesNote' | 'sourcesChecked' | 'how'>
+
 /** The test page's send: nothing is saved, so the chat so far goes with each message. */
 export type LabSend = (input: {
   text: string
@@ -124,6 +127,7 @@ export function ChatPanel({
   tSummary,
   tReview,
   lab,
+  replyLabels,
 }: {
   conversationId: string | null
   initial: Bubble[]
@@ -141,6 +145,8 @@ export function ChatPanel({
   tReview: Dictionary['review']
   /** Preview-only test page: replies come from this, nothing is saved, no summary or 👍/👎. */
   lab?: LabSend
+  /** English and Bangla words for under a reply; without them, the site's language is used. */
+  replyLabels?: Record<Lang, ReplyLabels>
 }) {
   const router = useRouter()
   // The language BiLuna replies in: the language of the patient's latest message (an old chat goes on in
@@ -337,6 +343,9 @@ export function ChatPanel({
           const opts = extractOptions(tagged.text)
           const reply = { text: opts.text, organ: tagged.organ }
           const isLatest = m.id === messages[messages.length - 1]?.id && !pending
+          // A Bangla reply gets Bangla words under it, as its Confidence Compass already does.
+          const rLang = langOfText(reply.text) ?? lang
+          const r = replyLabels?.[rLang] ?? t
           return (
             <div key={m.id} className="flex items-start gap-2.5">
               <Image src="/brand/logo-small-v4.webp" alt="" width={160} height={151} className="mt-1 h-9 w-auto shrink-0" />
@@ -351,10 +360,10 @@ export function ChatPanel({
                     <SourceList
                       ids={cited.ids}
                       checked={verified.ids}
-                      lang={lang}
-                      title={t.sources}
-                      note={t.sourcesNote}
-                      checkedText={t.sourcesChecked}
+                      lang={rLang}
+                      title={r.sources}
+                      note={r.sourcesNote}
+                      checkedText={r.sourcesChecked}
                     />
                   ) : null}
                   {opts.options.length && isLatest ? (
@@ -380,7 +389,7 @@ export function ChatPanel({
                       t={t.body}
                     />
                   ) : null}
-                  <HowPanel trace={traced.trace} t={t.how} />
+                  <HowPanel trace={traced.trace} t={r.how} />
                 </div>
                 {lab ? null : <FeedbackButtons messageId={m.id} initial={feedback[m.id]} t={t} />}
               </div>
@@ -490,7 +499,8 @@ export function ChatPanel({
             onSample={!isDemo ? undefined : async (path, name) => {
               try {
                 const res = await fetch(path)
-                await attach(await res.blob(), name, true)
+                // A sample waits in the box like a chosen file, so it can be sent as it is or translated.
+                await attach(await res.blob(), name, false)
               } catch {
                 setError('error')
               }
