@@ -12,6 +12,8 @@ import { askBiLuna } from '@/lib/health/model'
 import { profileForPrompt } from '@/lib/health/profile-prompt'
 import { handleSend, type SendResult } from '@/lib/health/send'
 import { getProfile, logEvent, setFeedback } from '@/lib/intelligence/store'
+import { checkAudio, type VoiceResult } from '@/lib/health/voice'
+import { BusyError, cloudflareTranscribe } from '@/lib/ai/cloudflare'
 
 const UUID = /^[0-9a-f-]{36}$/i
 
@@ -114,4 +116,22 @@ export async function updateSummary(input: {
   // No page reload needed: the doctor's pages always read fresh from the database.
   if (!ok) return null
   return summaryForConversation(conversationId)
+}
+
+/**
+ * The voice backup for browsers without speech recognition of their own: the recording is turned into text
+ * once by Whisper on Cloudflare and never stored. The text goes into the message box for the patient to check.
+ */
+export async function transcribeVoice(input: { mediaType: string; data: string; lang?: Lang }): Promise<VoiceResult> {
+  await requirePortal('patient')
+  const audio = checkAudio(input ?? {})
+  if (!audio.ok) return audio
+  const quota = await spendAiQuota()
+  if (quota !== 'ok') return { ok: false, error: quota === 'limit' ? 'limit' : 'error' }
+  try {
+    const text = await cloudflareTranscribe(audio.data, audio.lang)
+    return text ? { ok: true, text: text.slice(0, 2000) } : { ok: false, error: 'empty' }
+  } catch (e) {
+    return { ok: false, error: e instanceof BusyError ? 'busy' : 'error' }
+  }
 }

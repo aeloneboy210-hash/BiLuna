@@ -3,7 +3,8 @@
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { Fragment, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { rateReply, sendMessage } from '@/app/(portal)/patient/health/actions'
+import { rateReply, sendMessage, transcribeVoice } from '@/app/(portal)/patient/health/actions'
+import { useSavedVoiceLang, useVoice } from './useVoice'
 import { BodyCard, BodyPicker, PointChip } from '@/components/health/ChatBody'
 import { AttachPanel } from '@/components/health/AttachPanel'
 import { SummaryPanel } from '@/components/consult/SummaryPanel'
@@ -139,6 +140,14 @@ export function ChatPanel({
   const [messages, setMessages] = useState<Bubble[]>(initial)
   const [conversationId, setConversationId] = useState(initialId)
   const [text, setText] = useState('')
+  // Voice: the language the patient speaks in, remembered on this phone; first time, the chat's language.
+  const [voiceLang, chooseVoiceLang] = useSavedVoiceLang(replyLang)
+  const voice = useVoice({
+    lang: voiceLang,
+    current: () => inputRef.current?.value ?? '',
+    onText: setText,
+    transcribe: transcribeVoice,
+  })
   const [error, setError] = useState<SendError | null>(null)
   // Our own "waiting for BiLuna" flag. A transition would also wait for Next.js to reload the page
   // after the sign-in cookie refresh, keeping "thinking" on screen for seconds after the reply.
@@ -245,6 +254,7 @@ export function ChatPanel({
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
+    voice.stop()
     send(text)
   }
 
@@ -253,6 +263,7 @@ export function ChatPanel({
     // the send button sends.
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && hasKeyboard()) {
       e.preventDefault()
+      voice.stop()
       send(text)
     }
   }
@@ -526,14 +537,66 @@ export function ChatPanel({
             placeholder={t.placeholder}
             className="min-h-12 min-w-0 flex-1 resize-none rounded-xl border border-field bg-surface px-4 py-3 text-[0.95rem] text-ink placeholder:text-muted"
           />
-          <button
-            type="submit"
-            disabled={pending || preparing || (!text.trim() && !point && !file)}
-            aria-label={t.send}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand hover:bg-aqua disabled:opacity-50"
-          >
-            <Icon name="send" className="h-5 w-5" />
-          </button>
+          {voice.status !== 'idle' || (!text.trim() && !point && !file && voice.supported) ? (
+            // An empty box shows the microphone instead of send, as in chat apps; while listening it stops.
+            <button
+              type="button"
+              onClick={voice.toggle}
+              disabled={pending || voice.status === 'working'}
+              aria-label={voice.status === 'idle' ? t.voice.start : t.voice.stop}
+              title={voice.status === 'idle' ? t.voice.start : t.voice.stop}
+              aria-pressed={voice.status === 'listening' || voice.status === 'recording'}
+              className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-on-brand disabled:opacity-50 ${voice.status === 'idle' || voice.status === 'working' ? 'bg-brand hover:bg-aqua' : 'bg-danger'}`}
+            >
+              {voice.status === 'listening' || voice.status === 'recording' ? (
+                <>
+                  <span aria-hidden className="absolute inset-0 animate-ping rounded-xl bg-danger/40" />
+                  <Icon name="stop" className="relative h-5 w-5" />
+                </>
+              ) : (
+                <Icon name="mic" className="h-6 w-6" />
+              )}
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={pending || preparing || (!text.trim() && !point && !file)}
+              aria-label={t.send}
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand hover:bg-aqua disabled:opacity-50"
+            >
+              <Icon name="send" className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p role="status" aria-live="polite" className="min-h-5 text-sm font-semibold text-brand">
+            {voice.status === 'listening' || voice.status === 'recording'
+              ? `🎤 ${t.voice.listening}`
+              : voice.status === 'working'
+                ? t.voice.working
+                : voice.problem
+                  ? null
+                  : ''}
+            {voice.problem ? <span className="text-danger">{t.voice.problems[voice.problem]}</span> : null}
+          </p>
+          {voice.supported ? (
+            <div role="group" aria-label={t.voice.language} className="flex items-center gap-1 text-xs">
+              <span aria-hidden>🎤</span>
+              {(['bn', 'en'] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  lang={l}
+                  onClick={() => chooseVoiceLang(l)}
+                  disabled={voice.status !== 'idle'}
+                  aria-pressed={voiceLang === l}
+                  className={`min-h-8 rounded-full px-3 font-semibold ${voiceLang === l ? 'bg-brand text-on-brand' : 'border border-field text-brand hover:bg-soft'}`}
+                >
+                  {l === 'bn' ? 'বাংলা' : 'English'}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
         <p className="text-xs text-muted">
           {isDemo ? t.fictional : t.notDoctor} <span className="hidden pointer-fine:inline">· {t.enterHint}</span>
