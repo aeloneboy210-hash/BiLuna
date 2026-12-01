@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { SettingsMenu } from '@/components/SettingsMenu'
+import { EmergencyButton } from '@/components/health/EmergencyButton'
 import { Icon } from '@/components/ui/Icon'
 import type { Lang } from '@/lib/i18n/lang'
 import type { Session } from '@/lib/auth/session'
@@ -11,8 +12,10 @@ import { MODULES } from '@/lib/modules'
 import { navFor, type NavKey } from '@/lib/ui/nav'
 import { SidebarNav, type SidebarLink } from './SidebarNav'
 
-function labelFor(key: NavKey, dict: Dictionary): string {
-  if (key === 'dashboard') return dict.nav.dashboard
+function labelFor(key: NavKey, dict: Dictionary, role: Session['role']): string {
+  if (key === 'dashboard') return role === 'patient' ? dict.nav.myDashboard : dict.nav.dashboard
+  if (key === 'chat') return dict.nav.chat
+  if (key === 'features') return dict.nav.features
   if (key === 'roadmap') return dict.nav.roadmap
   return MODULES.find((m) => m.id === key)!.name.replace(/^BiLuna /, '')
 }
@@ -32,7 +35,7 @@ export function PortalFrame({
   const links: SidebarLink[] = navFor(session.role).map((item) => ({
     href: item.href,
     icon: item.icon,
-    label: labelFor(item.key, dict),
+    label: labelFor(item.key, dict, session.role),
   }))
   const initial = session.displayName.trim().slice(0, 1).toUpperCase()
 
@@ -84,7 +87,8 @@ export function PortalFrame({
             />
           </label>
 
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            {session.role === 'patient' ? <EmergencyButton label={dict.nav.emergency} t={dict.health.danger} /> : null}
             <SettingsMenu current={lang} t={dict.nav} account={session ? dict.account.menu : undefined} />
             <span
               title={dict.shell.notifications}

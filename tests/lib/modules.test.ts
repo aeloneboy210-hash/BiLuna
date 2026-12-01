@@ -12,4 +12,4 @@ test('Health and Intelligence are open; the other six are still planned', () => 
 test('planned modules link to the roadmap', () =>
   expect(moduleHref({ id: 'wellness', status: 'planned' })).toBe('/roadmap#wellness'))
 test('working modules link into the patient portal', () =>
-  expect(moduleHref({ id: 'health', status: 'working' })).toBe('/patient/health'))
+  expect(moduleHref({ id: 'health', status: 'working' })).toBe('/patient'))

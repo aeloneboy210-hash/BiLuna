@@ -5,6 +5,7 @@ import { ChatPanel } from '@/components/health/ChatPanel'
 import { labAllowed } from '@/lib/ai/lab-allowed'
 import { getDict, replyLabels } from '@/lib/i18n/server'
 import { LAB_PROFILES, type LabProfile } from '@/lib/lab/profiles'
+import { featurePanel, parseFeature } from '@/lib/features'
 import { labSend } from './actions'
 
 export const metadata: Metadata = {
@@ -30,7 +31,9 @@ export default async function LabChatPage({
 }) {
   if (!labAllowed()) notFound()
   const { dict, lang } = await getDict()
-  const p = (await searchParams).profile
+  const params = await searchParams
+  const p = params.profile
+  const tool = parseFeature(params.f)
   const profile: LabProfile = typeof p === 'string' && p in LAB_PROFILES ? (p as LabProfile) : 'none'
   return (
     <div className="flex flex-col gap-4">
@@ -55,11 +58,12 @@ export default async function LabChatPage({
         ))}
       </nav>
       <ChatPanel
-        key={profile}
+        key={`${profile}-${tool ?? ''}`}
         conversationId={null}
         initial={[]}
         feedback={{}}
         firstQuestion=""
+        startPanel={tool ? featurePanel(tool) : null}
         t={dict.health}
         lang={lang}
         emergency={dict.common.emergency}

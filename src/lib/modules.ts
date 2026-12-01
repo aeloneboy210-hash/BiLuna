@@ -28,6 +28,8 @@ export const MODULES: readonly BiLunaModule[] = [
 ]
 
 export function moduleHref(m: Pick<BiLunaModule, 'id' | 'status'>): string {
+  // BiLuna Health is the chat, which is the Patient Portal's first page.
+  if (m.id === 'health' && m.status === 'working') return '/patient'
   return m.status === 'working' ? `/patient/${m.id}` : `/roadmap#${m.id}`
 }
 

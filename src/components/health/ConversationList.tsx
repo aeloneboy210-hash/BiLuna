@@ -39,7 +39,7 @@ export function ConversationList({
     if (!ok) return setFailed(true)
     setGone((g) => [...g, target])
     // The open chat was deleted: start a fresh one.
-    if (target === 'all' || target === activeId) router.push('/patient/health')
+    if (target === 'all' || target === activeId) router.push('/patient')
     router.refresh()
   }
 
@@ -70,7 +70,7 @@ export function ConversationList({
   return (
     <aside className="glass flex flex-col gap-3 rounded-2xl p-4 lg:max-h-[calc(100vh-16rem)]">
       <Link
-        href="/patient/health"
+        href="/patient"
         className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-aqua"
       >
         <Icon name="chat" className="h-5 w-5" />
@@ -87,7 +87,7 @@ export function ConversationList({
               <li key={c.id} className="flex shrink-0 flex-col gap-1 lg:shrink">
                 <div className="flex items-center gap-1">
                   <Link
-                    href={`/patient/health?c=${c.id}`}
+                    href={`/patient?c=${c.id}`}
                     aria-current={active ? 'page' : undefined}
                     className={`block max-w-48 min-w-0 flex-1 truncate rounded-xl px-3 py-2.5 text-sm lg:max-w-none ${
                       active ? 'bg-tint font-semibold text-ink' : 'border border-line text-body hover:bg-soft lg:border-transparent'

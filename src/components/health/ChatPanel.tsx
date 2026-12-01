@@ -118,6 +118,7 @@ export function ChatPanel({
   initial,
   feedback,
   firstQuestion,
+  startPanel = null,
   t,
   lang,
   emergency,
@@ -133,6 +134,8 @@ export function ChatPanel({
   initial: Bubble[]
   feedback: Record<string, Rating>
   firstQuestion: string
+  /** A feature opened on its own starts with its tool open: the 3D body picker or the upload box. */
+  startPanel?: 'picker' | 'attach' | null
   t: Dictionary['health']
   lang: Lang
   emergency: string
@@ -185,6 +188,7 @@ export function ChatPanel({
   const openDanger = messages.some((m) => m.author === 'patient' && !safe.includes(m.id) && detectDanger(m.body))
   // Only one 3D view at a time: 'picker', a reply's id, or none. The newest reply's card starts open.
   const [open3d, setOpen3d] = useState<string | null>(() => {
+    if (startPanel) return startPanel
     const last = initial[initial.length - 1]
     return last?.author === 'biluna' && extractBodyTag(last.body).organ ? last.id : null
   })
@@ -232,7 +236,7 @@ export function ChatPanel({
       sending.current = false
       if (!lab && result.conversationId && result.conversationId !== conversationId) {
         setConversationId(result.conversationId)
-        window.history.replaceState(null, '', `/patient/health?c=${result.conversationId}`)
+        window.history.replaceState(null, '', `/patient?c=${result.conversationId}`)
       }
       if (result.ok) {
         setMessages((m) => [...m, { id: result.reply.id, author: 'biluna', body: result.reply.body }])

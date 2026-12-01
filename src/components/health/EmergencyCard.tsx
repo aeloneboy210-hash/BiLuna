@@ -13,8 +13,11 @@ const callClass =
  * Shown under a patient message that matched the fixed danger-word list, before BiLuna answers.
  * It does not depend on the AI. Self-harm gets a gentler card with an emotional-support line.
  */
-export function EmergencyCard({ kind, onSafe, t }: { kind: DangerKind; onSafe?: () => void; t: T }) {
+export function EmergencyCard({ kind, onSafe, t }: { kind: DangerKind | 'sos'; onSafe?: () => void; t: T }) {
   const selfHarm = kind === 'selfHarm'
+  // 'sos': the patient tapped the Emergency button themselves, so there is no message to read a danger from.
+  const title = selfHarm ? t.selfHarmTitle : kind === 'sos' ? t.sosTitle : t.title
+  const tip = selfHarm ? t.selfHarmText : kind === 'sos' ? t.sosTip : t.tips[kind]
   return (
     <section
       role="alert"
@@ -26,10 +29,8 @@ export function EmergencyCard({ kind, onSafe, t }: { kind: DangerKind; onSafe?: 
           <Icon name="alert" className="h-5 w-5" />
         </span>
         <div className="flex flex-col gap-1">
-          <h3 className="text-lg font-bold text-danger">{selfHarm ? t.selfHarmTitle : t.title}</h3>
-          <p className="text-[0.95rem] leading-relaxed text-ink">
-            {selfHarm ? t.selfHarmText : t.tips[kind as Exclude<DangerKind, 'selfHarm'>]}
-          </p>
+          <h3 className="text-lg font-bold text-danger">{title}</h3>
+          <p className="text-[0.95rem] leading-relaxed text-ink">{tip}</p>
         </div>
       </div>
       {selfHarm ? null : (

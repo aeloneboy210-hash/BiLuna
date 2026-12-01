@@ -1,11 +1,15 @@
 import { navFor } from '@/lib/ui/nav'
 import { profileCompleteness } from '@/lib/demo/sample'
 
-test('the patient sidebar has the dashboard and all eight modules, in order', () => {
+test('the patient menu starts with the chat, then features, the dashboard and the other seven modules', () => {
   const items = navFor('patient')
-  expect(items[0]).toMatchObject({ key: 'dashboard', href: '/patient' })
-  expect(items.slice(1).map((i) => i.key)).toEqual([
-    'health', 'intelligence', 'medicine', 'navigator', 'wellness', 'academy', 'careers', 'economics',
+  expect(items.slice(0, 3)).toMatchObject([
+    { key: 'chat', href: '/patient' },
+    { key: 'features', href: '/patient/features' },
+    { key: 'dashboard', href: '/patient/dashboard' },
+  ])
+  expect(items.slice(3).map((i) => i.key)).toEqual([
+    'intelligence', 'medicine', 'navigator', 'wellness', 'academy', 'careers', 'economics',
   ])
 })
 
@@ -14,9 +18,9 @@ test('planned modules in the sidebar lead to the roadmap', () => {
   expect(medicine?.href).toBe('/roadmap#medicine')
 })
 
-test('BiLuna Health in the sidebar opens the Health chat', () => {
-  const health = navFor('patient').find((i) => i.key === 'health')
-  expect(health?.href).toBe('/patient/health')
+test('no two patient menu items go to the same page', () => {
+  const hrefs = navFor('patient').map((i) => i.href)
+  expect(new Set(hrefs).size).toBe(hrefs.length)
 })
 
 test.each([

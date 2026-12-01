@@ -69,7 +69,7 @@ export async function deleteChats(input: { conversationId: string | 'all' }): Pr
   let ok = false
   if (id === 'all') ok = await deleteAllConversations()
   else if (typeof id === 'string' && UUID.test(id)) ok = await deleteConversation(id)
-  if (ok) revalidatePath('/patient/health')
+  if (ok) revalidatePath('/patient')
   return ok
 }
 
