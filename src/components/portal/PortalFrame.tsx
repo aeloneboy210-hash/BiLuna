@@ -8,7 +8,6 @@ import type { Lang } from '@/lib/i18n/lang'
 import type { Session } from '@/lib/auth/session'
 import { signOut } from '@/lib/auth/sign-out'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
-import { MODULES } from '@/lib/modules'
 import { navFor, type NavKey } from '@/lib/ui/nav'
 import { SidebarNav, type SidebarLink } from './SidebarNav'
 
@@ -17,7 +16,7 @@ function labelFor(key: NavKey, dict: Dictionary, role: Session['role']): string 
   if (key === 'chat') return dict.nav.chat
   if (key === 'features') return dict.nav.features
   if (key === 'roadmap') return dict.nav.roadmap
-  return MODULES.find((m) => m.id === key)!.name.replace(/^BiLuna /, '')
+  return dict.moduleNames[key].short
 }
 
 /** The app frame from the dashboard design: sidebar on the left, a top bar, then the page. */

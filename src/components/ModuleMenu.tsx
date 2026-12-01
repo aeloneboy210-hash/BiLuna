@@ -36,7 +36,7 @@ export function ModuleMenu({ dict }: { dict: Dictionary }) {
                   {dict.moduleStatus[statusKey]}
                 </span>
               </div>
-              <span className="font-display text-lg font-semibold">{m.name}</span>
+              <span className="font-display text-lg font-semibold">{dict.moduleNames[m.id].full}</span>
               <span className={`text-sm leading-relaxed ${working ? 'text-on-brand' : 'text-body'}`}>
                 {dict.moduleBlurbs[m.id]}
               </span>

@@ -11,12 +11,17 @@ import { MODULES } from '@/lib/modules'
  * Every feature by name: ready ones grouped by module, then everything still coming. Ready cards open the
  * feature; coming-soon cards lead to the roadmap. `hrefFor` lets the preview test page point cards elsewhere.
  */
-export function FeatureGrid({ t, hrefFor = featureHref }: { t: Dictionary['features']; hrefFor?: (f: Feature) => string }) {
+export function FeatureGrid({ dict, hrefFor = featureHref }: { dict: Dictionary; hrefFor?: (f: Feature) => string }) {
+  const t = dict.features
   // Ready features grouped by module, then everything still coming in one group.
-  const groups = MODULES.map((m) => ({ id: m.id as string, title: m.name, items: FEATURES.filter((f) => f.module === m.id && f.ready) }))
+  const groups = MODULES.map((m) => ({
+    id: m.id as string,
+    title: dict.moduleNames[m.id].full,
+    items: FEATURES.filter((f) => f.module === m.id && f.ready),
+  }))
     .filter((g) => g.items.length > 0)
     .concat({ id: 'soon', title: t.soon, items: FEATURES.filter((f) => !f.ready) })
-  const moduleName = (f: Feature) => MODULES.find((m) => m.id === f.module)!.name
+  const moduleName = (f: Feature) => dict.moduleNames[f.module].full
 
   const card = (f: Feature, i: number) => {
     const words = t.cards[f.id]

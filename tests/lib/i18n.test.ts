@@ -45,3 +45,13 @@ test('the consent version in the app matches the one the database checks', () =>
   const sql = readFileSync('supabase/migrations/0015_protect_demo_and_consent_version.sql', 'utf8')
   expect(sql).toContain(`('consent_version', '${CONSENT_VERSION}')`)
 })
+test('module names are written in Bangla on the Bangla site, and stay exact in English', () => {
+  for (const [id, n] of Object.entries(dictionaries.bn.moduleNames)) {
+    expect(n.full, id).not.toMatch(/[A-Za-z]/)
+    expect(n.short, id).not.toMatch(/[A-Za-z]/)
+  }
+  expect(Object.values(dictionaries.en.moduleNames).map((n) => n.full)).toEqual([
+    'BiLuna Health', 'BiLuna Intelligence', 'BiLuna Medicine', 'BiLuna Navigator',
+    'BiLuna Wellness', 'BiLuna Academy', 'BiLuna Careers', 'BiLuna Economics',
+  ])
+})

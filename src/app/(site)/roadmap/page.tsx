@@ -19,7 +19,7 @@ function ModuleList({ title, modules, dict }: { title: string; modules: BiLunaMo
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <IconTile name={MODULE_ICONS[m.id]} />
-                  <h3 className="text-lg font-semibold">{m.name}</h3>
+                  <h3 className="text-lg font-semibold">{dict.moduleNames[m.id].full}</h3>
                 </div>
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-semibold ${

@@ -27,7 +27,7 @@ export default async function FeaturesPage() {
           {t.back}
         </Link>
       </div>
-      <FeatureGrid t={t} />
+      <FeatureGrid dict={dict} />
     </div>
   )
 }

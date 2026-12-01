@@ -34,6 +34,16 @@ const en = {
       simple: 'Simple words',
     },
   },
+  moduleNames: {
+    health: { full: 'BiLuna Health', short: 'Health' },
+    intelligence: { full: 'BiLuna Intelligence', short: 'Intelligence' },
+    medicine: { full: 'BiLuna Medicine', short: 'Medicine' },
+    navigator: { full: 'BiLuna Navigator', short: 'Navigator' },
+    wellness: { full: 'BiLuna Wellness', short: 'Wellness' },
+    academy: { full: 'BiLuna Academy', short: 'Academy' },
+    careers: { full: 'BiLuna Careers', short: 'Careers' },
+    economics: { full: 'BiLuna Economics', short: 'Economics' },
+  },
   features: {
     title: 'All features',
     intro: 'Use any of these just by chatting with BiLuna, or open one on its own.',
@@ -657,6 +667,16 @@ const bn: Dictionary = {
       calm: 'কম নড়াচড়া',
       simple: 'সহজ ভাষা',
     },
+  },
+  moduleNames: {
+    health: { full: 'বিলুনা হেলথ', short: 'হেলথ' },
+    intelligence: { full: 'বিলুনা ইন্টেলিজেন্স', short: 'ইন্টেলিজেন্স' },
+    medicine: { full: 'বিলুনা মেডিসিন', short: 'মেডিসিন' },
+    navigator: { full: 'বিলুনা নেভিগেটর', short: 'নেভিগেটর' },
+    wellness: { full: 'বিলুনা ওয়েলনেস', short: 'ওয়েলনেস' },
+    academy: { full: 'বিলুনা একাডেমি', short: 'একাডেমি' },
+    careers: { full: 'বিলুনা ক্যারিয়ার', short: 'ক্যারিয়ার' },
+    economics: { full: 'বিলুনা ইকোনমিক্স', short: 'ইকোনমিক্স' },
   },
   features: {
     title: 'সব ফিচার',

@@ -25,7 +25,7 @@ export default async function LabPortalPage() {
     <PortalFrame session={FAKE} dict={dict} lang={lang}>
       <h1 className="text-2xl font-bold sm:text-3xl">{dict.features.title}</h1>
       <p className="text-body">{dict.features.intro}</p>
-      <FeatureGrid t={dict.features} hrefFor={hrefFor} />
+      <FeatureGrid dict={dict} hrefFor={hrefFor} />
     </PortalFrame>
   )
 }
