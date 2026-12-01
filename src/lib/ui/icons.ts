@@ -96,13 +96,15 @@ export const ICONS = {
   send: [p('M4 12 20 4l-4 16-4-6.5Z'), p('m12 13.5 8-9.5')],
   clip: [p('M20.5 11.5 12 20a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.7a1.7 1.7 0 0 1-2.4-2.4L15 7.6')],
   trash: [p('M4 7h16'), p('M9 7V4.5h6V7'), p('M6.5 7l1 13h9l1-13'), p('M10 11v5.5'), p('M14 11v5.5')],
-  // A person inside a tilted orbit, like the ring around the BiLuna logo: the 3D body.
-  body3d: [
-    c(12, 4, 2.2),
-    p('M12 6.6v8'),
-    p('M8.4 9.6h7.2'),
-    p('m9.4 21.2 2.6-6.6 2.6 6.6'),
-    p('M13.57 10.31A10 3.3 -14 1 1 10.36 11.02'),
+  // A skull under a magnifying glass: the 3D Body Explorer.
+  skullSearch: [
+    p('M10 2.8a6.5 6.5 0 0 0-6.5 6.5c0 2 .9 3.6 2.3 4.6v2.4a1 1 0 0 0 1 1h6.4a1 1 0 0 0 1-1v-2.4c1.4-1 2.3-2.6 2.3-4.6A6.5 6.5 0 0 0 10 2.8Z'),
+    c(7.7, 9.8, 1.4),
+    c(12.3, 9.8, 1.4),
+    p('M10 12.2 9.3 13.6h1.4Z'),
+    p('M8.6 15.3v2M10 15.3v2M11.4 15.3v2'),
+    c(18, 17, 3),
+    p('m20.2 19.2 2.3 2.3'),
   ],
   body: [c(12, 4.5, 2.5), p('M6 9.5h12'), p('M12 9.5v6'), p('m9 21 3-5.5 3 5.5'), p('M7.5 9.5 6 14.5'), p('m16.5 9.5 1.5 5')],
 } as const satisfies Record<string, readonly IconShape[]>

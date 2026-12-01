@@ -44,7 +44,7 @@ const en = {
     chatIntro: 'Type how you feel, tap the body, or add a report. BiLuna picks the right tool for you.',
     cards: {
       ask: { tag: 'Chat', title: 'Ask BiLuna', text: 'Health questions in Bangla, English or Banglish' },
-      body: { tag: '3D', title: '3D Body Map', text: 'Turn the body and tap the spot that hurts' },
+      body: { tag: '3D', title: '3D Body Explorer', text: 'Turn the body and tap the spot that hurts' },
       report: { tag: 'Lab', title: 'Explain my report', text: 'Lab results in plain words' },
       prescription: { tag: 'Prescription', title: 'Read my prescription', text: 'Even handwriting: what each medicine is for' },
       translate: { tag: 'Translate', title: 'Translate a report', text: 'An English report in Bangla, or the other way' },
@@ -668,7 +668,7 @@ const bn: Dictionary = {
     chatIntro: 'কেমন লাগছে লিখুন, শরীরে ট্যাপ করুন, বা রিপোর্ট যোগ করুন। বিলুনা আপনার জন্য ঠিক টুলটি বেছে নেবে।',
     cards: {
       ask: { tag: 'চ্যাট', title: 'বিলুনাকে জিজ্ঞেস করুন', text: 'বাংলা, ইংরেজি বা বাংলিশে স্বাস্থ্য প্রশ্ন' },
-      body: { tag: '৩ডি', title: '৩ডি শরীর-মানচিত্র', text: 'শরীরটি ঘুরিয়ে যেখানে ব্যথা সেখানে ট্যাপ করুন' },
+      body: { tag: '৩ডি', title: '৩ডি বডি এক্সপ্লোরার', text: 'শরীরটি ঘুরিয়ে যেখানে ব্যথা সেখানে ট্যাপ করুন' },
       report: { tag: 'ল্যাব', title: 'আমার রিপোর্ট বুঝিয়ে দিন', text: 'ল্যাব রিপোর্ট সহজ ভাষায়' },
       prescription: { tag: 'প্রেসক্রিপশন', title: 'আমার প্রেসক্রিপশন পড়ুন', text: 'হাতের লেখাও: কোন ওষুধ কীসের জন্য' },
       translate: { tag: 'অনুবাদ', title: 'রিপোর্ট অনুবাদ করুন', text: 'ইংরেজি রিপোর্ট বাংলায়, বা উল্টোটা' },

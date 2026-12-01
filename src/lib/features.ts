@@ -21,7 +21,7 @@ export type Feature = { id: FeatureId; module: ModuleId; icon: IconName; ready: 
 /** The feature cards on the Features page, grouped by module in this order. Words live in the dictionary. */
 export const FEATURES: readonly Feature[] = [
   { id: 'ask', module: 'health', icon: 'chat', ready: true },
-  { id: 'body', module: 'health', icon: 'body3d', ready: true },
+  { id: 'body', module: 'health', icon: 'skullSearch', ready: true },
   { id: 'report', module: 'health', icon: 'activity', ready: true },
   { id: 'prescription', module: 'health', icon: 'pill', ready: true },
   { id: 'translate', module: 'health', icon: 'book', ready: true },
