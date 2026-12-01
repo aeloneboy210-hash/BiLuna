@@ -6,6 +6,6 @@ export const metadata: Metadata = { title: '3D body test', robots: { index: fals
 
 /** A test page for choosing the 3D body. Not linked from the menu. */
 export default async function BodyLabPage() {
-  const { lang } = await getDict()
-  return <BodyLab lang={lang} />
+  const { lang, dict } = await getDict()
+  return <BodyLab lang={lang} controls={dict.health.body.views} />
 }

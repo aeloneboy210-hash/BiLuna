@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { BodyViewer, type BodyLayers, type BodyPick } from '@/components/body/BodyViewer'
+import { BodyViewer, type BodyControlLabels, type BodyLayers, type BodyPick } from '@/components/body/BodyViewer'
 import { describePart } from '@/lib/body/anatomy'
 import { BODY_PARTS, type OrganId } from '@/lib/body/regions'
 import type { Lang } from '@/lib/i18n/lang'
@@ -9,7 +9,7 @@ import type { Lang } from '@/lib/i18n/lang'
 const DEMO_LIGHTS: OrganId[] = ['brain', 'lungs', 'heart', 'liver', 'stomach', 'intestines', 'kidneys', 'bladder', 'pancreas', 'spleen']
 
 /** Test page for the 3D body: every bone and organ, layers, tap to name, light up. */
-export function BodyLab({ lang }: { lang: Lang }) {
+export function BodyLab({ lang, controls }: { lang: Lang; controls: BodyControlLabels }) {
   const [lit, setLit] = useState<string | null>('lungs')
   const [pick, setPick] = useState<BodyPick | null>(null)
   const [layers, setLayers] = useState<BodyLayers>({ skeleton: true, organs: true })
@@ -50,8 +50,9 @@ export function BodyLab({ lang }: { lang: Lang }) {
             }}
             onLoaded={setInfo}
             label="3D body"
+            controlLabels={controls}
           />
-          <p className="pointer-events-none absolute top-3 left-3 rounded-full bg-surface/90 px-3 py-1 text-xs font-semibold text-muted">
+          <p className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-surface/90 px-3 py-1 text-xs font-semibold text-muted">
             {info ? `${info.parts} parts · ${Math.round(info.bytes / 1024)} KB · ${info.ms} ms` : 'Loading…'}
           </p>
         </div>
