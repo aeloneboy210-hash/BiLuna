@@ -20,6 +20,12 @@ const BANGLISH = new Set(
     'bartese amma ammu ammur abba abbu abbur baba babar maa mayer vai bhai vaiya apu bon bou chele meye ' +
     'bacha baccha bachcha bacchar jinis gula gulo guli valo bhalo kharap khub onek ektu shudhu ' +
     'tai tao toh na naa haa hae ji jee accha achha thik ache shob sob sobai ekdom shuru ' +
+    // From the 30 Nov tester report ("eikhane novomix kier jonno dise ??" got an English answer).
+    'eikhane ekhane oikhane okhane sekhane ekhane jonno jnno jonne dise disen dilo diyeche diyese deya dewa ' +
+    'kiser kisher kisu kier kar kake keno kemne kemone daktar dakter doctorer osudher oshudher ousudh ' +
+    'kheyal khaben khabo khaoa khaowar rate sokale dupure bikale rat sokal dupur khalipete kheye ' +
+    'mane bujhlam bujhini janina jani janen janen jante chai chaisi chacchi lekha likhse likheche ' +
+
     'chap buke bukh pith komor peshab proshrab paikhana paykhana patla payokhana shorire sorire gaye ' +
     'amk amay amare banglai banglay banglate bangla raat sokal bikal shondha ajke aj kalke gotokal porshu shoptaho bochor'
   ).split(' '),
@@ -88,7 +94,8 @@ export function chatLang(history: { author: 'patient' | 'biluna'; body: string }
   return null
 }
 
-const MENTIONS_BN = /(?<![a-z])(?:bangla\w*|bengali|bangali)(?![a-z])|বাংলা/iu
+// Also the usual typos: "banaglay", "bnglay" (30 Nov tester report).
+const MENTIONS_BN = /(?<![a-z])(?:ba?n[ae]?gl[ae]\w*|bngla\w*|bengali|bangali)(?![a-z])|বাংলা/iu
 const MENTIONS_EN = /(?<![a-z])(?:english|ingreji|engliish)(?![a-z])|ইংরেজি|ইংলিশ/iu
 const ASKS = /(?<![a-z])(?:bolo|bolen|bolun|bol|bolba|bolben|kotha|likho|lekho|speak|talk|reply|answer|write|say|use|please|plz|pls|te|e|a|y|i)(?![a-z])|বল|লিখ|কথা|দাও|দিন|উত্তর/iu
 

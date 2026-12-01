@@ -41,6 +41,16 @@ export function EmergencyCard({ kind, onSafe, t }: { kind: DangerKind; onSafe?: 
         <a href="tel:999" className={callClass}>
           📞 {t.call999}
         </a>
+        {selfHarm ? null : (
+          // Shasthya Batayon, the government's free health helpline with doctors (Directorate General of Health
+          // Services). 999 sends the ambulance; 16263 is for advice while waiting or when unsure.
+          <a
+            href="tel:16263"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-danger bg-surface px-5 text-base font-bold text-danger hover:bg-danger/10"
+          >
+            🩺 {t.call16263}
+          </a>
+        )}
         {selfHarm ? (
           <a
             href="tel:09612119911"
@@ -66,6 +76,7 @@ export function EmergencyCard({ kind, onSafe, t }: { kind: DangerKind; onSafe?: 
           <p className="mt-1">{t.selfHarmTip}</p>
         </div>
       ) : null}
+      {selfHarm ? null : <p className="text-sm text-body">{t.helpline}</p>}
       <p className="text-xs text-muted">{t.demoNote}</p>
     </section>
   )

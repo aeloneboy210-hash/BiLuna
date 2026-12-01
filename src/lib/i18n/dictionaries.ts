@@ -324,10 +324,12 @@ const en = {
     danger: {
       title: 'This could be an emergency',
       call: 'Call 999 now',
-      callNote: 'Free, any time: ambulance, police and fire service.',
-      call999: 'Call 999',
+      callNote: 'Free call, any time. Ask them for an ambulance (the ambulance trip itself is paid), police or fire service.',
+      call999: 'Call 999 (ambulance)',
+      call16263: 'Call 16263 (doctor on the phone)',
+      helpline: 'Shasthya Batayon 16263: free health advice from doctors by phone, any time.',
       safe: "I'm safe — continue",
-      demoNote: 'Demo: BiLuna does not contact anyone for you.',
+      demoNote: 'BiLuna does not call anyone for you.',
       tips: {
         heart: "Stop what you're doing and sit down. Don't drive yourself. Stay with someone.",
         breathing: 'Sit upright, loosen tight clothes and stay as calm as you can. Do not go alone.',
@@ -908,10 +910,12 @@ const bn: Dictionary = {
     danger: {
       title: 'এটি জরুরি অবস্থা হতে পারে',
       call: 'এখনই ৯৯৯ নম্বরে কল করুন',
-      callNote: 'বিনামূল্যে, যেকোনো সময়: অ্যাম্বুলেন্স, পুলিশ ও ফায়ার সার্ভিস।',
-      call999: '৯৯৯ এ কল করুন',
+      callNote: 'কল বিনামূল্যে, যেকোনো সময়। অ্যাম্বুলেন্স (অ্যাম্বুলেন্সের ভাড়া দিতে হয়), পুলিশ বা ফায়ার সার্ভিস চাইতে পারেন।',
+      call999: '৯৯৯ এ কল করুন (অ্যাম্বুলেন্স)',
+      call16263: '১৬২৬৩ এ কল করুন (ফোনে ডাক্তার)',
+      helpline: 'স্বাস্থ্য বাতায়ন ১৬২৬৩: যেকোনো সময় ফোনে ডাক্তারের কাছ থেকে বিনামূল্যে স্বাস্থ্য পরামর্শ।',
       safe: 'আমি নিরাপদ — চালিয়ে যান',
-      demoNote: 'ডেমো: বিলুনা আপনার হয়ে কাউকে যোগাযোগ করে না।',
+      demoNote: 'বিলুনা আপনার হয়ে কাউকে কল করে না।',
       tips: {
         heart: 'যা করছেন থামিয়ে বসে পড়ুন। নিজে গাড়ি চালাবেন না। কারও সাথে থাকুন।',
         breathing: 'সোজা হয়ে বসুন, আঁটসাঁট কাপড় ঢিলা করুন, যতটা সম্ভব শান্ত থাকুন। একা যাবেন না।',

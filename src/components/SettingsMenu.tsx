@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useFormStatus } from 'react-dom'
 import { Icon } from '@/components/ui/Icon'
 import { setLang } from '@/lib/i18n/actions'
 import { toggleA11y } from '@/lib/a11y/actions'
@@ -12,6 +13,33 @@ const OPTIONS: { lang: Lang; label: string }[] = [
   { lang: 'en', label: 'English' },
   { lang: 'bn', label: 'বাংলা' },
 ]
+
+/**
+ * A language button that shows at once that the change is under way (a spinner, the other buttons wait),
+ * because the whole page is rebuilt in the new language, which takes a moment (30 Nov tester report).
+ */
+function LangButton({ lang, label, active }: { lang: Lang; label: string; active: boolean }) {
+  const { pending } = useFormStatus()
+  return (
+    <button
+      type="submit"
+      lang={lang}
+      aria-pressed={active}
+      aria-busy={pending}
+      disabled={pending}
+      className={`flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-sm font-semibold disabled:opacity-80 ${
+        active ? 'bg-brand text-on-brand' : 'text-ink hover:bg-soft'
+      }`}
+    >
+      {label}
+      {pending ? (
+        <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+      ) : active ? (
+        <span aria-hidden="true">✓</span>
+      ) : null}
+    </button>
+  )
+}
 
 const A11Y_ICON: Record<A11yKey, string> = { large: 'A+', contrast: '◐', calm: '〰', simple: 'Aa' }
 
@@ -75,17 +103,7 @@ export function SettingsMenu({
             const active = option.lang === current
             return (
               <form key={option.lang} action={setLang.bind(null, option.lang)}>
-                <button
-                  type="submit"
-                  lang={option.lang}
-                  aria-pressed={active}
-                  className={`flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-sm font-semibold ${
-                    active ? 'bg-brand text-on-brand' : 'text-ink hover:bg-soft'
-                  }`}
-                >
-                  {option.label}
-                  {active ? <span aria-hidden="true">✓</span> : null}
-                </button>
+                <LangButton lang={option.lang} label={option.label} active={active} />
               </form>
             )
           })}

@@ -137,3 +137,11 @@ test.each([
 test('a request for Bangla counts as Bangla even though it is typed in English letters', () => {
   expect(typedLang('amk banglai bolo')).toBe('bn')
 })
+
+test('30 Nov tester report: a Banglish question about a prescription gets Bangla; "banaglay bolo" is understood', () => {
+  expect(typedLang('eikhane novomix kier jonno dise ??')).toBe('bn')
+  expect(typedLang('ei osudh ta kiser jonno?')).toBe('bn')
+  expect(asksForLanguage('banaglay bolo')).toBe('bn')
+  expect(asksForLanguage('bnglay bolo')).toBe('bn')
+  expect(typedLang('What is this medicine for?')).toBe('en')
+})
