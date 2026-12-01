@@ -68,3 +68,18 @@ export function partsFor(target: OrganId | string, parts: AnatomyPart[]): string
   if (match) return parts.filter(match).map((p) => p.id)
   return parts.some((p) => p.id === target) ? [target] : []
 }
+
+/**
+ * Parts of the model that are not shown: the outer male genitals. On the model's simple shapes they looked
+ * crude and out of place when the lower belly lit up (owner, 1 Dec), and the model has no female organs to
+ * match. The bladder and the prostate inside the pelvis stay.
+ */
+export const NOT_SHOWN = new Set([
+  'glans-penis',
+  'corpus-cavernosum-of-penis',
+  'corpus-spongiosum-of-penis',
+  'testis-r',
+  'testis-l',
+  'epididymis-r',
+  'epididymis-l',
+])

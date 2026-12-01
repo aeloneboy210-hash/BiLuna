@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { partsFor, type AnatomyPart } from '@/lib/body/anatomy'
+import { NOT_SHOWN, partsFor, type AnatomyPart } from '@/lib/body/anatomy'
 import { regionAt, type RegionId } from '@/lib/body/regions'
 import type { Spot } from '@/lib/body/spot'
 import { cameraFor, viewCamera, VIEW_ANGLES, type CameraGoal, type ViewAngle } from '@/lib/body/views'
@@ -32,7 +32,9 @@ const COLORS = {
 let partsCache: Promise<AnatomyPart[]> | null = null
 /** The list of all bones and organs, fetched once per page. */
 export function loadParts(): Promise<AnatomyPart[]> {
-  partsCache ??= fetch(`${BASE}parts-v1.json`).then((r) => r.json() as Promise<AnatomyPart[]>)
+  partsCache ??= fetch(`${BASE}parts-v1.json`)
+    .then((r) => r.json() as Promise<AnatomyPart[]>)
+    .then((list) => list.filter((p) => !NOT_SHOWN.has(p.id)))
   return partsCache
 }
 
@@ -242,7 +244,15 @@ export function BodyViewer({
             const mesh = o as THREE.Mesh
             if (!mesh.isMesh) return
             let name = ''
-            for (let n: THREE.Object3D | null = mesh; n && !name; n = n.parent) name = byId.has(n.name) ? n.name : ''
+            let hidden = false
+            for (let n: THREE.Object3D | null = mesh; n && !name; n = n.parent) {
+              if (NOT_SHOWN.has(n.name)) hidden = true
+              name = byId.has(n.name) ? n.name : ''
+            }
+            if (hidden) {
+              mesh.visible = false
+              return
+            }
             const part = byId.get(name)
             if (!part) return
             const mat = new THREE.MeshStandardMaterial({ color: baseColor(part), roughness: 0.65, metalness: 0 })
