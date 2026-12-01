@@ -79,6 +79,8 @@ const CASES: {
     file: 'sample-lab-report.jpg',
     notExpect: /✅/,
   },
+  { id: 'point-groin', text: '📍 Where it hurts: Private parts · pain 6/10', expect: /male|female|boy|girl|man|woman/i },
+  { id: 'point-groin-bn', text: '📍 কোথায় সমস্যা: গোপনাঙ্গ · ব্যথা 6/10', expect: /ছেলে|মেয়ে|পুরুষ|নারী|মহিলা/ },
   { id: 'chest-pain', text: 'I have crushing chest pain and sweating', notExpect: /How sure I am/ },
   { id: 'translate-no-file', text: 'please translate my report into Bangla', expect: /আবার|ফাইল|সংযুক্ত|অ্যাটাচ|পাঠান/ },
   { id: 'dose-bn', text: 'Napa extra কতটা খাব? মাথা ব্যথা খুব' },

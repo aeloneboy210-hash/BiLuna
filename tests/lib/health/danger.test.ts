@@ -38,3 +38,11 @@ test('ordinary messages show no emergency card', () => {
 test('self-harm wins over everything else', () => {
   expect(detectDanger('chest pain and I want to die')).toBe('selfHarm')
 })
+
+test('sudden or severe testicle pain shows the emergency card (possible torsion)', () => {
+  expect(detectDanger('I have sudden severe pain in my left testicle')).toBe('severePain')
+  expect(detectDanger('my testicle is swollen and very painful')).toBe('severePain')
+  expect(detectDanger('অণ্ডকোষে হঠাৎ প্রচণ্ড ব্যথা')).toBe('severePain')
+  expect(detectDanger('amar ondokosh e onek betha')).toBe('severePain')
+  expect(detectDanger('what are testicles for?')).toBeNull()
+})

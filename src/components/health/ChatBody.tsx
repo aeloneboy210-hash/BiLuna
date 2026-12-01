@@ -24,6 +24,7 @@ const AREAS: RegionId[] = [
   'chest',
   'upperAbdomen',
   'lowerAbdomen',
+  'groin',
   'upperBack',
   'lowerBack',
   'leftArm',

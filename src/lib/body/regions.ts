@@ -10,6 +10,7 @@ export type RegionId =
   | 'upperAbdomen'
   | 'lowerAbdomen'
   | 'lowerBack'
+  | 'groin'
   | 'leftArm'
   | 'rightArm'
   | 'leftLeg'
@@ -39,6 +40,7 @@ export const BODY_PARTS: Record<PartId, { en: string; bn: string }> = {
   upperAbdomen: { en: 'Upper belly', bn: 'পেটের উপরের অংশ' },
   lowerAbdomen: { en: 'Lower belly', bn: 'তলপেট' },
   lowerBack: { en: 'Lower back', bn: 'কোমর' },
+  groin: { en: 'Private parts', bn: 'গোপনাঙ্গ' },
   leftArm: { en: 'Left arm', bn: 'বাম হাত' },
   rightArm: { en: 'Right arm', bn: 'ডান হাত' },
   leftLeg: { en: 'Left leg', bn: 'বাম পা' },
@@ -68,5 +70,7 @@ export function regionAt({ y, x, front }: { y: number; x: number; front: boolean
   if (y >= 0.68) return front ? 'chest' : 'upperBack'
   if (y >= 0.59) return front ? 'upperAbdomen' : 'lowerBack'
   if (y >= 0.48) return front ? 'lowerAbdomen' : 'lowerBack'
+  // Between the legs, at the front: the private parts (the model does not draw them; see anatomy.ts NOT_SHOWN).
+  if (y >= 0.43 && front && Math.abs(x) < 0.22) return 'groin'
   return x >= 0 ? 'leftLeg' : 'rightLeg'
 }

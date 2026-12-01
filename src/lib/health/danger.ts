@@ -140,7 +140,18 @@ const RULES: [DangerKind, RegExp[]][] = [
   ['burn', [/\b(severe|bad) burns?\b/, /\bburn(ed|t) badly\b/, /পুড়ে গেছে/]],
   ['pregnancy', [/\bpregnan\w*\b.*\bbleed/, /\bbleed\w*\b.*\bpregnan/, /গর্ভবতী.*রক্ত/, /রক্ত.*গর্ভবতী/, /(প্রেগন্যান্ট|গর্ভাবস্থা|অন্তঃসত্ত্বা).*রক্ত/, /\bbleeding .{0,20}after (delivery|giving birth|childbirth)\b/, /প্রসবের পর .{0,15}রক্ত/]],
   // A 9 or 10 on the pain scale sent with a point on the body.
-  ['severePain', [/(pain|ব্যথা) (is |হলো )?(9|10) ?\/ ?10\b/]],
+  [
+    'severePain',
+    [
+      /(pain|ব্যথা) (is |হলো )?(9|10) ?\/ ?10\b/,
+      // Sudden or severe pain in a testicle can be a twisted testicle (torsion): hospital within hours (NHS).
+      /\b(sudden|suddenly|severe|very bad|terrible|unbearable)\b[^.\n]{0,30}\b(testicles?|testis|testicular|scrotum|balls?)\b/,
+      /\b(testicles?|testis|testicular|scrotum)\b[^.\n]{0,30}\b(sudden|suddenly|severe|very bad|terrible|unbearable|swollen)\b/,
+      /অণ্ডকোষ[^।\n]{0,30}(হঠাৎ|তীব্র|প্রচণ্ড|অসহ্য|ফুলে)/,
+      /(হঠাৎ|তীব্র|প্রচণ্ড|অসহ্য)[^।\n]{0,30}অণ্ডকোষ/,
+      /\b(ondokosh|ondokos|ondokush|bichi|bichite)\b[^.\n]{0,30}\b(betha|batha|bytha|byatha|fule)\b/,
+    ],
+  ],
 ]
 
 /**

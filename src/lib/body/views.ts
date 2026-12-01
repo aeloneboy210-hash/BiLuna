@@ -15,6 +15,7 @@ export const REGION_FOCUS: Record<RegionId, { y: number; x: number; front: boole
   upperAbdomen: { y: 0.63, x: 0, front: true, distance: 1.4 },
   lowerAbdomen: { y: 0.53, x: 0, front: true, distance: 1.4 },
   lowerBack: { y: 0.58, x: 0, front: false, distance: 1.4 },
+  groin: { y: 0.47, x: 0, front: true, distance: 1.3 },
   leftArm: { y: 0.62, x: 0.75, front: true, distance: 1.9 },
   rightArm: { y: 0.62, x: -0.75, front: true, distance: 1.9 },
   leftLeg: { y: 0.25, x: 0.3, front: true, distance: 2.2 },
