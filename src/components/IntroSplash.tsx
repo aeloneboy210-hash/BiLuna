@@ -15,15 +15,28 @@ const LENGTH_MS = 3300
  * The CSS animation fades it out on its own, so it can never get stuck. INTRO_GATE_SCRIPT (rendered by the
  * server right after it) hides it before the first paint when it was already seen, so there is no flash.
  */
-export function IntroSplash({ tagline, skip }: { tagline: string; skip: string }) {
+export function IntroSplash({ tagline, skip, then }: { tagline: string; skip: string; then?: string }) {
   const [gone, setGone] = useState(false)
+
+  // Someone already signed in: when the animation ends (or is skipped), open their portal. A full page load, so a
+  // page the browser remembered from before they signed in is never shown.
+  const finish = () => {
+    if (then) window.location.replace(then)
+    else setGone(true)
+  }
 
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     // Plays every time the welcome page opens. Motion reduced: remove at once (it is already hidden before paint).
-    const timer = window.setTimeout(() => setGone(true), reduce ? 0 : LENGTH_MS)
+    const timer = window.setTimeout(
+      () => {
+        if (then) window.location.replace(then)
+        else setGone(true)
+      },
+      reduce ? 0 : LENGTH_MS,
+    )
     return () => window.clearTimeout(timer)
-  }, [])
+  }, [then])
 
   if (gone) return null
 
@@ -31,7 +44,7 @@ export function IntroSplash({ tagline, skip }: { tagline: string; skip: string }
     <div
       id="biluna-intro"
       className="intro-splash fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-surface"
-      onClick={() => setGone(true)}
+      onClick={finish}
       aria-hidden="true"
     >
       {/* Network of lines and dots, drifting slowly. */}
@@ -87,7 +100,7 @@ export function IntroSplash({ tagline, skip }: { tagline: string; skip: string }
         type="button"
         onClick={(e) => {
           e.stopPropagation()
-          setGone(true)
+          finish()
         }}
         className="absolute right-5 bottom-6 rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-body hover:bg-soft"
         tabIndex={-1}

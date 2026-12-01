@@ -6,7 +6,8 @@ import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import { IconTile } from '@/components/ui/IconTile'
 import { getDict } from '@/lib/i18n/server'
-import { ROLES } from '@/lib/portals'
+import { getSession } from '@/lib/auth/session'
+import { ROLES, startPageFor } from '@/lib/portals'
 import type { IconName } from '@/lib/ui/icons'
 import { INTRO_GATE_SCRIPT } from '@/lib/ui/intro'
 import { ROLE_ICONS } from '@/lib/ui/module-icons'
@@ -24,6 +25,20 @@ const FEATURES: {
 export default async function WelcomePage() {
   const { dict } = await getDict()
   const w = dict.welcome
+  const start = startPageFor((await getSession())?.role ?? null)
+
+  // Already signed in: play the entrance animation, then open their own portal (the chat, for patients).
+  if (start) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-5 text-center">
+        <IntroSplash tagline={dict.brand.tagline} skip={w.introSkip} then={start} />
+        <script dangerouslySetInnerHTML={{ __html: INTRO_GATE_SCRIPT }} />
+        <Image src="/brand/logo-v4.webp" alt="" width={512} height={482} priority className="h-24 w-auto motion-safe:animate-pulse" />
+        <p className="text-body">{dict.nav.loading}</p>
+        <ButtonLink href={start}>{dict.nav.myPortal}</ButtonLink>
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-14">

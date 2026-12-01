@@ -13,3 +13,8 @@ export const PORTALS: Record<Role, { name: string; home: PortalHome }> = {
 export function isRole(value: unknown): value is Role {
   return typeof value === 'string' && (ROLES as readonly string[]).includes(value)
 }
+
+/** Where the welcome page sends someone who is already signed in (after the entrance animation); null = stay. */
+export function startPageFor(role: Role | null): PortalHome | null {
+  return role ? PORTALS[role].home : null
+}
