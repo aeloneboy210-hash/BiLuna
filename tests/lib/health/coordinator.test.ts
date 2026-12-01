@@ -48,3 +48,12 @@ test('the trace goes on as a tag and comes back intact', () => {
   expect(out).toEqual({ text: 'Answer', trace })
   expect(extractTrace('[[trace: hacked:x, safety:passed]]').trace).toEqual([{ id: 'safety', detail: 'passed' }])
 })
+
+import { showsHow } from '@/lib/health/trace'
+test('"How BiLuna answered" shows only under explanations of a sickness, medicine, report or prescription', () => {
+  const trace = [{ id: 'emergency' as const, detail: 'clear' }, { id: 'reply' as const }]
+  expect(showsHow(trace, true)).toBe(true)
+  expect(showsHow(trace, false)).toBe(false)
+  expect(showsHow([...trace, { id: 'file' as const }], false)).toBe(true)
+  expect(showsHow([], true)).toBe(false)
+})

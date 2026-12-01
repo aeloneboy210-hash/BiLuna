@@ -21,7 +21,7 @@ import { SureMeter } from './SureMeter'
 import { splitConfidence } from '@/lib/health/sure-meter'
 import { SourceList } from './SourceList'
 import { extractChecked, extractSources } from '@/lib/knowledge/catalog'
-import { extractTrace } from '@/lib/health/trace'
+import { extractTrace, showsHow } from '@/lib/health/trace'
 import { HowPanel } from '@/components/health/HowPanel'
 import type { SendError, SendResult } from '@/lib/health/send'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
@@ -393,7 +393,12 @@ export function ChatPanel({
                       t={t.body}
                     />
                   ) : null}
-                  <HowPanel trace={traced.trace} t={r.how} lang={rLang} />
+                  {showsHow(
+                    traced.trace,
+                    reply.text.split('\n').some((l) => splitConfidence(l.trim()) !== null),
+                  ) ? (
+                    <HowPanel trace={traced.trace} t={r.how} lang={rLang} />
+                  ) : null}
                 </div>
                 {lab ? null : <FeedbackButtons messageId={m.id} initial={feedback[m.id]} t={t} />}
               </div>

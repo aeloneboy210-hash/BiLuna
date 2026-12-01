@@ -56,3 +56,11 @@ export function extractTrace(text: string): { text: string; trace: Trace } {
   })
   return { text: clean.replace(/\n{3,}/g, '\n\n').trim(), trace }
 }
+
+/**
+ * "How BiLuna answered" is shown only under replies that explain a sickness, a medicine, a report or a
+ * prescription: those end with a confidence line, or come from a file. Not under greetings, small talk,
+ * follow-up questions or the emergency card (owner's decision, 1 Dec).
+ */
+export const showsHow = (trace: Trace, hasConfidence: boolean) =>
+  trace.length > 0 && (hasConfidence || trace.some((s) => s.id === 'file'))
