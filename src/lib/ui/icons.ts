@@ -98,12 +98,11 @@ export const ICONS = {
   trash: [p('M4 7h16'), p('M9 7V4.5h6V7'), p('M6.5 7l1 13h9l1-13'), p('M10 11v5.5'), p('M14 11v5.5')],
   // A person inside a tilted orbit, like the ring around the BiLuna logo: the 3D body.
   body3d: [
-    c(12, 5, 2),
-    p('M12 7.5v7'),
-    p('M9.6 9.8h4.8'),
-    p('m9.8 20 2.2-5.5 2.2 5.5'),
-    p('M13.56 11.05A9 3.1 -16 1 1 10.54 11.8'),
-    c(5.92, 18.42, 1.1),
+    c(12, 4, 2.2),
+    p('M12 6.6v8'),
+    p('M8.4 9.6h7.2'),
+    p('m9.4 21.2 2.6-6.6 2.6 6.6'),
+    p('M13.57 10.31A10 3.3 -14 1 1 10.36 11.02'),
   ],
   body: [c(12, 4.5, 2.5), p('M6 9.5h12'), p('M12 9.5v6'), p('m9 21 3-5.5 3 5.5'), p('M7.5 9.5 6 14.5'), p('m16.5 9.5 1.5 5')],
 } as const satisfies Record<string, readonly IconShape[]>
