@@ -49,7 +49,9 @@ export default async function PatientHome({ searchParams }: { searchParams: Prom
             {tf.back}
           </Link>
           <div className="flex items-start gap-4">
-            <IconTile name={feature.icon} />
+            <span className="feature-icon">
+              <IconTile name={feature.icon} />
+            </span>
             <div className="flex min-w-0 flex-col gap-1">
               <span className="self-start rounded-full bg-soft px-2.5 py-0.5 text-xs font-bold tracking-wide text-brand uppercase">
                 {tf.cards[tool].tag}
@@ -67,7 +69,7 @@ export default async function PatientHome({ searchParams }: { searchParams: Prom
           </div>
           <Link
             href="/patient/features"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-brand bg-surface px-4 text-sm font-semibold text-brand hover:bg-soft"
+            className="glow-button inline-flex min-h-11 items-center gap-2 rounded-full border border-brand bg-surface px-4 text-sm font-semibold text-brand hover:bg-soft"
           >
             <Icon name="sparkles" className="h-4 w-4" />
             {tf.title}

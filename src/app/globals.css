@@ -175,6 +175,116 @@ html[lang="bn"] :is(h1, h2, h3) {
   transform: translateY(-2px);
 }
 
+/* ---------- Feature cards: a soft blue glow that breathes, and a lively hover ---------- */
+.feature-card {
+  position: relative;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s,
+    transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: feature-breathe 4.5s ease-in-out infinite;
+  animation-delay: var(--breathe-delay, 0s);
+}
+.feature-card:hover,
+a:focus-visible > .feature-card {
+  border-color: var(--color-cyan);
+  box-shadow:
+    0 0 0 3px rgb(37 128 235 / 0.16),
+    0 10px 28px rgb(37 128 235 / 0.28);
+  transform: translateY(-4px);
+  animation-play-state: paused;
+}
+.feature-card:active {
+  transform: translateY(-1px) scale(0.98);
+}
+@keyframes feature-breathe {
+  0%,
+  100% {
+    box-shadow:
+      0 1px 2px rgb(12 42 92 / 0.06),
+      0 0 0 0 rgb(37 128 235 / 0);
+    border-color: var(--color-line);
+  }
+  50% {
+    box-shadow:
+      0 1px 2px rgb(12 42 92 / 0.06),
+      0 0 18px 2px rgb(37 128 235 / 0.22);
+    border-color: rgb(37 128 235 / 0.45);
+  }
+}
+
+/* The icon floats gently, with a ring that pulses out from it. On hover it turns solid blue. */
+.feature-icon {
+  position: relative;
+  display: inline-flex;
+  animation: feature-bob 3.6s ease-in-out infinite;
+  animation-delay: var(--breathe-delay, 0s);
+}
+.feature-icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  border: 2px solid var(--color-cyan);
+  opacity: 0;
+  animation: feature-ring 3.6s ease-out infinite;
+  animation-delay: var(--breathe-delay, 0s);
+  pointer-events: none;
+}
+.feature-icon > span {
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    transform 0.25s;
+}
+.feature-card:hover .feature-icon > span,
+a:focus-visible > .feature-card .feature-icon > span {
+  background-color: var(--color-brand);
+  border-color: var(--color-brand);
+  color: var(--color-on-brand);
+  transform: rotate(-6deg) scale(1.08);
+}
+.feature-card .feature-arrow {
+  transition: transform 0.25s;
+}
+.feature-card:hover .feature-arrow {
+  transform: translateX(4px);
+}
+@keyframes feature-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes feature-ring {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+/* The "All features" button glows softly so people notice it next to the chat. */
+.glow-button {
+  animation: glow-button 3s ease-in-out infinite;
+}
+@keyframes glow-button {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(37 128 235 / 0);
+  }
+  50% {
+    box-shadow: 0 0 14px 2px rgb(37 128 235 / 0.35);
+  }
+}
+
 /* The hero no longer draws a glowing horizon. */
 .horizon {
   position: relative;

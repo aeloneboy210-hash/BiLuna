@@ -1,3 +1,4 @@
+import type React from 'react'
 import Link from 'next/link'
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
@@ -17,14 +18,22 @@ export function FeatureGrid({ t, hrefFor = featureHref }: { t: Dictionary['featu
     .concat({ id: 'soon', title: t.soon, items: FEATURES.filter((f) => !f.ready) })
   const moduleName = (f: Feature) => MODULES.find((m) => m.id === f.module)!.name
 
-  const card = (f: Feature) => {
+  const card = (f: Feature, i: number) => {
     const words = t.cards[f.id]
+    // Cards rise in one after another, and each breathes a little out of step with its neighbours.
+    const style = { animationDelay: `${i * 70}ms`, '--breathe-delay': `${(i % 4) * 0.6}s` } as React.CSSProperties
     return (
-      <li key={f.id}>
+      <li key={f.id} className="motion-safe:animate-rise" style={style}>
         <Link href={hrefFor(f)} className="block h-full rounded-2xl" aria-label={`${words.title}${f.ready ? '' : ` (${t.soon})`}`}>
-          <Card interactive={f.ready} className={`flex h-full flex-col gap-3 p-4 sm:p-5 ${f.ready ? '' : 'opacity-60'}`}>
+          <Card className={`flex h-full flex-col gap-3 p-4 sm:p-5 ${f.ready ? 'feature-card' : 'opacity-60'}`}>
             <div className="flex items-start justify-between gap-2">
-              <IconTile name={f.icon} />
+              {f.ready ? (
+                <span className="feature-icon">
+                  <IconTile name={f.icon} />
+                </span>
+              ) : (
+                <IconTile name={f.icon} />
+              )}
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold tracking-wide uppercase ${f.ready ? 'bg-soft text-brand' : 'bg-[#fff4dc] text-warn'}`}
               >
@@ -37,7 +46,7 @@ export function FeatureGrid({ t, hrefFor = featureHref }: { t: Dictionary['featu
             {f.ready ? (
               <span className="mt-auto inline-flex items-center gap-1 pt-1 text-sm font-semibold text-brand">
                 {t.open}
-                <Icon name="arrowRight" className="h-4 w-4" />
+                <Icon name="arrowRight" className="feature-arrow h-4 w-4" />
               </span>
             ) : null}
           </Card>
@@ -53,7 +62,7 @@ export function FeatureGrid({ t, hrefFor = featureHref }: { t: Dictionary['featu
           <h2 id={`group-${id}`} className="text-lg font-semibold">
             {title}
           </h2>
-          <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">{items.map(card)}</ul>
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">{items.map((f, i) => card(f, i))}</ul>
         </section>
       ))}
     </div>
