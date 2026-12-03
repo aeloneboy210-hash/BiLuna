@@ -3,8 +3,9 @@ import { PORTALS, ROLES, type Role } from '@/lib/portals'
 const SIGN_IN = '/sign-in'
 /** Only for visitors who are not signed in: a signed-in person is sent to their portal. */
 const SIGNED_OUT_ONLY = [SIGN_IN, '/sign-up', '/forgot-password']
-/** Any signed-in account, whatever its role: consent, the account page, a new password after a reset. */
-const SIGNED_IN_ONLY = ['/welcome', '/account', '/reset-password']
+/** Any signed-in account, whatever its role: consent, the account page, a new password after a reset, joining as a
+ * doctor, and the owner's check page (each of those pages checks more itself; the database checks again). */
+const SIGNED_IN_ONLY = ['/welcome', '/account', '/reset-password', '/join', '/admin']
 
 function normalise(pathname: string): string {
   const lower = pathname.toLowerCase()

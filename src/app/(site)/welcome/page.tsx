@@ -7,13 +7,16 @@ import { requireSignedIn } from '@/lib/auth/require-portal'
 import { signOut } from '@/lib/auth/sign-out'
 import { getDict } from '@/lib/i18n/server'
 import { PORTALS } from '@/lib/portals'
+import { wantsDoctor } from '@/lib/doctor/apply'
 
 export const metadata: Metadata = { title: 'Welcome' }
 
 /** First sign-in only: the few things to know, and agreement to the terms and privacy policy. */
-export default async function WelcomePage() {
+export default async function WelcomePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSignedIn()
-  if (session.consented) redirect(PORTALS[session.role].home)
+  // A healthcare professional who has just signed up goes on to their BMDC details.
+  const join = wantsDoctor((await searchParams).join) && session.role === 'patient'
+  if (session.consented) redirect(join ? '/join/doctor' : PORTALS[session.role].home)
   const { dict } = await getDict()
   const t = dict.consent
   // One picture per point, in the order of dict.consent.points.
@@ -75,7 +78,7 @@ export default async function WelcomePage() {
             {t.readPrivacy}
           </Link>
         </p>
-        <ConsentForm t={t} />
+        <ConsentForm t={t} join={join} />
         <form action={signOut} className="border-t border-line pt-4">
           <button type="submit" className="min-h-11 text-sm font-semibold text-muted hover:text-ink">
             {t.notNow}

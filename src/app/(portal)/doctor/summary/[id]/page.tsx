@@ -7,6 +7,8 @@ import { Card } from '@/components/ui/Card'
 import { Notice } from '@/components/ui/Notice'
 import { requirePortal } from '@/lib/auth/require-portal'
 import { sharedSummary } from '@/lib/consult/store'
+import { myDoctorDetails } from '@/lib/doctor/store'
+import { redirect } from 'next/navigation'
 import { getDict } from '@/lib/i18n/server'
 import { formatDhaka } from '@/lib/ui/dhaka-time'
 
@@ -15,6 +17,7 @@ export const metadata: Metadata = { title: 'Shared summary' }
 /** One summary a patient shared. If the patient stops sharing, this page stops opening (the database refuses). */
 export default async function SharedSummaryPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePortal('doctor')
+  if ((await myDoctorDetails())?.status !== 'approved') redirect('/doctor')
   const { id } = await params
   const { dict, lang } = await getDict()
   const summary = /^[0-9a-f-]{36}$/i.test(id) ? await sharedSummary(id) : null
@@ -52,11 +55,7 @@ export default async function SharedSummaryPage({ params }: { params: Promise<{ 
       </Link>
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <Card className="min-w-0 flex-[2] p-5 sm:p-6">
-          <SummaryView
-            content={summary.content}
-            t={{ ...dict.summary, note: dict.summary.patientNote }}
-            contentLang={summary.lang}
-          />
+          <SummaryView content={summary.content} t={{ ...dict.summary, note: dict.summary.patientNote }} contentLang={summary.lang} />
         </Card>
         <aside className="flex min-w-0 flex-1 flex-col gap-4 lg:sticky lg:top-24">
           <Card className="p-5">

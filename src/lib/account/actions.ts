@@ -8,6 +8,7 @@ import { getDict } from '@/lib/i18n/server'
 import { LANG_COOKIE, type Lang } from '@/lib/i18n/lang'
 import { CONSENT_VERSION } from '@/lib/legal/content'
 import { PORTALS } from '@/lib/portals'
+import { wantsDoctor } from '@/lib/doctor/apply'
 import { createClient } from '@/lib/supabase/server'
 
 export type ConsentState = { error: string | null }
@@ -21,7 +22,7 @@ export async function giveConsent(_prev: ConsentState, formData: FormData): Prom
   if (!supabase) return { error: dict.consent.failed }
   const { error } = await supabase.rpc('record_consent', { version: CONSENT_VERSION })
   if (error) return { error: dict.consent.failed }
-  redirect(PORTALS[session.role].home)
+  redirect(wantsDoctor(String(formData.get('join') ?? '')) && session.role === 'patient' ? '/join/doctor' : PORTALS[session.role].home)
 }
 
 export type AccountState = { error: string | null; saved: boolean }

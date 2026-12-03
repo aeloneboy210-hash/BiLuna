@@ -7,6 +7,8 @@ import { StatTile } from '@/components/ui/StatTile'
 import { requirePortal } from '@/lib/auth/require-portal'
 import Link from 'next/link'
 import { sharedWithMe } from '@/lib/consult/store'
+import { DoctorWaiting } from '@/components/doctor/DoctorWaiting'
+import { myDoctorDetails } from '@/lib/doctor/store'
 import { getDict } from '@/lib/i18n/server'
 import { formatDhaka } from '@/lib/ui/dhaka-time'
 
@@ -15,6 +17,21 @@ export const metadata: Metadata = { title: 'Healthcare Professional Portal' }
 export default async function DoctorPortal() {
   const session = await requirePortal('doctor')
   const { dict, lang } = await getDict()
+  // Until the owner approves this doctor, only the "Waiting for check" page (the database shows them nothing anyway).
+  const details = await myDoctorDetails()
+  if (details?.status !== 'approved') {
+    if (details) return <DoctorWaiting dict={dict} details={details} when={formatDhaka(details.submittedAt, lang)} />
+    return (
+      <PortalShell
+        icon="stethoscope"
+        portalName={dict.portals.doctor.name}
+        title={dict.joinDoctor.waitingTitle}
+        subtitle={dict.joinDoctor.waitingText}
+      >
+        {null}
+      </PortalShell>
+    )
+  }
   // Only summaries a patient chose to share, and still shares: the database decides.
   const shared = await sharedWithMe()
   const dhakaDay = (iso: string) => new Date(new Date(iso).getTime() + 6 * 3600_000).toISOString().slice(0, 10)

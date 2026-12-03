@@ -60,6 +60,9 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
               {dict.auth.createLink}
             </Link>
           </p>
+          <Link href="/sign-up?as=doctor" className={link}>
+            🩺 {dict.joinDoctor.signInLink}
+          </Link>
         </div>
       </Card>
     </div>

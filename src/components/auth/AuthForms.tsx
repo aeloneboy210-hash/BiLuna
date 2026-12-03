@@ -49,11 +49,12 @@ function Sent({ t, email }: { t: T; email: string }) {
   )
 }
 
-export function SignUpForm({ t, emailLabel, passwordLabel }: { t: T; emailLabel: string; passwordLabel: string }) {
+export function SignUpForm({ t, emailLabel, passwordLabel, as }: { t: T; emailLabel: string; passwordLabel: string; as?: 'doctor' }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUp, { error: null, sentTo: null })
   if (state.sentTo) return <Sent t={t} email={state.sentTo} />
   return (
     <form action={action} className="flex flex-col gap-4">
+      {as ? <input type="hidden" name="as" value={as} /> : null}
       <Field id="name" label={t.name} autoComplete="name" required maxLength={80} />
       <Field id="email" label={emailLabel} type="email" autoComplete="email" required />
       <Field id="password" label={passwordLabel} hint={t.passwordHint} type="password" autoComplete="new-password" required minLength={8} />

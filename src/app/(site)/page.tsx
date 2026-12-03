@@ -96,7 +96,9 @@ export default async function WelcomePage() {
         <h2 className="text-sm font-semibold tracking-[0.18em] text-aqua uppercase">{w.portalsTitle}</h2>
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {ROLES.map((role) => {
-            const ready = role === 'patient'
+            const ready = role === 'patient' || role === 'doctor'
+            // Healthcare professionals join (or sign in) from the sign-up page's "I'm a healthcare professional".
+            const href = role === 'doctor' ? '/sign-up?as=doctor' : '/sign-in'
             const inside = (
               <>
                 <span
@@ -108,7 +110,9 @@ export default async function WelcomePage() {
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="font-display text-lg font-semibold">{dict.portals[role].name}</span>
                   <span className="text-sm text-body">{dict.portals[role].blurb}</span>
-                  {ready ? <span className="mt-1 text-sm font-semibold text-brand">{w.portalStart}</span> : null}
+                  {ready ? (
+                    <span className="mt-1 text-sm font-semibold text-brand">{role === 'doctor' ? w.portalJoin : w.portalStart}</span>
+                  ) : null}
                 </span>
                 {ready ? (
                   <span
@@ -123,14 +127,14 @@ export default async function WelcomePage() {
             return (
               <li key={role} className="relative">
                 {ready ? (
-                  <Link
-                    href="/sign-in"
-                    className="glass glow-edge group flex h-full w-full items-center gap-4 rounded-2xl p-5 text-left"
-                  >
+                  <Link href={href} className="glass glow-edge group flex h-full w-full items-center gap-4 rounded-2xl p-5 text-left">
                     {inside}
                   </Link>
                 ) : (
-                  <div className="glass flex h-full w-full items-center gap-4 rounded-2xl p-5 pt-9 text-left opacity-75" aria-disabled="true">
+                  <div
+                    className="glass flex h-full w-full items-center gap-4 rounded-2xl p-5 pt-9 text-left opacity-75"
+                    aria-disabled="true"
+                  >
                     {inside}
                   </div>
                 )}

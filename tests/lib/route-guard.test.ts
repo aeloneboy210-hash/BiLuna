@@ -2,9 +2,8 @@ import { resolveRedirect as r } from '@/lib/access/route-guard'
 
 test.each(['/', '/roadmap', '/sign-in'])('signed out may open %s', (p) => expect(r(p, null)).toBeNull())
 
-test.each(['/patient', '/patient/x', '/doctor', '/org', '/org/a/b'])(
-  'signed out is sent to sign-in from %s',
-  (p) => expect(r(p, null)).toBe('/sign-in'),
+test.each(['/patient', '/patient/x', '/doctor', '/org', '/org/a/b'])('signed out is sent to sign-in from %s', (p) =>
+  expect(r(p, null)).toBe('/sign-in'),
 )
 
 test.each([
@@ -59,9 +58,8 @@ test.each(['/', '/roadmap', '/setup', '/patients', '/organization'])('%s does no
 })
 
 // Step 2: real accounts.
-test.each(['/sign-up', '/forgot-password', '/privacy', '/terms', '/auth/callback', '/auth/confirm'])(
-  'signed out may open %s',
-  (p) => expect(r(p, null)).toBeNull(),
+test.each(['/sign-up', '/forgot-password', '/privacy', '/terms', '/auth/callback', '/auth/confirm'])('signed out may open %s', (p) =>
+  expect(r(p, null)).toBeNull(),
 )
 
 test.each(['/welcome', '/account', '/reset-password', '/account/download'])('signed out is sent to sign-in from %s', (p) => {
@@ -104,3 +102,14 @@ test.each(['/\t/evil.com', '/\n/evil.com', '/\r\n/evil.com', '/%09/evil.com', '/
     expect(new URL(out, 'https://biluna.vercel.app').origin).toBe('https://biluna.vercel.app')
   },
 )
+
+// Healthcare Professional Portal: joining as a doctor and the owner's check page.
+test.each(['/join/doctor', '/admin', '/admin/doctors'])('signed out is sent to sign-in from %s (doctor portal)', (p) => {
+  expect(r(p, null)).toBe('/sign-in')
+  expect(needsRole(p)).toBe(true)
+})
+
+test.each(['/join/doctor', '/admin'])('a signed-in account may open %s; the page itself checks more', (p) => {
+  expect(r(p, 'patient')).toBeNull()
+  expect(r(p, 'doctor')).toBeNull()
+})

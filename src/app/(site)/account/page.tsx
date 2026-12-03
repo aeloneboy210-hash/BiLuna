@@ -5,6 +5,9 @@ import { Card } from '@/components/ui/Card'
 import { requireSignedIn } from '@/lib/auth/require-portal'
 import { getDict } from '@/lib/i18n/server'
 import { createClient } from '@/lib/supabase/server'
+import { isAdmin } from '@/lib/doctor/store'
+import Link from 'next/link'
+import { Icon } from '@/components/ui/Icon'
 
 export const metadata: Metadata = { title: 'Your account' }
 
@@ -14,11 +17,27 @@ export default async function AccountPage() {
   const { lang, dict } = await getDict()
   const t = dict.account
   const supabase = await createClient()
-  const email = supabase ? (await supabase.auth.getUser()).data.user?.email ?? '' : ''
+  const email = supabase ? ((await supabase.auth.getUser()).data.user?.email ?? '') : ''
+  // Only the owner's account: the database says who the admin is.
+  const admin = !session.isDemo && (await isAdmin())
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <h1 className="text-3xl font-bold">{t.title}</h1>
+      {admin ? (
+        <Link href="/admin" className="block rounded-2xl">
+          <Card interactive className="flex items-center gap-4 border-brand/40 p-5">
+            <span aria-hidden="true" className="text-3xl">
+              🛡️
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="font-display text-lg font-semibold">{dict.admin.title}</span>
+              <span className="text-sm text-body">{dict.admin.linkText}</span>
+            </span>
+            <Icon name="arrowRight" className="h-5 w-5 text-brand" />
+          </Card>
+        </Link>
+      ) : null}
       {session.isDemo ? (
         <p role="note" className="rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-sm font-semibold text-warn">
           {t.demoNote}

@@ -5,9 +5,10 @@ import { signInWithGoogle } from '@/app/(site)/sign-in/actions'
  * "G" on the left) are Google's official sign-in button, supplied by the owner from Google's own button
  * generator, as Google's branding rules ask. Works without JavaScript (a plain form).
  */
-export function GoogleButton({ label }: { label: string }) {
+export function GoogleButton({ label, as }: { label: string; as?: 'doctor' }) {
   return (
     <form action={signInWithGoogle} data-page-loader="">
+      {as ? <input type="hidden" name="as" value={as} /> : null}
       <button
         type="submit"
         className="relative flex min-h-12 w-full items-center justify-center gap-3 rounded-full border border-[#747775] bg-white px-5 text-base font-medium text-[#1f1f1f] transition-colors hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:bg-[#e8e8e8]"

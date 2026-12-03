@@ -1,5 +1,6 @@
 'use server'
 
+import { wantsDoctor } from '@/lib/doctor/apply'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { EmailOtpType } from '@supabase/supabase-js'
@@ -21,11 +22,7 @@ function tooMany(error: { status?: number; code?: string } | null): boolean {
 
 /** After any sign-in: the account's saved language becomes the site's, then to consent or the portal. */
 async function goHome(supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>, userId: string): Promise<never> {
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role, consented_at, lang')
-    .eq('id', userId)
-    .maybeSingle()
+  const { data: profile } = await supabase.from('profiles').select('role, consented_at, lang').eq('id', userId).maybeSingle()
   if (!profile || !isRole(profile.role)) {
     await supabase.auth.signOut()
     redirect('/sign-in')
@@ -69,6 +66,8 @@ export async function signUp(_prev: SignUpState, formData: FormData): Promise<Si
   const name = cleanName(formData.get('name'))
   const email = cleanEmail(formData.get('email'))
   const password = formData.get('password')
+  // A healthcare professional goes on to their details after agreeing to the terms.
+  const next = wantsDoctor(String(formData.get('as') ?? '')) ? '/welcome?join=doctor' : '/welcome'
   if (!name) return { error: dict.auth.badName, sentTo: null }
   if (!email || isDemoEmail(email)) return { error: dict.auth.badEmail, sentTo: null }
   if (!passwordOk(password)) return { error: dict.auth.badPassword, sentTo: null }
@@ -79,7 +78,10 @@ export async function signUp(_prev: SignUpState, formData: FormData): Promise<Si
   const { error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name: name }, emailRedirectTo: `${origin}/auth/confirm?next=/welcome` },
+    options: {
+      data: { full_name: name },
+      emailRedirectTo: `${origin}/auth/confirm?next=${next === '/welcome' ? next : encodeURIComponent(next)}`,
+    },
   })
   // The per-email "wait a minute" limit only happens for an email that already has an account; treating it
   // as sent keeps the answer the same for everyone, so no one can test whether an email uses BiLuna.
@@ -91,13 +93,15 @@ export async function signUp(_prev: SignUpState, formData: FormData): Promise<Si
 }
 
 /** Google sign-in: off to Google, back to /auth/callback, which signs the person in. */
-export async function signInWithGoogle(): Promise<void> {
+export async function signInWithGoogle(formData?: FormData): Promise<void> {
+  // Patients keep the exact return address Google already allows; only a doctor's adds where to go next.
+  const back = wantsDoctor(String(formData?.get('as') ?? '')) ? `?next=${encodeURIComponent('/welcome?join=doctor')}` : ''
   const supabase = await createClient()
   if (!supabase) redirect('/sign-in?auth=google')
   const origin = await siteOrigin()
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: `${origin}/auth/callback` },
+    options: { redirectTo: `${origin}/auth/callback${back}` },
   })
   if (error || !data.url) redirect('/sign-in?auth=google')
   redirect(data.url)

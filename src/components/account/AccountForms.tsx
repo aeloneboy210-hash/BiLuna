@@ -1,14 +1,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
-import {
-  deleteAccount,
-  giveConsent,
-  saveAccount,
-  type AccountState,
-  type ConsentState,
-  type DeleteState,
-} from '@/lib/account/actions'
+import { deleteAccount, giveConsent, saveAccount, type AccountState, type ConsentState, type DeleteState } from '@/lib/account/actions'
 import { Button } from '@/components/ui/Button'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 import type { Lang } from '@/lib/i18n/lang'
@@ -24,10 +17,11 @@ function Message({ text, ok = false }: { text: string | null; ok?: boolean }) {
   )
 }
 
-export function ConsentForm({ t }: { t: Dictionary['consent'] }) {
+export function ConsentForm({ t, join = false }: { t: Dictionary['consent']; join?: boolean }) {
   const [state, action, pending] = useActionState<ConsentState, FormData>(giveConsent, { error: null })
   return (
     <form action={action} className="flex flex-col gap-4">
+      {join ? <input type="hidden" name="join" value="doctor" /> : null}
       <label className="flex min-h-11 items-start gap-3 text-[0.95rem] text-ink">
         <input type="checkbox" name="agree" value="yes" required className={check} />
         <span>{t.agree}</span>
