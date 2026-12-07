@@ -26,7 +26,9 @@ export function resolveRedirect(pathname: string, role: Role | null): string | n
 
   if (owner) {
     if (!role) return SIGN_IN
-    return owner === role ? null : PORTALS[role].home
+    // Doctors also use BiLuna for their own health, so the patient side is open to them (own data only, by the database).
+    const allowed = owner === role || (owner === 'patient' && role === 'doctor')
+    return allowed ? null : PORTALS[role].home
   }
 
   if (SIGNED_IN_ONLY.some((p) => isWithin(path, p))) return role ? null : SIGN_IN

@@ -8,9 +8,7 @@ test('the patient menu starts with the chat, then features, the dashboard and th
     { key: 'features', href: '/patient/features' },
     { key: 'dashboard', href: '/patient/dashboard' },
   ])
-  expect(items.slice(3).map((i) => i.key)).toEqual([
-    'intelligence', 'medicine', 'navigator', 'wellness', 'academy', 'careers', 'economics',
-  ])
+  expect(items.slice(3).map((i) => i.key)).toEqual(['intelligence', 'medicine', 'navigator', 'wellness', 'academy', 'careers', 'economics'])
 })
 
 test('planned modules in the sidebar lead to the roadmap', () => {
@@ -26,22 +24,30 @@ test('no two patient menu items go to the same page', () => {
 test.each([
   ['doctor', '/doctor'],
   ['org_admin', '/org'],
-] as const)('the %s sidebar starts at its own dashboard and shows no patient modules', (role, home) => {
+] as const)('the %s sidebar starts at its own portal and shows no patient modules', (role, home) => {
   const items = navFor(role)
-  expect(items[0]).toMatchObject({ key: 'dashboard', href: home })
+  expect(items[0]).toMatchObject({ href: home })
   expect(items.some((i) => i.key === 'health')).toBe(false)
 })
 
-test('no sidebar links into another role\'s portal', () => {
+test("no sidebar links into another role's portal", () => {
   for (const [role, others] of [
     ['patient', ['/doctor', '/org']],
-    ['doctor', ['/patient', '/org']],
+    ['doctor', ['/org']],
     ['org_admin', ['/patient', '/doctor']],
   ] as const) {
     for (const item of navFor(role)) {
       for (const other of others) expect(item.href.startsWith(other), `${role} → ${item.href}`).toBe(false)
     }
   }
+})
+
+test('the doctor menu: their portal, their own health (the patient chat), then the roadmap', () => {
+  expect(navFor('doctor')).toEqual([
+    { key: 'doctorPortal', href: '/doctor', icon: 'home' },
+    { key: 'myHealth', href: '/patient', icon: 'chat' },
+    { key: 'roadmap', href: '/roadmap', icon: 'map' },
+  ])
 })
 
 test('profile completeness counts filled fields', () => {

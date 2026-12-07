@@ -136,10 +136,12 @@ begin
   set local role authenticated;
   select count(*) into n from public.share_events where summary_id = summ and kind = 'stopped';
   insert into r values ('history shows the share ended', case when n = 1 then 'PASS' else 'FAIL' end);
+  -- Since 0017: a patient with health data may join as a doctor and keeps their own chats.
   begin
     perform public.apply_as_doctor('medicine', 'C-55', 'X place', array['en']);
-    insert into r values ('patient with health data cannot turn into a doctor', 'FAIL');
-  exception when others then insert into r values ('patient with health data cannot turn into a doctor', case when sqlerrm = 'has_patient_data' then 'PASS' else 'FAIL ' || sqlerrm end); end;
+    select count(*) into n from public.consult_summaries where id = summ;
+    insert into r values ('patient with health data can join as a doctor and keeps their summary', case when n = 1 then 'PASS' else 'FAIL' end);
+  exception when others then insert into r values ('patient with health data can join as a doctor and keeps their summary', 'FAIL ' || sqlerrm); end;
   reset role;
 
   -- Demo side stays separate.

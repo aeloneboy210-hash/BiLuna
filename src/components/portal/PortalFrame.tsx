@@ -14,23 +14,15 @@ import { SidebarNav, type SidebarLink } from './SidebarNav'
 function labelFor(key: NavKey, dict: Dictionary, role: Session['role']): string {
   if (key === 'dashboard') return role === 'patient' ? dict.nav.myDashboard : dict.nav.dashboard
   if (key === 'chat') return dict.nav.chat
+  if (key === 'doctorPortal') return dict.nav.doctorPortal
+  if (key === 'myHealth') return dict.nav.myHealth
   if (key === 'features') return dict.nav.features
   if (key === 'roadmap') return dict.nav.roadmap
   return dict.moduleNames[key].short
 }
 
 /** The app frame from the dashboard design: sidebar on the left, a top bar, then the page. */
-export function PortalFrame({
-  session,
-  dict,
-  lang,
-  children,
-}: {
-  session: Session
-  dict: Dictionary
-  lang: Lang
-  children: ReactNode
-}) {
+export function PortalFrame({ session, dict, lang, children }: { session: Session; dict: Dictionary; lang: Lang; children: ReactNode }) {
   const links: SidebarLink[] = navFor(session.role).map((item) => ({
     href: item.href,
     icon: item.icon,
@@ -87,7 +79,9 @@ export function PortalFrame({
           </label>
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            {session.role === 'patient' ? <EmergencyButton label={dict.nav.emergency} t={dict.health.danger} /> : null}
+            {session.role === 'patient' || session.role === 'doctor' ? (
+              <EmergencyButton label={dict.nav.emergency} t={dict.health.danger} />
+            ) : null}
             <SettingsMenu current={lang} t={dict.nav} account={session ? dict.account.menu : undefined} />
             <span
               title={dict.shell.notifications}

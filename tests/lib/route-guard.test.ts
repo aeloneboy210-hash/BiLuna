@@ -18,11 +18,21 @@ test.each([
 test.each([
   ['patient', '/doctor', '/patient'],
   ['patient', '/org', '/patient'],
-  ['doctor', '/patient', '/doctor'],
   ['doctor', '/org/x', '/doctor'],
   ['org_admin', '/patient/x', '/org'],
   ['org_admin', '/doctor', '/org'],
 ] as const)('%s opening %s goes to %s', (role, p, to) => expect(r(p, role)).toBe(to))
+
+// Doctors use BiLuna for their own health too: the patient side is open to them (the database still limits them
+// to their own data there). Nobody else gains anything.
+test.each(['/patient', '/patient/features', '/patient/health/x'])('a doctor may open the patient side: %s', (p) => {
+  expect(r(p, 'doctor')).toBeNull()
+})
+
+test('a patient still cannot open the doctor portal, and a hospital still cannot open the patient side', () => {
+  expect(r('/doctor', 'patient')).toBe('/patient')
+  expect(r('/patient', 'org_admin')).toBe('/org')
+})
 
 test('signed in is sent home from sign-in', () => expect(r('/sign-in', 'doctor')).toBe('/doctor'))
 

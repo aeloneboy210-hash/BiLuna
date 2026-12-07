@@ -25,6 +25,8 @@ const en = {
     chat: 'Chat',
     features: 'Features',
     myDashboard: 'My dashboard',
+    doctorPortal: 'Doctor portal',
+    myHealth: 'My health',
     emergency: 'Emergency',
     a11y: {
       title: 'Easier to use',
@@ -757,6 +759,8 @@ const bn: Dictionary = {
     chat: 'চ্যাট',
     features: 'ফিচারসমূহ',
     myDashboard: 'আমার ড্যাশবোর্ড',
+    doctorPortal: 'ডাক্তার পোর্টাল',
+    myHealth: 'আমার স্বাস্থ্য',
     emergency: 'জরুরি',
     a11y: {
       title: 'সহজ ব্যবহার',
