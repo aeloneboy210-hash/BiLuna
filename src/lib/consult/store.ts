@@ -279,7 +279,16 @@ export async function sharedWithMe(): Promise<SharedSummary[]> {
 }
 
 export async function sharedSummary(id: string): Promise<SharedSummary | null> {
-  return (await sharedWithMe()).find((s) => s.id === id) ?? null
+  const found = (await sharedWithMe()).find((s) => s.id === id) ?? null
+  if (found) {
+    // The patient's "Who has seen this" shows when the doctor opened it. The database writes the line (at most once
+    // every 30 minutes per doctor); a failure here must never stop the doctor reading the summary.
+    await (await db()).rpc('record_summary_opened', { sid: id }).then(
+      () => undefined,
+      () => undefined,
+    )
+  }
+  return found
 }
 
 /**
