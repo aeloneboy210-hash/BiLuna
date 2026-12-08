@@ -47,3 +47,24 @@ export function historyLines(
     .map((e) => ({ kind: e.kind, at: e.at, doctorName: (e.doctorId && names.get(e.doctorId)) || null }))
     .sort((a, b) => a.at.localeCompare(b.at))
 }
+
+/** The doctor home's two tabs. */
+export type DoctorTab = 'new' | 'answered'
+
+export function parseTab(v: string | string[] | undefined): DoctorTab {
+  return [v].flat()[0] === 'answered' ? 'answered' : 'new'
+}
+
+/**
+ * New: shared with the doctor and not answered yet, most recently shared first.
+ * Answered: the doctor has written a note, most recent note first.
+ */
+export function splitShared<T extends { sharedAt: string; review: { updatedAt: string } | null }>(
+  list: readonly T[],
+): { fresh: T[]; answered: T[] } {
+  const fresh = list.filter((s) => !s.review).sort((a, b) => b.sharedAt.localeCompare(a.sharedAt))
+  const answered = list
+    .filter((s): s is T & { review: { updatedAt: string } } => !!s.review)
+    .sort((a, b) => b.review.updatedAt.localeCompare(a.review.updatedAt))
+  return { fresh, answered }
+}

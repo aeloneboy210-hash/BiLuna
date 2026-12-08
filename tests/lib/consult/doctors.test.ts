@@ -1,4 +1,4 @@
-import { filterBySpecialty, historyLines, sortDoctors, specialtiesIn, type DoctorCard } from '@/lib/consult/doctors'
+import { filterBySpecialty, historyLines, parseTab, sortDoctors, specialtiesIn, splitShared, type DoctorCard } from '@/lib/consult/doctors'
 
 const doc = (id: string, name: string, specialty: string | null = 'medicine'): DoctorCard => ({
   id,
@@ -55,4 +55,30 @@ test('the access history reads oldest first, with the doctor named when the pati
 
 test('unknown kinds of history are left out rather than shown wrongly', () => {
   expect(historyLines([{ kind: 'something', at: '2026-12-08T02:00:00Z', doctorId: 'd1' }], new Map())).toEqual([])
+})
+
+const item = (id: string, sharedAt: string, noteAt: string | null) => ({
+  id,
+  sharedAt,
+  review: noteAt ? { body: 'x', updatedAt: noteAt, older: false } : null,
+})
+
+test('the doctor home splits shares into New (no note yet) and Answered, newest first', () => {
+  const { fresh, answered } = splitShared([
+    item('a', '2026-12-08T01:00:00Z', null),
+    item('b', '2026-12-08T02:00:00Z', '2026-12-08T03:00:00Z'),
+    item('c', '2026-12-08T04:00:00Z', null),
+    item('d', '2026-12-07T01:00:00Z', '2026-12-08T05:00:00Z'),
+  ])
+  expect(fresh.map((s) => s.id)).toEqual(['c', 'a'])
+  // Answered: the most recent note first.
+  expect(answered.map((s) => s.id)).toEqual(['d', 'b'])
+})
+
+test('the tab in the address is read safely: anything unknown means New', () => {
+  expect(parseTab('answered')).toBe('answered')
+  expect(parseTab('new')).toBe('new')
+  expect(parseTab(undefined)).toBe('new')
+  expect(parseTab(['answered', 'x'])).toBe('answered')
+  expect(parseTab('<script>')).toBe('new')
 })

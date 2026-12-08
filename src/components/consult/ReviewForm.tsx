@@ -11,11 +11,23 @@ import { formatDhaka } from '@/lib/ui/dhaka-time'
 
 type T = Dictionary['review']
 
-const dateFmt = (iso: string, lang: Lang) =>
-  formatDhaka(iso, lang)
+const dateFmt = (iso: string, lang: Lang) => formatDhaka(iso, lang)
 
 /** The doctor's note on a shared summary. It goes to the patient as soon as it is saved. */
-export function ReviewForm({ summaryId, initial, lang, t }: { summaryId: string; initial: Review | null; lang: Lang; t: T }) {
+export function ReviewForm({
+  summaryId,
+  initial,
+  lang,
+  t,
+  doctorName,
+}: {
+  summaryId: string
+  initial: Review | null
+  lang: Lang
+  t: T
+  /** Shown in the preview of how the patient sees the note. */
+  doctorName: string
+}) {
   const [review, setReview] = useState<Review | null>(initial)
   const [text, setText] = useState(initial?.body ?? '')
   const [editing, setEditing] = useState(!initial)
@@ -60,6 +72,7 @@ export function ReviewForm({ summaryId, initial, lang, t }: { summaryId: string;
       ) : (
         <>
           <p className="text-sm text-body">{t.intro}</p>
+          <p className="text-xs text-muted">{t.patientSees.replace('{name}', doctorName)}</p>
           <label className="flex flex-col gap-1.5">
             <span className="sr-only">{t.title}</span>
             <textarea

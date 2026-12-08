@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: 'Shared summary' }
 
 /** One summary a patient shared. If the patient stops sharing, this page stops opening (the database refuses). */
 export default async function SharedSummaryPage({ params }: { params: Promise<{ id: string }> }) {
-  await requirePortal('doctor')
+  const session = await requirePortal('doctor')
   if ((await myDoctorDetails())?.status !== 'approved') redirect('/doctor')
   const { id } = await params
   const { dict, lang } = await getDict()
@@ -59,7 +59,7 @@ export default async function SharedSummaryPage({ params }: { params: Promise<{ 
         </Card>
         <aside className="flex min-w-0 flex-1 flex-col gap-4 lg:sticky lg:top-24">
           <Card className="p-5">
-            <ReviewForm summaryId={summary.id} initial={summary.review} lang={lang} t={dict.review} />
+            <ReviewForm summaryId={summary.id} initial={summary.review} lang={lang} t={dict.review} doctorName={session.displayName} />
           </Card>
           <Notice>{dict.doctor.readOnly}</Notice>
         </aside>

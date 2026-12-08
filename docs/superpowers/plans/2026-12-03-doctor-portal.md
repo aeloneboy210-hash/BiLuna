@@ -15,5 +15,5 @@ Four steps, each on a test link before it goes live.
    BMDC stay as checked); patients choose among approved doctors in the summary panel (A to Z, specialty filter,
    never "best"; one doctor at a time, switching means stopping first); the patient's access history under each
    summary (shared, opened, note, stopped), read from `share_events`, which only the database writes.
-3. Doctor home: New and Answered; notes marked "Written by Dr. ___, not by BiLuna".
+3. Doctor home: New and Answered tabs with counts (`?tab=answered`, newest first); notes marked "Written by Dr. ___, not by BiLuna" for the patient, with a preview of that label under the doctor's note box.
 4. BiLuna for doctors: clinical-language chat, "Make it simple Bangla for the patient", never prescribes.

@@ -6,6 +6,7 @@ import { Notice } from '@/components/ui/Notice'
 import { StatTile } from '@/components/ui/StatTile'
 import { requirePortal } from '@/lib/auth/require-portal'
 import Link from 'next/link'
+import { parseTab, splitShared } from '@/lib/consult/doctors'
 import { sharedWithMe } from '@/lib/consult/store'
 import { CheckedBadge } from '@/components/consult/SummaryPanel'
 import { DoctorWaiting } from '@/components/doctor/DoctorWaiting'
@@ -15,7 +16,7 @@ import { formatDhaka } from '@/lib/ui/dhaka-time'
 
 export const metadata: Metadata = { title: 'Healthcare Professional Portal' }
 
-export default async function DoctorPortal() {
+export default async function DoctorPortal({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requirePortal('doctor')
   const { dict, lang } = await getDict()
   // Until the owner approves this doctor, only the "Waiting for check" page (the database shows them nothing anyway).
@@ -39,6 +40,9 @@ export default async function DoctorPortal() {
   const today = dhakaDay(new Date().toISOString())
   const newToday = shared.filter((s) => dhakaDay(s.sharedAt) === today).length
   const when = (iso: string) => formatDhaka(iso, lang)
+  const tab = parseTab((await searchParams).tab)
+  const { fresh, answered } = splitShared(shared)
+  const list = tab === 'answered' ? answered : fresh
 
   return (
     <PortalShell
@@ -61,11 +65,37 @@ export default async function DoctorPortal() {
             </h2>
             <p className="text-sm text-body">{dict.doctor.intro}</p>
           </div>
+          {shared.length > 0 ? (
+            <nav aria-label={dict.doctor.title} className="flex flex-wrap gap-2">
+              {(
+                [
+                  ['new', dict.doctor.tabNew, fresh.length],
+                  ['answered', dict.doctor.tabAnswered, answered.length],
+                ] as const
+              ).map(([key, label, count]) => (
+                <Link
+                  key={key}
+                  href={key === 'new' ? '/doctor' : '/doctor?tab=answered'}
+                  aria-current={tab === key ? 'page' : undefined}
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold ${
+                    tab === key ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-ink hover:border-brand/50'
+                  }`}
+                >
+                  {label}
+                  <span className={`rounded-full px-2 py-0.5 text-xs ${tab === key ? 'bg-on-brand/20' : 'bg-soft text-brand'}`}>
+                    {count}
+                  </span>
+                </Link>
+              ))}
+            </nav>
+          ) : null}
           {shared.length === 0 ? (
             <Card className="p-5 text-body">{dict.doctor.none}</Card>
+          ) : list.length === 0 ? (
+            <Card className="p-5 text-body">{tab === 'new' ? dict.doctor.noneNew : dict.doctor.noneAnswered}</Card>
           ) : (
             <ul className="flex flex-col gap-3">
-              {shared.map((item, i) => (
+              {list.map((item, i) => (
                 <li key={item.id} className="motion-safe:animate-rise" style={{ animationDelay: `${i * 80}ms` }}>
                   <Link href={`/doctor/summary/${item.id}`} className="block rounded-2xl">
                     <Card interactive className="flex items-start gap-4 p-5">
@@ -89,7 +119,7 @@ export default async function DoctorPortal() {
                           <span className="text-sm font-semibold text-brand">{dict.doctor.open} →</span>
                           {item.review ? (
                             <span className="rounded-full bg-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
-                              ✅ {dict.doctor.replied}
+                              ✅ {dict.doctor.replied} · {when(item.review.updatedAt)}
                             </span>
                           ) : null}
                         </div>
