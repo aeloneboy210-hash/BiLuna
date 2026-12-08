@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { parseTab, splitShared } from '@/lib/consult/doctors'
 import { sharedWithMe } from '@/lib/consult/store'
 import { CheckedBadge } from '@/components/consult/SummaryPanel'
+import { DoctorTabs } from '@/components/doctor/DoctorTabs'
 import { DoctorWaiting } from '@/components/doctor/DoctorWaiting'
 import { myDoctorDetails } from '@/lib/doctor/store'
 import { getDict } from '@/lib/i18n/server'
@@ -66,28 +67,12 @@ export default async function DoctorPortal({ searchParams }: { searchParams: Pro
             <p className="text-sm text-body">{dict.doctor.intro}</p>
           </div>
           {shared.length > 0 ? (
-            <nav aria-label={dict.doctor.title} className="flex flex-wrap gap-2">
-              {(
-                [
-                  ['new', dict.doctor.tabNew, fresh.length],
-                  ['answered', dict.doctor.tabAnswered, answered.length],
-                ] as const
-              ).map(([key, label, count]) => (
-                <Link
-                  key={key}
-                  href={key === 'new' ? '/doctor' : '/doctor?tab=answered'}
-                  aria-current={tab === key ? 'page' : undefined}
-                  className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold ${
-                    tab === key ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-ink hover:border-brand/50'
-                  }`}
-                >
-                  {label}
-                  <span className={`rounded-full px-2 py-0.5 text-xs ${tab === key ? 'bg-on-brand/20' : 'bg-soft text-brand'}`}>
-                    {count}
-                  </span>
-                </Link>
-              ))}
-            </nav>
+            <DoctorTabs
+              tab={tab}
+              counts={{ new: fresh.length, answered: answered.length }}
+              labels={{ new: dict.doctor.tabNew, answered: dict.doctor.tabAnswered }}
+              label={dict.doctor.title}
+            />
           ) : null}
           {shared.length === 0 ? (
             <Card className="p-5 text-body">{dict.doctor.none}</Card>
