@@ -8,7 +8,12 @@ Four steps, each on a test link before it goes live.
    The owner's page `/admin` (only healthcare.biluna@gmail.com) lists applicants with a link to BMDC's search,
    Approve / Reject with a reason. Rejecting ends every share at once. Database: `0016_doctor_portal.sql`,
    checks: `supabase/tests/0016_doctor_portal.sql` (30 PASS).
-2. Doctor profile with a "Checked by BiLuna" badge; patients choose among approved doctors (alphabetical, by
-   specialty, never "best"); the patient's access history (shared, opened, note, stopped).
+   Live 8 Dec. Added the same day (owner's request): doctors use BiLuna for their own health. "My health" in the
+   doctor menu opens the patient side, own data only (`0017_doctor_as_patient.sql`, 23 PASS); every "my ..." query
+   now names the person explicitly so "mine" and "shared with me" never mix (summaries, notes, delete, download).
+2. Doctor profile with a "Checked by BiLuna" badge (`/doctor/profile`: workplace, languages, about me; specialty and
+   BMDC stay as checked); patients choose among approved doctors in the summary panel (A to Z, specialty filter,
+   never "best"; one doctor at a time, switching means stopping first); the patient's access history under each
+   summary (shared, opened, note, stopped), read from `share_events`, which only the database writes.
 3. Doctor home: New and Answered; notes marked "Written by Dr. ___, not by BiLuna".
 4. BiLuna for doctors: clinical-language chat, "Make it simple Bangla for the patient", never prescribes.

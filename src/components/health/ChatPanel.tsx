@@ -7,6 +7,7 @@ import { rateReply, sendMessage } from '@/app/(portal)/patient/health/actions'
 import { BodyCard, BodyPicker, PointChip } from '@/components/health/ChatBody'
 import { AttachPanel } from '@/components/health/AttachPanel'
 import { SummaryPanel } from '@/components/consult/SummaryPanel'
+import type { DoctorCard } from '@/lib/consult/doctors'
 import { EmergencyCard } from '@/components/health/EmergencyCard'
 import type { PatientSummary } from '@/lib/consult/store'
 import { attachmentLine, type Attachment } from '@/lib/health/attachment'
@@ -103,11 +104,7 @@ function ReplyText({ body }: { body: string }) {
         const line = raw.replace(/^\s*[*-]\s+/, '• ').trim()
         if (!line) return null
         const confidence = splitConfidence(line)
-        return confidence ? (
-          <SureMeter key={i} lang={confidence.lang} text={confidence.text} />
-        ) : (
-          <p key={i}>{line}</p>
-        )
+        return confidence ? <SureMeter key={i} lang={confidence.lang} text={confidence.text} /> : <p key={i}>{line}</p>
       })}
     </div>
   )
@@ -123,10 +120,11 @@ export function ChatPanel({
   lang,
   emergency,
   summary,
-  doctorName,
+  doctors,
   isDemo = false,
   tSummary,
   tReview,
+  tSpecialties,
   lab,
   replyLabels,
 }: {
@@ -140,12 +138,13 @@ export function ChatPanel({
   lang: Lang
   emergency: string
   summary: PatientSummary | null
-  /** The doctor a summary can be shared with, or null when there is none for this account. */
-  doctorName: string | null
+  /** Approved doctors this person can share a summary with, A to Z (empty when there are none yet). */
+  doctors: DoctorCard[]
   /** The shared demo account: remind people to use made-up details only. */
   isDemo?: boolean
   tSummary: Dictionary['summary']
   tReview: Dictionary['review']
+  tSpecialties: Dictionary['joinDoctor']['specialties']
   /** Preview-only test page: replies come from this, nothing is saved, no summary or 👍/👎. */
   lab?: LabSend
   /** English and Bangla words for under a reply; without them, the site's language is used. */
@@ -472,11 +471,12 @@ export function ChatPanel({
             conversationId={conversationId}
             initial={prep}
             onChange={setPrep}
-            doctorName={doctorName}
+            doctors={doctors}
             lang={lang}
             onClose={() => setOpen3d(null)}
             t={tSummary}
             tReview={tReview}
+            tSpecialties={tSpecialties}
           />
         ) : null}
         {/* Shown once something is saved: a saved reply means the patient's message was saved too. */}
@@ -509,15 +509,19 @@ export function ChatPanel({
           <AttachPanel
             busy={preparing || pending}
             onFile={(f) => attach(f, f.name, false)}
-            onSample={!isDemo ? undefined : async (path, name) => {
-              try {
-                const res = await fetch(path)
-                // A sample waits in the box like a chosen file, so it can be sent as it is or translated.
-                await attach(await res.blob(), name, false)
-              } catch {
-                setError('error')
-              }
-            }}
+            onSample={
+              !isDemo
+                ? undefined
+                : async (path, name) => {
+                    try {
+                      const res = await fetch(path)
+                      // A sample waits in the box like a chosen file, so it can be sent as it is or translated.
+                      await attach(await res.blob(), name, false)
+                    } catch {
+                      setError('error')
+                    }
+                  }
+            }
             onClose={() => setOpen3d(null)}
             t={t.attach}
           />

@@ -6,6 +6,7 @@ import { requireSignedIn } from '@/lib/auth/require-portal'
 import { getDict } from '@/lib/i18n/server'
 import { createClient } from '@/lib/supabase/server'
 import { applicationError, parseApplication } from './apply'
+import { parseProfileEdit, profileError } from './profile'
 import { parseDecision } from './review'
 
 export type ApplyState = { error: string | null }
@@ -50,4 +51,26 @@ export async function decideDoctor(_prev: DecisionState, formData: FormData): Pr
   if (error) return { error: error.message === 'reason_needed' ? t.reasonNeeded : t.failed }
   revalidatePath('/admin')
   return { error: null }
+}
+
+export type ProfileState = { error: string | null; saved: boolean }
+
+/** A doctor saves their own workplace, languages and "about me". The database lets them change only their own row. */
+export async function updateDoctorProfile(_prev: ProfileState, formData: FormData): Promise<ProfileState> {
+  const { dict } = await getDict()
+  const t = dict.doctor.profile
+  const session = await requireSignedIn()
+  if (session.role !== 'doctor' || session.isDemo) return { error: t.failed, saved: false }
+  const parsed = parseProfileEdit(formData)
+  if (!parsed.ok) return { error: t[parsed.error], saved: false }
+  const supabase = await createClient()
+  if (!supabase) return { error: t.failed, saved: false }
+  const { error } = await supabase.rpc('update_my_doctor_profile', {
+    p_workplace: parsed.value.workplace,
+    p_languages: parsed.value.languages,
+    p_bio: parsed.value.bio,
+  })
+  if (error) return { error: t[profileError(error.message)], saved: false }
+  revalidatePath('/doctor')
+  return { error: null, saved: true }
 }

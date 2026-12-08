@@ -68,9 +68,10 @@ export default async function LabChatPage({
         lang={lang}
         emergency={dict.common.emergency}
         summary={null}
-        doctorName={null}
+        doctors={[]}
         tSummary={dict.summary}
         tReview={dict.review}
+        tSpecialties={dict.joinDoctor.specialties}
         replyLabels={replyLabels()}
         isDemo
         lab={labSend.bind(null, profile)}

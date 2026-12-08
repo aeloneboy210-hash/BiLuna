@@ -17,9 +17,15 @@ export async function GET() {
     supabase.from('health_profiles').select('age, blood_group, allergies, conditions, medicines, use_in_chat, updated_at').maybeSingle(),
     supabase.from('conversations').select('id, title, created_at').order('created_at'),
     supabase.from('messages').select('conversation_id, author, body, lang, created_at').order('created_at'),
-    supabase.from('consult_summaries').select('id, conversation_id, lang, content, created_at, updated_at').order('created_at'),
-    supabase.from('summary_shares').select('summary_id, shared_at, revoked_at').order('shared_at'),
-    supabase.from('summary_reviews').select('summary_id, body, created_at, updated_at').order('created_at'),
+    // Only their own summaries, shares and the notes on them: a checked doctor can also read what patients shared
+    // with them, and that is the patient's data, never part of the doctor's download.
+    supabase
+      .from('consult_summaries')
+      .select('id, conversation_id, lang, content, created_at, updated_at')
+      .eq('patient_id', user.id)
+      .order('created_at'),
+    supabase.from('summary_shares').select('summary_id, shared_at, revoked_at').eq('patient_id', user.id).order('shared_at'),
+    supabase.from('summary_reviews').select('summary_id, body, created_at, updated_at').eq('patient_id', user.id).order('created_at'),
     supabase.from('message_feedback').select('message_id, rating, created_at'),
     supabase.from('daily_usage').select('day, sent').order('day'),
     supabase.from('ai_events').select('kind, created_at').order('created_at'),

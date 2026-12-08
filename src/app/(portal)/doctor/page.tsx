@@ -7,6 +7,7 @@ import { StatTile } from '@/components/ui/StatTile'
 import { requirePortal } from '@/lib/auth/require-portal'
 import Link from 'next/link'
 import { sharedWithMe } from '@/lib/consult/store'
+import { CheckedBadge } from '@/components/consult/SummaryPanel'
 import { DoctorWaiting } from '@/components/doctor/DoctorWaiting'
 import { myDoctorDetails } from '@/lib/doctor/store'
 import { getDict } from '@/lib/i18n/server'
@@ -101,7 +102,32 @@ export default async function DoctorPortal() {
           )}
         </section>
 
-        <aside className="min-w-0 flex-1 lg:sticky lg:top-24">
+        <aside className="flex min-w-0 flex-1 flex-col gap-4 lg:sticky lg:top-24">
+          <Card className="flex flex-col gap-3 p-5">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-lg font-semibold">{dict.doctor.profile.title}</h2>
+              <p className="text-sm text-body">{dict.doctor.profile.intro}</p>
+            </div>
+            <div className="flex flex-col gap-1.5 rounded-xl bg-soft p-3">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-ink">{session.displayName}</span>
+                <CheckedBadge label={dict.summary.checked} note={dict.summary.checkedNote} />
+              </span>
+              <span className="text-sm text-body">
+                {[
+                  dict.joinDoctor.specialties[details.specialty as keyof typeof dict.joinDoctor.specialties] ?? details.specialty,
+                  details.workplace,
+                ].join(' · ')}
+              </span>
+              <span className="text-xs text-muted">
+                {dict.summary.speaks}: {details.languages.map((l) => dict.summary.langNames[l]).join(', ')}
+              </span>
+              {details.bio ? <p className="text-sm text-body">{details.bio}</p> : null}
+            </div>
+            <Link href="/doctor/profile" className="self-start text-sm font-semibold text-brand hover:underline">
+              {dict.doctor.profile.edit} →
+            </Link>
+          </Card>
           <Notice>{dict.doctor.rule}</Notice>
         </aside>
       </div>

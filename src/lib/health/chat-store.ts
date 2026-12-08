@@ -17,7 +17,9 @@ export type ConversationSummary = { id: string; title: string; createdAt: string
 export type StoredMessage = { id: string; author: 'patient' | 'biluna'; body: string; lang: Lang }
 
 export async function listConversations(): Promise<ConversationSummary[]> {
-  const { data } = await (await db())
+  const { data } = await (
+    await db()
+  )
     .from('conversations')
     .select('id, title, created_at')
     .order('created_at', { ascending: false })
@@ -27,7 +29,9 @@ export async function listConversations(): Promise<ConversationSummary[]> {
 
 /** Messages of one conversation; an id the patient does not own returns nothing. */
 export async function getMessages(conversationId: string): Promise<StoredMessage[]> {
-  const { data } = await (await db())
+  const { data } = await (
+    await db()
+  )
     .from('messages')
     .select('id, author, body, lang')
     .eq('conversation_id', conversationId)
@@ -47,7 +51,9 @@ export async function addMessage(
   body: string,
   lang: Lang,
 ): Promise<{ ok: true; id: string } | { ok: false; error: 'limit' | 'error' }> {
-  const { data, error } = await (await db())
+  const { data, error } = await (
+    await db()
+  )
     .from('messages')
     .insert({ conversation_id: conversationId, author, body, lang })
     .select('id')
@@ -90,7 +96,12 @@ export async function deleteAllConversations(): Promise<boolean> {
  */
 async function stopSharing(supabase: Awaited<ReturnType<typeof db>>, conversationId: string | 'all'): Promise<boolean> {
   // "Delete all" stops every share the patient has, including summaries whose chat was deleted earlier.
-  const query = supabase.from('consult_summaries').select('id')
+  // Only their own summaries: an approved doctor can also read summaries patients shared with them.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return false
+  const query = supabase.from('consult_summaries').select('id').eq('patient_id', user.id)
   const { data, error } = await (conversationId === 'all' ? query : query.eq('conversation_id', conversationId))
   if (error) return false
   const ids = (data ?? []).map((r) => r.id as string)
@@ -98,6 +109,7 @@ async function stopSharing(supabase: Awaited<ReturnType<typeof db>>, conversatio
   const { error: stopError } = await supabase
     .from('summary_shares')
     .update({ revoked_at: new Date().toISOString() })
+    .eq('patient_id', user.id)
     .in('summary_id', ids)
     .is('revoked_at', null)
   return !stopError

@@ -3,7 +3,15 @@
 import { useActionState, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { SPECIALTIES } from '@/lib/doctor/apply'
-import { applyAsDoctor, decideDoctor, type ApplyState, type DecisionState } from '@/lib/doctor/actions'
+import {
+  applyAsDoctor,
+  decideDoctor,
+  updateDoctorProfile,
+  type ApplyState,
+  type DecisionState,
+  type ProfileState,
+} from '@/lib/doctor/actions'
+import { BIO_MAX } from '@/lib/doctor/profile'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 
 const field = 'min-h-12 w-full rounded-xl border border-field bg-ground px-3.5 text-base text-ink placeholder:text-muted'
@@ -141,6 +149,68 @@ export function DecisionForm({
             ✖ {pending ? t.saving : t.reject}
           </Button>
         )}
+      </div>
+    </form>
+  )
+}
+
+/** The doctor's own profile: workplace, languages and a short "about me". Specialty and BMDC stay as checked. */
+export function DoctorProfileForm({
+  t,
+  start,
+}: {
+  t: Dictionary['doctor']['profile']
+  start: { workplace: string; languages: string[]; bio: string | null }
+}) {
+  const [state, action, pending] = useActionState<ProfileState, FormData>(updateDoctorProfile, { error: null, saved: false })
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <label htmlFor="workplace" className="text-sm font-semibold">
+          {t.workplace}
+        </label>
+        <input id="workplace" name="workplace" required minLength={2} maxLength={120} defaultValue={start.workplace} className={field} />
+      </div>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 text-sm font-semibold">{t.languages}</legend>
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <label className="flex min-h-11 items-center gap-3 text-ink">
+            <input type="checkbox" name="languages" value="bn" defaultChecked={start.languages.includes('bn')} className={check} />
+            বাংলা
+          </label>
+          <label className="flex min-h-11 items-center gap-3 text-ink">
+            <input type="checkbox" name="languages" value="en" defaultChecked={start.languages.includes('en')} className={check} />
+            English
+          </label>
+        </div>
+      </fieldset>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="bio" className="text-sm font-semibold">
+          {t.bio}
+        </label>
+        <textarea
+          id="bio"
+          name="bio"
+          rows={4}
+          maxLength={BIO_MAX}
+          defaultValue={start.bio ?? ''}
+          aria-describedby="bio-hint"
+          className={`${field} py-2.5`}
+        />
+        <p id="bio-hint" className="text-xs text-muted">
+          {t.bioHint}
+        </p>
+      </div>
+      <Message text={state.error} />
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={pending}>
+          {pending ? t.saving : t.save}
+        </Button>
+        {state.saved && !pending ? (
+          <span role="status" className="text-sm font-semibold text-brand">
+            ✓ {t.saved}
+          </span>
+        ) : null}
       </div>
     </form>
   )

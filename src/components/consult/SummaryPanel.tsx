@@ -5,6 +5,7 @@ import { prepareSummary, updateSummary } from '@/app/(portal)/patient/health/act
 import { DoctorReply } from '@/components/consult/DoctorReply'
 import { SummaryView } from '@/components/consult/SummaryView'
 import { Icon } from '@/components/ui/Icon'
+import { filterBySpecialty, specialtiesIn, type DoctorCard, type HistoryLine } from '@/lib/consult/doctors'
 import type { PatientSummary } from '@/lib/consult/store'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 import type { Lang } from '@/lib/i18n/lang'
@@ -13,33 +14,37 @@ import { formatDhaka } from '@/lib/ui/dhaka-time'
 type T = Dictionary['summary']
 type ErrorKey = keyof T['errors']
 
-const dateFmt = (iso: string, lang: Lang) =>
-  formatDhaka(iso, lang)
+const dateFmt = (iso: string, lang: Lang) => formatDhaka(iso, lang)
 
 /**
- * Consultation Prep: BiLuna turns the chat into a summary, the patient checks it, adds a note, and chooses
- * to share it with the demo doctor, or to stop sharing. Nothing is shared without the patient's tap.
+ * Consultation Prep: BiLuna turns the chat into a summary, the patient checks it, adds a note, picks one approved
+ * doctor (listed by name, never ranked) and shares, or stops sharing. Nothing is shared without the patient's tap.
+ * Below it, the access history the database keeps: shared, opened, note written, sharing stopped.
  */
 export function SummaryPanel({
   conversationId,
   initial,
-  doctorName,
+  doctors,
   lang,
   onClose,
   onChange,
   t,
   tReview,
+  tSpecialties,
 }: {
   conversationId: string
   initial: PatientSummary | null
-  /** The doctor a summary can be shared with, or null when there is none for this account. */
-  doctorName: string | null
+  /** Approved doctors this person can share with, A to Z. Empty when there are none yet. */
+  doctors: DoctorCard[]
   lang: Lang
   onClose: () => void
   onChange: (s: PatientSummary) => void
   t: T
   tReview: Dictionary['review']
+  tSpecialties: Dictionary['joinDoctor']['specialties']
 }) {
+  const [specialty, setSpecialty] = useState('all')
+  const [chosen, setChosen] = useState<string | null>(doctors.length === 1 ? doctors[0].id : null)
   const [summary, setSummary] = useState<PatientSummary | null>(initial)
   const [note, setNote] = useState(initial?.content.note ?? '')
   const [making, setMaking] = useState(!initial)
@@ -71,9 +76,12 @@ export function SummaryPanel({
 
   async function act(action: 'note' | 'share' | 'stop') {
     if (!summary) return
+    if (action === 'share' && !chosen) return
     setBusy(true)
     setError(null)
-    const next = await updateSummary({ conversationId, summaryId: summary.id, action, note }).catch(() => null)
+    const next = await updateSummary({ conversationId, summaryId: summary.id, action, note, doctorId: chosen ?? undefined }).catch(
+      () => null,
+    )
     setBusy(false)
     if (!next) return setError('update')
     setSummary(next)
@@ -143,13 +151,15 @@ export function SummaryPanel({
             {saved ? <span className="text-sm text-muted">✓ {t.saved}</span> : null}
           </div>
 
-          <div className="flex flex-col gap-2 rounded-xl bg-soft p-3">
+          <div className="flex flex-col gap-3 rounded-xl bg-soft p-3">
             {summary.sharedAt ? (
               <>
                 <p className="text-sm font-semibold text-ink">
-                  ✅ {t.sharedWith} {summary.doctorName ?? doctorName} · {dateFmt(summary.sharedAt, lang)}
+                  ✅ {t.sharedWith} {summary.doctorName ?? t.history.aDoctor} · {dateFmt(summary.sharedAt, lang)}
                 </p>
-                <p className="text-xs text-muted">{t.stopNote}</p>
+                <p className="text-xs text-muted">
+                  {t.stopNote} {t.oneAtATime}
+                </p>
                 <button
                   type="button"
                   disabled={busy}
@@ -159,23 +169,35 @@ export function SummaryPanel({
                   {t.stop}
                 </button>
               </>
-            ) : !doctorName ? (
+            ) : doctors.length === 0 ? (
               <p className="text-sm text-body">{t.noDoctor}</p>
             ) : (
-              <>
-                <p className="text-sm text-body">{t.notShared}</p>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => act('share')}
-                  className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand px-5 text-base font-bold text-on-brand hover:bg-aqua disabled:opacity-60"
-                >
-                  <Icon name="share" className="h-5 w-5" />
-                  {t.shareWith} {doctorName}
-                </button>
-              </>
+              <DoctorPicker
+                doctors={doctors}
+                specialty={specialty}
+                onSpecialty={setSpecialty}
+                chosen={chosen}
+                onChoose={setChosen}
+                t={t}
+                tSpecialties={tSpecialties}
+                footer={
+                  <>
+                    <p className="text-sm text-body">{t.notShared}</p>
+                    <button
+                      type="button"
+                      disabled={busy || !chosen}
+                      onClick={() => act('share')}
+                      className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand px-5 text-base font-bold text-on-brand hover:bg-aqua disabled:opacity-60"
+                    >
+                      <Icon name="share" className="h-5 w-5" />
+                      {t.shareWith} {doctors.find((d) => d.id === chosen)?.name ?? '…'}
+                    </button>
+                  </>
+                }
+              />
             )}
           </div>
+          <AccessHistory lines={summary.history} lang={lang} t={t} />
           <button
             type="button"
             disabled={busy}
@@ -186,6 +208,125 @@ export function SummaryPanel({
           </button>
         </>
       ) : null}
+    </section>
+  )
+}
+
+const specialtyName = (s: string | null, names: Dictionary['joinDoctor']['specialties']) =>
+  s && s in names ? names[s as keyof typeof names] : null
+
+/** Approved doctors, A to Z, with an optional specialty filter. One is picked with a radio button; nothing is shared yet. */
+function DoctorPicker({
+  doctors,
+  specialty,
+  onSpecialty,
+  chosen,
+  onChoose,
+  t,
+  tSpecialties,
+  footer,
+}: {
+  doctors: DoctorCard[]
+  specialty: string
+  onSpecialty: (s: string) => void
+  chosen: string | null
+  onChoose: (id: string) => void
+  t: T
+  tSpecialties: Dictionary['joinDoctor']['specialties']
+  footer: React.ReactNode
+}) {
+  const options = specialtiesIn(doctors)
+  const shown = filterBySpecialty(doctors, specialty)
+  return (
+    <fieldset className="flex flex-col gap-3">
+      <legend className="text-sm font-semibold text-ink">{t.chooseDoctor}</legend>
+      <p className="-mt-1 text-xs text-muted">{t.listNote}</p>
+      {options.length > 1 ? (
+        <label className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-semibold text-ink">{t.specialty}</span>
+          <select
+            value={specialty}
+            onChange={(e) => onSpecialty(e.target.value)}
+            className="min-h-11 rounded-xl border border-field bg-surface px-3 text-sm text-ink"
+          >
+            <option value="all">{t.allSpecialties}</option>
+            {options.map((s) => (
+              <option key={s} value={s}>
+                {specialtyName(s, tSpecialties)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto">
+        {shown.map((d) => (
+          <li key={d.id}>
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border bg-surface p-3 ${
+                chosen === d.id ? 'border-brand ring-2 ring-brand/30' : 'border-line hover:border-brand/50'
+              }`}
+            >
+              <input
+                type="radio"
+                name="doctor"
+                value={d.id}
+                checked={chosen === d.id}
+                onChange={() => onChoose(d.id)}
+                className="mt-1 h-5 w-5 shrink-0 accent-[var(--color-brand)]"
+              />
+              <span className="flex min-w-0 flex-col gap-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-ink">{d.name}</span>
+                  <CheckedBadge label={t.checked} note={t.checkedNote} />
+                </span>
+                <span className="text-sm text-body">
+                  {[specialtyName(d.specialty, tSpecialties), d.workplace].filter(Boolean).join(' · ')}
+                </span>
+                {d.languages.length ? (
+                  <span className="text-xs text-muted">
+                    {t.speaks}: {d.languages.map((l) => t.langNames[l]).join(', ')}
+                  </span>
+                ) : null}
+                {d.bio ? <span className="text-sm text-body">{d.bio}</span> : null}
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {footer}
+    </fieldset>
+  )
+}
+
+export function CheckedBadge({ label, note }: { label: string; note: string }) {
+  return (
+    <span title={note} className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand">
+      <Icon name="shield" className="h-3.5 w-3.5" />
+      {label}
+    </span>
+  )
+}
+
+/** The database's record of this summary: who it was shared with, who opened it, notes, and when sharing stopped. */
+function AccessHistory({ lines, lang, t }: { lines: HistoryLine[]; lang: Lang; t: T }) {
+  const h = t.history
+  return (
+    <section aria-labelledby="history-title" className="flex flex-col gap-2">
+      <h4 id="history-title" className="text-sm font-semibold text-ink">
+        {h.title}
+      </h4>
+      {lines.length === 0 ? (
+        <p className="text-sm text-muted">{h.none}</p>
+      ) : (
+        <ol className="flex flex-col gap-1.5 border-l-2 border-tint pl-3">
+          {lines.map((line, i) => (
+            <li key={`${line.kind}-${line.at}-${i}`} className="text-sm text-body">
+              <span className="font-semibold text-ink">{h[line.kind].replace('{d}', line.doctorName ?? h.aDoctor)}</span>
+              <span className="text-muted"> · {dateFmt(line.at, lang)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
     </section>
   )
 }

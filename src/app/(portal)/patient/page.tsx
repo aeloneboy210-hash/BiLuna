@@ -5,7 +5,7 @@ import { ConversationList } from '@/components/health/ConversationList'
 import { Icon } from '@/components/ui/Icon'
 import { IconTile } from '@/components/ui/IconTile'
 import { requirePortal } from '@/lib/auth/require-portal'
-import { demoDoctor, summaryForConversation } from '@/lib/consult/store'
+import { doctorsToShareWith, summaryForConversation } from '@/lib/consult/store'
 import { FEATURES, featurePanel, parseFeature } from '@/lib/features'
 import { getMessages, listConversations } from '@/lib/health/chat-store'
 import { getDict, replyLabels } from '@/lib/i18n/server'
@@ -93,10 +93,11 @@ export default async function PatientHome({ searchParams }: { searchParams: Prom
           lang={lang}
           emergency={dict.common.emergency}
           summary={owned ? await summaryForConversation(owned) : null}
-          doctorName={(await demoDoctor())?.name ?? null}
+          doctors={await doctorsToShareWith().catch(() => [])}
           isDemo={session.isDemo}
           tSummary={dict.summary}
           tReview={dict.review}
+          tSpecialties={dict.joinDoctor.specialties}
           replyLabels={replyLabels()}
         />
       </div>

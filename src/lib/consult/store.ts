@@ -1,6 +1,7 @@
 import 'server-only'
 import type { Lang } from '@/lib/i18n/lang'
 import { db } from '@/lib/health/chat-store'
+import { historyLines, sortDoctors, type DoctorCard, type HistoryLine } from './doctors'
 import { cleanReview, noteIsOlder } from './review'
 import { EMPTY_SUMMARY, type SummaryContent } from './summary'
 
@@ -15,9 +16,13 @@ export type PatientSummary = {
   content: SummaryContent
   createdAt: string
   sharedAt: string | null
+  /** The doctor it is shared with right now (one at a time), or null. */
+  doctorId: string | null
   doctorName: string | null
   /** The doctor's note, if one arrived. The patient keeps it even after stopping the share. */
   review: (Review & { doctorName: string }) | null
+  /** Who did what with this summary: shared, opened, wrote a note, sharing stopped. Written by the database. */
+  history: HistoryLine[]
 }
 
 /** What the doctor sees: only summaries shared with them and still shared. */
@@ -33,55 +38,111 @@ export type SharedSummary = {
 
 const asContent = (v: unknown): SummaryContent => ({ ...EMPTY_SUMMARY, ...(v && typeof v === 'object' ? (v as object) : {}) })
 
-/** The demo has one doctor account; the patient shares with that doctor. */
+/** The signed-in person's id. Every "my ..." query says so explicitly: a doctor also has a patient side. */
+async function myId(supabase: Awaited<ReturnType<typeof db>>): Promise<string | null> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  return user?.id ?? null
+}
+
+/** Names of doctors the patient can still see (approved ones). Anyone else stays unnamed. */
+async function doctorNames(supabase: Awaited<ReturnType<typeof db>>, ids: (string | null | undefined)[]): Promise<Map<string, string>> {
+  const wanted = [...new Set(ids.filter((id): id is string => !!id))]
+  if (!wanted.length) return new Map()
+  const { data } = await supabase.from('profiles').select('id, display_name').eq('role', 'doctor').in('id', wanted)
+  return new Map((data ?? []).map((r) => [r.id as string, String(r.display_name)]))
+}
+
+const asLangs = (v: unknown): ('en' | 'bn')[] => (Array.isArray(v) ? v.filter((l): l is 'en' | 'bn' => l === 'en' || l === 'bn') : [])
+
 /**
- * The doctor this patient can share with: the database shows a patient only doctors on their own side
- * (the demo doctor to demo accounts, verified doctors to real accounts). Null when there is none yet.
+ * The doctors this person can share with, A to Z. The database shows only approved doctors on the same side
+ * (the demo doctor to demo accounts, checked doctors to real accounts), and never the person themselves.
  */
-export async function demoDoctor(): Promise<{ id: string; name: string } | null> {
-  const { data } = await (await db()).from('profiles').select('id, display_name').eq('role', 'doctor').limit(1).maybeSingle()
-  return data ? { id: data.id as string, name: String(data.display_name) } : null
+export async function doctorsToShareWith(): Promise<DoctorCard[]> {
+  const supabase = await db()
+  const me = await myId(supabase)
+  const { data: people } = await supabase.from('profiles').select('id, display_name').eq('role', 'doctor')
+  const others = (people ?? []).filter((p) => p.id !== me)
+  if (!others.length) return []
+  const { data: details } = await supabase
+    .from('doctor_details')
+    .select('doctor_id, specialty, workplace, languages, bio')
+    .in(
+      'doctor_id',
+      others.map((p) => p.id),
+    )
+  const detailOf = new Map((details ?? []).map((d) => [d.doctor_id as string, d]))
+  return sortDoctors(
+    others.map((p) => {
+      const d = detailOf.get(p.id as string)
+      return {
+        id: p.id as string,
+        name: String(p.display_name),
+        specialty: d?.specialty ? String(d.specialty) : null,
+        workplace: d?.workplace ? String(d.workplace) : null,
+        languages: asLangs(d?.languages),
+        bio: d?.bio ? String(d.bio) : null,
+      }
+    }),
+  )
 }
 
 export async function summaryForConversation(conversationId: string): Promise<PatientSummary | null> {
   const supabase = await db()
+  const me = await myId(supabase)
+  if (!me) return null
   const { data } = await supabase
     .from('consult_summaries')
     .select('id, lang, content, created_at, updated_at')
     .eq('conversation_id', conversationId)
+    .eq('patient_id', me)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle()
   if (!data) return null
-  const { data: share } = await supabase
-    .from('summary_shares')
-    .select('shared_at')
-    .eq('summary_id', data.id)
-    .is('revoked_at', null)
-    .maybeSingle()
-  const { data: review } = await supabase
-    .from('summary_reviews')
-    .select('body, updated_at')
-    .eq('summary_id', data.id)
-    .order('updated_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  const doctor = share || review ? await demoDoctor() : null
+  const [{ data: share }, { data: review }, { data: events }] = await Promise.all([
+    supabase
+      .from('summary_shares')
+      .select('doctor_id, shared_at')
+      .eq('summary_id', data.id)
+      .eq('patient_id', me)
+      .is('revoked_at', null)
+      .order('shared_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('summary_reviews')
+      .select('doctor_id, body, updated_at')
+      .eq('summary_id', data.id)
+      .eq('patient_id', me)
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase.from('share_events').select('kind, at, doctor_id').eq('summary_id', data.id).eq('patient_id', me).order('at'),
+  ])
+  const names = await doctorNames(supabase, [share?.doctor_id, review?.doctor_id, ...(events ?? []).map((e) => e.doctor_id)])
   return {
     id: data.id as string,
     lang: data.lang as Lang,
     content: asContent(data.content),
     createdAt: data.created_at as string,
     sharedAt: (share?.shared_at as string | undefined) ?? null,
-    doctorName: doctor?.name ?? null,
+    doctorId: (share?.doctor_id as string | undefined) ?? null,
+    doctorName: share ? (names.get(share.doctor_id as string) ?? null) : null,
     review: review
       ? {
           body: String(review.body),
           updatedAt: review.updated_at as string,
           older: noteIsOlder(review.updated_at as string, data.updated_at as string),
-          doctorName: doctor?.name ?? '',
+          doctorName: names.get(review.doctor_id as string) ?? '',
         }
       : null,
+    history: historyLines(
+      (events ?? []).map((e) => ({ kind: String(e.kind), at: e.at as string, doctorId: (e.doctor_id as string | null) ?? null })),
+      names,
+    ),
   }
 }
 
@@ -133,31 +194,50 @@ export async function saveNote(summaryId: string, note: string): Promise<boolean
   return !error
 }
 
-/** Shares with the demo doctor. Sharing an already-shared summary is fine (nothing changes). */
-export async function shareSummary(summaryId: string): Promise<boolean> {
-  const doctor = await demoDoctor()
-  if (!doctor) return false
-  const { error } = await (await db()).from('summary_shares').insert({ summary_id: summaryId, doctor_id: doctor.id })
+/**
+ * Shares the summary with the doctor the patient chose. One doctor at a time: a share with someone else stops first.
+ * The database checks again that it is the patient's own summary and an approved doctor on their side.
+ */
+export async function shareSummary(summaryId: string, doctorId: string): Promise<boolean> {
+  if (!(await doctorsToShareWith()).some((d) => d.id === doctorId)) return false
+  const supabase = await db()
+  const me = await myId(supabase)
+  if (!me) return false
+  const { error: stopError } = await supabase
+    .from('summary_shares')
+    .update({ revoked_at: new Date().toISOString() })
+    .eq('summary_id', summaryId)
+    .eq('patient_id', me)
+    .neq('doctor_id', doctorId)
+    .is('revoked_at', null)
+  if (stopError) return false
+  const { error } = await supabase.from('summary_shares').insert({ summary_id: summaryId, doctor_id: doctorId })
   return !error || error.code === '23505'
 }
 
 /** Stops every live share of the summary. The doctor loses access at once (the database enforces it). */
 export async function stopSharing(summaryId: string): Promise<boolean> {
-  const { error } = await (
-    await db()
-  )
+  const supabase = await db()
+  const me = await myId(supabase)
+  if (!me) return false
+  const { error } = await supabase
     .from('summary_shares')
     .update({ revoked_at: new Date().toISOString() })
     .eq('summary_id', summaryId)
+    .eq('patient_id', me)
     .is('revoked_at', null)
   return !error
 }
 
 export async function sharedWithMe(): Promise<SharedSummary[]> {
   const supabase = await db()
+  const me = await myId(supabase)
+  if (!me) return []
+  // Only shares made TO this doctor: their own patient-side shares (My health) are not "shared with me".
   const { data: shares } = await supabase
     .from('summary_shares')
     .select('summary_id, shared_at')
+    .eq('doctor_id', me)
     .is('revoked_at', null)
     .order('shared_at', { ascending: false })
   if (!shares?.length) return []
@@ -170,7 +250,7 @@ export async function sharedWithMe(): Promise<SharedSummary[]> {
     )
   const byId = new Map((rows ?? []).map((r) => [r.id as string, r]))
   // The database returns only this doctor's own notes, and only on summaries still shared.
-  const { data: reviews } = await supabase.from('summary_reviews').select('summary_id, body, updated_at')
+  const { data: reviews } = await supabase.from('summary_reviews').select('summary_id, body, updated_at').eq('doctor_id', me)
   const reviewOf = new Map(
     (reviews ?? []).map((r) => [
       r.summary_id as string,
@@ -236,9 +316,13 @@ export type DoctorNote = {
 
 export async function doctorNotesForMe(): Promise<DoctorNote[]> {
   const supabase = await db()
+  const me = await myId(supabase)
+  if (!me) return []
+  // Notes on this person's own summaries only (a doctor's notes to their patients are not "for me").
   const { data: reviews } = await supabase
     .from('summary_reviews')
-    .select('summary_id, body, updated_at')
+    .select('summary_id, doctor_id, body, updated_at')
+    .eq('patient_id', me)
     .order('updated_at', { ascending: false })
     .limit(10)
   if (!reviews?.length) return []
@@ -250,7 +334,10 @@ export async function doctorNotesForMe(): Promise<DoctorNote[]> {
       reviews.map((r) => r.summary_id),
     )
   const byId = new Map((rows ?? []).map((r) => [r.id as string, r]))
-  const doctor = await demoDoctor()
+  const names = await doctorNames(
+    supabase,
+    reviews.map((r) => r.doctor_id as string),
+  )
   return reviews.flatMap((r) => {
     const s = byId.get(r.summary_id as string)
     return s
@@ -263,7 +350,7 @@ export async function doctorNotesForMe(): Promise<DoctorNote[]> {
               body: String(r.body),
               updatedAt: r.updated_at as string,
               older: noteIsOlder(r.updated_at as string, s.updated_at as string),
-              doctorName: doctor?.name ?? '',
+              doctorName: names.get(r.doctor_id as string) ?? '',
             },
           },
         ]

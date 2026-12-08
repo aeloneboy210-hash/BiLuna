@@ -11,9 +11,11 @@ export type MyDoctorDetails = {
   status: DoctorStatus
   reason: string | null
   submittedAt: string
+  /** A short "about me" the doctor wrote for patients, or null. */
+  bio: string | null
 }
 
-export type DoctorApplication = MyDoctorDetails & {
+export type DoctorApplication = Omit<MyDoctorDetails, 'bio'> & {
   id: string
   name: string
   email: string
@@ -32,7 +34,7 @@ export async function myDoctorDetails(): Promise<MyDoctorDetails | null> {
   if (!user) return null
   const { data } = await supabase
     .from('doctor_details')
-    .select('specialty, bmdc_number, workplace, languages, status, review_reason, submitted_at')
+    .select('specialty, bmdc_number, workplace, languages, status, review_reason, submitted_at, bio')
     .eq('doctor_id', user.id)
     .maybeSingle()
   if (!data) return null
@@ -44,6 +46,7 @@ export async function myDoctorDetails(): Promise<MyDoctorDetails | null> {
     status: status(data.status),
     reason: data.review_reason ? String(data.review_reason) : null,
     submittedAt: String(data.submitted_at),
+    bio: data.bio ? String(data.bio) : null,
   }
 }
 

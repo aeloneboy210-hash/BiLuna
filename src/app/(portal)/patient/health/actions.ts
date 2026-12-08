@@ -7,7 +7,14 @@ import { makeSummary } from '@/lib/consult/summary'
 import type { Attachment } from '@/lib/health/attachment'
 import type { Lang } from '@/lib/i18n/lang'
 import { chatLang } from '@/lib/health/lang-detect'
-import { addMessage, createConversation, deleteAllConversations, deleteConversation, loadHistory, spendAiQuota } from '@/lib/health/chat-store'
+import {
+  addMessage,
+  createConversation,
+  deleteAllConversations,
+  deleteConversation,
+  loadHistory,
+  spendAiQuota,
+} from '@/lib/health/chat-store'
 import { askBiLuna } from '@/lib/health/model'
 import { profileForPrompt } from '@/lib/health/profile-prompt'
 import { handleSend, type SendResult } from '@/lib/health/send'
@@ -96,12 +103,14 @@ export async function prepareSummary(input: { conversationId: string; lang?: Lan
   return summary ? { ok: true, summary } : { ok: false, error: 'error' }
 }
 
-/** Save the patient's note, share with the doctor, or stop sharing. Returns the summary as it now stands. */
+/** Save the patient's note, share with the doctor they picked, or stop sharing. Returns the summary as it now stands. */
 export async function updateSummary(input: {
   conversationId: string
   summaryId: string
   action: 'note' | 'share' | 'stop'
   note?: string
+  /** For 'share': the doctor the patient picked from the list. */
+  doctorId?: string
 }): Promise<PatientSummary | null> {
   await requirePortal('patient')
   const { conversationId, summaryId, action } = input
@@ -110,7 +119,7 @@ export async function updateSummary(input: {
     action === 'note'
       ? await saveNote(summaryId, String(input.note ?? ''))
       : action === 'share'
-        ? await shareSummary(summaryId)
+        ? UUID.test(String(input.doctorId)) && (await shareSummary(summaryId, String(input.doctorId)))
         : action === 'stop'
           ? await stopSharing(summaryId)
           : false
