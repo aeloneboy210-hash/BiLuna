@@ -239,7 +239,7 @@ const en = {
     laterStep: 'This arrives in a later step of the build.',
   },
   patient: {
-    welcomeBack: 'Welcome back,',
+    welcomeBack: 'Welcome,',
     helloIm: "Hello, I'm",
     heroLine: 'Your health, our priority — always.',
     explore: 'Tell me how you feel',
@@ -518,7 +518,7 @@ const en = {
     ],
   },
   doctor: {
-    greeting: 'Welcome back',
+    greeting: 'Welcome',
     heroSub: 'Summaries that patients chose to share with you, in one place.',
     sharedCount: 'Shared with you',
     newToday: 'New today',
@@ -973,7 +973,7 @@ const bn: Dictionary = {
     laterStep: 'এটি তৈরির পরের ধাপে যুক্ত হবে।',
   },
   patient: {
-    welcomeBack: 'আবার স্বাগতম,',
+    welcomeBack: 'স্বাগতম,',
     helloIm: 'হ্যালো, আমি',
     heroLine: 'আপনার স্বাস্থ্যই আমাদের অগ্রাধিকার — সবসময়।',
     explore: 'আপনার কেমন লাগছে বলুন',
@@ -1251,7 +1251,7 @@ const bn: Dictionary = {
     ],
   },
   doctor: {
-    greeting: 'আবার স্বাগতম',
+    greeting: 'স্বাগতম',
     heroSub: 'রোগীরা যে সারাংশ আপনার সঙ্গে শেয়ার করেছেন, সব এক জায়গায়।',
     sharedCount: 'আপনার সঙ্গে শেয়ার করা',
     newToday: 'আজ নতুন',
