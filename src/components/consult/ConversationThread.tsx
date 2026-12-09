@@ -114,7 +114,7 @@ export function ConversationThread({
   const left = MESSAGE_MAX - draft.trim().length
 
   return (
-    <section aria-labelledby={`thread-${summaryId}`} className="flex flex-col overflow-hidden rounded-2xl border border-tint bg-surface">
+    <section aria-labelledby={`thread-${summaryId}`} className="flex shrink-0 flex-col overflow-hidden rounded-2xl border border-tint bg-surface">
       <header className="flex items-center gap-3 border-b border-line bg-soft px-4 py-3">
         <span
           aria-hidden="true"

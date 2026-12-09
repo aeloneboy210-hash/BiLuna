@@ -95,7 +95,7 @@ export function SummaryPanel({
   }
 
   return (
-    <section aria-labelledby="prep-title" className="flex min-h-full flex-col gap-4 bg-ground p-4 sm:p-6">
+    <section aria-labelledby="prep-title" className="flex min-h-full shrink-0 flex-col gap-4 bg-ground p-4 sm:p-6">
       <div className="sticky -top-4 z-10 -mx-4 -mt-4 flex items-start justify-between gap-2 border-b border-line bg-ground/95 px-4 pt-4 pb-3 backdrop-blur sm:-top-6 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6">
         <div>
           <h3 id="prep-title" className="flex items-center gap-2 font-display text-lg font-bold text-ink">
