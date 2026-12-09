@@ -44,7 +44,25 @@
   --animate-beacon: beacon 1.8s ease-out infinite;
   --animate-pop-depth: pop-depth 0.85s cubic-bezier(0.18, 1.35, 0.4, 1) both;
   --animate-pop-word: pop-word 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  --animate-sheet: sheet-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-fade: fade-in 0.2s ease-out both;
 
+  @keyframes sheet-in {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
   @keyframes float {
     0%,
     100% {

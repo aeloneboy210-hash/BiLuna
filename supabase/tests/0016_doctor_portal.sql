@@ -97,7 +97,8 @@ begin
   insert into r values ('approved doctor reads the shared summary', case when n = 1 then 'PASS' else 'FAIL' end);
   perform public.record_summary_opened(summ);
   perform public.record_summary_opened(summ);
-  insert into public.summary_reviews (summary_id, body) values (summ, 'Please see me on Sunday.');
+  -- Since 0018 the doctor writes in the conversation (the old note box closes in 0019).
+  insert into public.share_messages (summary_id, doctor_id, body) values (summ, doc, 'Please see me on Sunday.');
   select count(*) into n from public.share_events;
   insert into r values ('doctor cannot read the access history', case when n = 0 then 'PASS' else 'FAIL' end);
   reset role;
@@ -126,7 +127,7 @@ begin
   set local role authenticated;
   select count(*) into n from public.consult_summaries where id = summ;
   insert into r values ('rejected doctor loses access at once', case when n = 0 then 'PASS' else 'FAIL' end);
-  select count(*) into n from public.summary_reviews where summary_id = summ;
+  select count(*) into n from public.share_messages where summary_id = summ;
   insert into r values ('rejected doctor cannot see their old note', case when n = 0 then 'PASS' else 'FAIL' end);
   perform public.apply_as_doctor('medicine', 'A-12346', 'Test Clinic', array['en', 'bn']);
   select status into s from public.doctor_details where doctor_id = doc;

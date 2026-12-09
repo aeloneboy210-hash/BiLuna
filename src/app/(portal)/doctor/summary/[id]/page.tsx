@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ReviewForm } from '@/components/consult/ReviewForm'
+import { ConversationThread } from '@/components/consult/ConversationThread'
 import { SummaryView } from '@/components/consult/SummaryView'
 import { PortalShell } from '@/components/PortalShell'
 import { Card } from '@/components/ui/Card'
 import { Notice } from '@/components/ui/Notice'
 import { requirePortal } from '@/lib/auth/require-portal'
-import { sharedSummary } from '@/lib/consult/store'
+import { sharedSummary, threadFor } from '@/lib/consult/store'
 import { myDoctorDetails } from '@/lib/doctor/store'
 import { redirect } from 'next/navigation'
 import { getDict } from '@/lib/i18n/server'
@@ -41,6 +41,7 @@ export default async function SharedSummaryPage({ params }: { params: Promise<{ 
     )
   }
   const when = formatDhaka(summary.sharedAt, lang)
+  const messages = await threadFor(summary.id, summary.doctorId).catch(() => [])
 
   return (
     <PortalShell
@@ -48,7 +49,6 @@ export default async function SharedSummaryPage({ params }: { params: Promise<{ 
       portalName={dict.portals.doctor.name}
       title={summary.patientName}
       subtitle={`${dict.doctor.summaryLabel} · ${dict.doctor.shared} ${when}`}
-      sampleLabel={dict.common.sampleData}
     >
       <Link href="/doctor" className="self-start text-sm font-semibold text-brand hover:underline">
         ← {dict.doctor.back}
@@ -57,10 +57,19 @@ export default async function SharedSummaryPage({ params }: { params: Promise<{ 
         <Card className="min-w-0 flex-[2] p-5 sm:p-6">
           <SummaryView content={summary.content} t={{ ...dict.summary, note: dict.summary.patientNote }} contentLang={summary.lang} />
         </Card>
-        <aside className="flex min-w-0 flex-1 flex-col gap-4 lg:sticky lg:top-24">
-          <Card className="p-5">
-            <ReviewForm summaryId={summary.id} initial={summary.review} lang={lang} t={dict.review} doctorName={session.displayName} />
-          </Card>
+        <aside className="flex min-w-0 flex-[1.2] flex-col gap-4 lg:sticky lg:top-24">
+          <ConversationThread
+            summaryId={summary.id}
+            doctorId={summary.doctorId}
+            viewer="doctor"
+            otherName={summary.patientName}
+            doctorName={session.displayName}
+            initial={messages}
+            canWrite
+            lang={lang}
+            t={dict.thread}
+            tDanger={dict.health.danger}
+          />
           <Notice>{dict.doctor.readOnly}</Notice>
         </aside>
       </div>

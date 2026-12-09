@@ -57,21 +57,19 @@ test('unknown kinds of history are left out rather than shown wrongly', () => {
   expect(historyLines([{ kind: 'something', at: '2026-12-08T02:00:00Z', doctorId: 'd1' }], new Map())).toEqual([])
 })
 
-const item = (id: string, sharedAt: string, noteAt: string | null) => ({
-  id,
-  sharedAt,
-  review: noteAt ? { body: 'x', updatedAt: noteAt, older: false } : null,
-})
+const item = (id: string, sharedAt: string, last: { sender: 'patient' | 'doctor'; at: string } | null) => ({ id, sharedAt, last })
 
-test('the doctor home splits shares into New (no note yet) and Answered, newest first', () => {
+test('the doctor home: New is waiting for the doctor (nobody wrote yet, or the patient wrote last); Answered is the doctor wrote last', () => {
   const { fresh, answered } = splitShared([
     item('a', '2026-12-08T01:00:00Z', null),
-    item('b', '2026-12-08T02:00:00Z', '2026-12-08T03:00:00Z'),
+    item('b', '2026-12-08T02:00:00Z', { sender: 'doctor', at: '2026-12-08T03:00:00Z' }),
     item('c', '2026-12-08T04:00:00Z', null),
-    item('d', '2026-12-07T01:00:00Z', '2026-12-08T05:00:00Z'),
+    item('d', '2026-12-07T01:00:00Z', { sender: 'doctor', at: '2026-12-08T05:00:00Z' }),
+    item('e', '2026-12-07T02:00:00Z', { sender: 'patient', at: '2026-12-08T06:00:00Z' }),
   ])
-  expect(fresh.map((s) => s.id)).toEqual(['c', 'a'])
-  // Answered: the most recent note first.
+  // Newest activity first: e (patient wrote 06:00), c (shared 04:00), a (shared 01:00).
+  expect(fresh.map((s) => s.id)).toEqual(['e', 'c', 'a'])
+  // Answered: the most recent doctor message first.
   expect(answered.map((s) => s.id)).toEqual(['d', 'b'])
 })
 

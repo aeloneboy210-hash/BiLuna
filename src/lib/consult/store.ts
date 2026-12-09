@@ -2,7 +2,7 @@ import 'server-only'
 import type { Lang } from '@/lib/i18n/lang'
 import { db } from '@/lib/health/chat-store'
 import { historyLines, sortDoctors, type DoctorCard, type HistoryLine } from './doctors'
-import { cleanReview, noteIsOlder } from './review'
+import { cleanMessage, messageError, type ChatMessage, type LastMessage, type MessageError } from './thread'
 import { EMPTY_SUMMARY, type SummaryContent } from './summary'
 
 /** A doctor's note on a shared summary. Written by the doctor, never by BiLuna. */
@@ -19,21 +19,28 @@ export type PatientSummary = {
   /** The doctor it is shared with right now (one at a time), or null. */
   doctorId: string | null
   doctorName: string | null
-  /** The doctor's note, if one arrived. The patient keeps it even after stopping the share. */
-  review: (Review & { doctorName: string }) | null
+  /**
+   * The conversation with the doctor: the one it is shared with now (can write), or else the most recent doctor who
+   * wrote (read only, because sharing stopped). The patient keeps it after stopping the share.
+   */
+  thread: PatientThread | null
   /** Who did what with this summary: shared, opened, wrote a note, sharing stopped. Written by the database. */
   history: HistoryLine[]
 }
 
 /** What the doctor sees: only summaries shared with them and still shared. */
+export type PatientThread = { doctorId: string; doctorName: string; messages: ChatMessage[]; canWrite: boolean }
+
 export type SharedSummary = {
   id: string
   patientName: string
   lang: Lang
   content: SummaryContent
   sharedAt: string
-  /** This doctor's own note on the summary, if written. */
-  review: Review | null
+  /** The signed-in doctor (the conversation is between this doctor and the patient). */
+  doctorId: string
+  /** Who wrote last in the conversation with this doctor, or null when nobody has written yet. */
+  last: LastMessage
 }
 
 const asContent = (v: unknown): SummaryContent => ({ ...EMPTY_SUMMARY, ...(v && typeof v === 'object' ? (v as object) : {}) })
@@ -53,6 +60,13 @@ async function doctorNames(supabase: Awaited<ReturnType<typeof db>>, ids: (strin
   const { data } = await supabase.from('profiles').select('id, display_name').eq('role', 'doctor').in('id', wanted)
   return new Map((data ?? []).map((r) => [r.id as string, String(r.display_name)]))
 }
+
+const asMessage = (r: { id: unknown; sender: unknown; body: unknown; created_at: unknown }): ChatMessage => ({
+  id: Number(r.id),
+  sender: r.sender === 'doctor' ? 'doctor' : 'patient',
+  body: String(r.body),
+  at: String(r.created_at),
+})
 
 const asLangs = (v: unknown): ('en' | 'bn')[] => (Array.isArray(v) ? v.filter((l): l is 'en' | 'bn' => l === 'en' || l === 'bn') : [])
 
@@ -102,7 +116,7 @@ export async function summaryForConversation(conversationId: string): Promise<Pa
     .limit(1)
     .maybeSingle()
   if (!data) return null
-  const [{ data: share }, { data: review }, { data: events }] = await Promise.all([
+  const [{ data: share }, { data: msgs }, { data: events }] = await Promise.all([
     supabase
       .from('summary_shares')
       .select('doctor_id, shared_at')
@@ -113,16 +127,25 @@ export async function summaryForConversation(conversationId: string): Promise<Pa
       .limit(1)
       .maybeSingle(),
     supabase
-      .from('summary_reviews')
-      .select('doctor_id, body, updated_at')
+      .from('share_messages')
+      .select('id, doctor_id, sender, body, created_at')
       .eq('summary_id', data.id)
       .eq('patient_id', me)
-      .order('updated_at', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+      .order('created_at')
+      .limit(500),
     supabase.from('share_events').select('kind, at, doctor_id').eq('summary_id', data.id).eq('patient_id', me).order('at'),
   ])
-  const names = await doctorNames(supabase, [share?.doctor_id, review?.doctor_id, ...(events ?? []).map((e) => e.doctor_id)])
+  // The conversation shown: with the doctor it is shared with now, else the doctor who wrote most recently.
+  const threadDoctor = (share?.doctor_id as string | undefined) ?? ((msgs ?? []).at(-1)?.doctor_id as string | undefined) ?? null
+  const names = await doctorNames(supabase, [share?.doctor_id, threadDoctor, ...(events ?? []).map((e) => e.doctor_id)])
+  const thread: PatientThread | null = threadDoctor
+    ? {
+        doctorId: threadDoctor,
+        doctorName: names.get(threadDoctor) ?? '',
+        messages: (msgs ?? []).filter((x) => x.doctor_id === threadDoctor).map(asMessage),
+        canWrite: share?.doctor_id === threadDoctor,
+      }
+    : null
   return {
     id: data.id as string,
     lang: data.lang as Lang,
@@ -131,14 +154,7 @@ export async function summaryForConversation(conversationId: string): Promise<Pa
     sharedAt: (share?.shared_at as string | undefined) ?? null,
     doctorId: (share?.doctor_id as string | undefined) ?? null,
     doctorName: share ? (names.get(share.doctor_id as string) ?? null) : null,
-    review: review
-      ? {
-          body: String(review.body),
-          updatedAt: review.updated_at as string,
-          older: noteIsOlder(review.updated_at as string, data.updated_at as string),
-          doctorName: names.get(review.doctor_id as string) ?? '',
-        }
-      : null,
+    thread,
     history: historyLines(
       (events ?? []).map((e) => ({ kind: String(e.kind), at: e.at as string, doctorId: (e.doctor_id as string | null) ?? null })),
       names,
@@ -249,18 +265,23 @@ export async function sharedWithMe(): Promise<SharedSummary[]> {
       shares.map((s) => s.summary_id),
     )
   const byId = new Map((rows ?? []).map((r) => [r.id as string, r]))
-  // The database returns only this doctor's own notes, and only on summaries still shared.
-  const { data: reviews } = await supabase.from('summary_reviews').select('summary_id, body, updated_at').eq('doctor_id', me)
-  const reviewOf = new Map(
-    (reviews ?? []).map((r) => [
-      r.summary_id as string,
-      {
-        body: String(r.body),
-        updatedAt: r.updated_at as string,
-        older: noteIsOlder(r.updated_at as string, byId.get(r.summary_id as string)?.updated_at as string | undefined),
-      },
-    ]),
-  )
+  // The last message of each conversation (the database returns only conversations still shared with this doctor).
+  const { data: msgs } = await supabase
+    .from('share_messages')
+    .select('summary_id, sender, created_at')
+    .eq('doctor_id', me)
+    .in(
+      'summary_id',
+      shares.map((s) => s.summary_id),
+    )
+    .order('created_at', { ascending: false })
+    .limit(1000)
+  const lastFor = new Map<string, LastMessage>()
+  for (const x of msgs ?? []) {
+    if (!lastFor.has(x.summary_id as string)) {
+      lastFor.set(x.summary_id as string, { sender: x.sender === 'doctor' ? 'doctor' : 'patient', at: x.created_at as string })
+    }
+  }
   return shares.flatMap((s) => {
     const r = byId.get(s.summary_id as string)
     return r
@@ -271,7 +292,8 @@ export async function sharedWithMe(): Promise<SharedSummary[]> {
             lang: r.lang as Lang,
             content: asContent(r.content),
             sharedAt: s.shared_at as string,
-            review: reviewOf.get(r.id as string) ?? null,
+            doctorId: me,
+            last: lastFor.get(r.id as string) ?? null,
           },
         ]
       : []
@@ -291,28 +313,40 @@ export async function sharedSummary(id: string): Promise<SharedSummary | null> {
   return found
 }
 
-/**
- * The doctor writes or edits their note on a shared summary. The database refuses it once the patient
- * stops sharing, and fills in which patient it belongs to from the summary itself.
- */
-export async function saveReview(summaryId: string, body: unknown): Promise<Review | null> {
-  const text = cleanReview(body)
-  if (!text) return null
-  const supabase = await db()
-  const now = new Date().toISOString()
-  const { data: updated } = await supabase
-    .from('summary_reviews')
-    .update({ body: text, updated_at: now })
+/** One conversation, oldest first. The database shows it only to the patient, or to the doctor while it is shared. */
+export async function threadFor(summaryId: string, doctorId: string): Promise<ChatMessage[]> {
+  const { data } = await (
+    await db()
+  )
+    .from('share_messages')
+    .select('id, sender, body, created_at')
     .eq('summary_id', summaryId)
-    .select('body, updated_at')
-    .maybeSingle()
-  if (updated) return { body: String(updated.body), updatedAt: updated.updated_at as string, older: false }
-  const { data, error } = await supabase
-    .from('summary_reviews')
-    .insert({ summary_id: summaryId, body: text })
-    .select('body, updated_at')
+    .eq('doctor_id', doctorId)
+    .order('created_at')
+    .limit(500)
+  return (data ?? []).map(asMessage)
+}
+
+/**
+ * Sends a message in the conversation. The database decides who is writing (patient or doctor), refuses it once
+ * sharing stops, and keeps the daily limit.
+ */
+export async function sendMessage(
+  summaryId: string,
+  doctorId: string,
+  body: unknown,
+): Promise<{ ok: true; message: ChatMessage } | { ok: false; error: MessageError }> {
+  const text = cleanMessage(body)
+  if (!text) return { ok: false, error: 'failed' }
+  const { data, error } = await (
+    await db()
+  )
+    .from('share_messages')
+    .insert({ summary_id: summaryId, doctor_id: doctorId, body: text })
+    .select('id, sender, body, created_at')
     .single()
-  return error ? null : { body: String(data.body), updatedAt: data.updated_at as string, older: false }
+  if (error || !data) return { ok: false, error: messageError(error?.message) }
+  return { ok: true, message: asMessage(data) }
 }
 
 /** For the patient's home page: every doctor's note on their summaries, newest first. */
@@ -327,28 +361,36 @@ export async function doctorNotesForMe(): Promise<DoctorNote[]> {
   const supabase = await db()
   const me = await myId(supabase)
   if (!me) return []
-  // Notes on this person's own summaries only (a doctor's notes to their patients are not "for me").
-  const { data: reviews } = await supabase
-    .from('summary_reviews')
-    .select('summary_id, doctor_id, body, updated_at')
+  // Doctors' messages on this person's own summaries (a doctor's messages to their patients are not "for me").
+  const { data: msgs } = await supabase
+    .from('share_messages')
+    .select('summary_id, doctor_id, body, created_at')
     .eq('patient_id', me)
-    .order('updated_at', { ascending: false })
-    .limit(10)
-  if (!reviews?.length) return []
+    .eq('sender', 'doctor')
+    .order('created_at', { ascending: false })
+    .limit(200)
+  if (!msgs?.length) return []
+  const latest = new Map<string, (typeof msgs)[number]>()
+  for (const x of msgs) {
+    const key = `${x.summary_id}|${x.doctor_id}`
+    if (!latest.has(key)) latest.set(key, x)
+  }
+  const picked = [...latest.values()].slice(0, 5)
   const { data: rows } = await supabase
     .from('consult_summaries')
-    .select('id, conversation_id, content, updated_at')
+    .select('id, conversation_id, content')
+    .eq('patient_id', me)
     .in(
       'id',
-      reviews.map((r) => r.summary_id),
+      picked.map((x) => x.summary_id),
     )
   const byId = new Map((rows ?? []).map((r) => [r.id as string, r]))
   const names = await doctorNames(
     supabase,
-    reviews.map((r) => r.doctor_id as string),
+    picked.map((x) => x.doctor_id as string),
   )
-  return reviews.flatMap((r) => {
-    const s = byId.get(r.summary_id as string)
+  return picked.flatMap((x) => {
+    const s = byId.get(x.summary_id as string)
     return s
       ? [
           {
@@ -356,10 +398,10 @@ export async function doctorNotesForMe(): Promise<DoctorNote[]> {
             conversationId: (s.conversation_id as string | null) ?? null,
             concern: asContent(s.content).concern,
             review: {
-              body: String(r.body),
-              updatedAt: r.updated_at as string,
-              older: noteIsOlder(r.updated_at as string, s.updated_at as string),
-              doctorName: names.get(r.doctor_id as string) ?? '',
+              body: String(x.body),
+              updatedAt: x.created_at as string,
+              older: false,
+              doctorName: names.get(x.doctor_id as string) ?? '',
             },
           },
         ]

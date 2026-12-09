@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { prepareSummary, updateSummary } from '@/app/(portal)/patient/health/actions'
-import { DoctorReply } from '@/components/consult/DoctorReply'
+import { ConversationThread } from '@/components/consult/ConversationThread'
 import { SummaryView } from '@/components/consult/SummaryView'
 import { Icon } from '@/components/ui/Icon'
 import { filterBySpecialty, specialtiesIn, type DoctorCard, type HistoryLine } from '@/lib/consult/doctors'
@@ -29,8 +29,10 @@ export function SummaryPanel({
   onClose,
   onChange,
   t,
-  tReview,
+  tThread,
+  tDanger,
   tSpecialties,
+  lab = false,
 }: {
   conversationId: string
   initial: PatientSummary | null
@@ -40,8 +42,11 @@ export function SummaryPanel({
   onClose: () => void
   onChange: (s: PatientSummary) => void
   t: T
-  tReview: Dictionary['review']
+  tThread: Dictionary['thread']
+  tDanger: Dictionary['health']['danger']
   tSpecialties: Dictionary['joinDoctor']['specialties']
+  /** Preview test page only: the conversation stays on the page and nothing is sent. */
+  lab?: boolean
 }) {
   const [specialty, setSpecialty] = useState('all')
   const [chosen, setChosen] = useState<string | null>(doctors.length === 1 ? doctors[0].id : null)
@@ -90,8 +95,8 @@ export function SummaryPanel({
   }
 
   return (
-    <section aria-labelledby="prep-title" className="flex flex-col gap-4 rounded-2xl border border-tint bg-surface p-4">
-      <div className="flex items-start justify-between gap-2">
+    <section aria-labelledby="prep-title" className="flex min-h-full flex-col gap-4 bg-ground p-4 sm:p-6">
+      <div className="sticky -top-4 z-10 -mx-4 -mt-4 flex items-start justify-between gap-2 border-b border-line bg-ground/95 px-4 pt-4 pb-3 backdrop-blur sm:-top-6 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6">
         <div>
           <h3 id="prep-title" className="flex items-center gap-2 font-display text-lg font-bold text-ink">
             <Icon name="share" className="h-5 w-5 text-brand" />
@@ -102,9 +107,10 @@ export function SummaryPanel({
         <button
           type="button"
           onClick={onClose}
-          className="min-h-11 shrink-0 rounded-full border border-line px-3 text-sm text-body hover:bg-soft"
+          aria-label={t.close}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-lg text-body hover:bg-soft"
         >
-          {t.close}
+          <span aria-hidden="true">✕</span>
         </button>
       </div>
 
@@ -120,7 +126,22 @@ export function SummaryPanel({
         </p>
       ) : null}
 
-      {summary?.review ? <DoctorReply review={summary.review} lang={lang} t={tReview} /> : null}
+      {summary?.thread && !making ? (
+        <ConversationThread
+          key={`${summary.id}-${summary.thread.doctorId}-${summary.thread.canWrite}`}
+          summaryId={summary.id}
+          doctorId={summary.thread.doctorId}
+          viewer="patient"
+          otherName={summary.thread.doctorName || tThread.doctorTag}
+          doctorName={summary.thread.doctorName || tThread.doctorTag}
+          initial={summary.thread.messages}
+          canWrite={summary.thread.canWrite}
+          lang={lang}
+          t={tThread}
+          tDanger={tDanger}
+          lab={lab}
+        />
+      ) : null}
 
       {summary && !making ? (
         <>

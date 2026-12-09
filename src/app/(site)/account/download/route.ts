@@ -12,7 +12,7 @@ export async function GET() {
   } = supabase ? await supabase.auth.getUser() : { data: { user: null } }
   if (!supabase || !user) return new NextResponse('Not signed in', { status: 401 })
 
-  const [profile, health, conversations, messages, summaries, shares, notes, feedback, usage, events] = await Promise.all([
+  const [profile, health, conversations, messages, summaries, shares, notes, doctorMessages, feedback, usage, events] = await Promise.all([
     supabase.from('profiles').select('display_name, role, lang, consented_at, consent_version, created_at').eq('id', user.id).maybeSingle(),
     supabase.from('health_profiles').select('age, blood_group, allergies, conditions, medicines, use_in_chat, updated_at').maybeSingle(),
     supabase.from('conversations').select('id, title, created_at').order('created_at'),
@@ -26,6 +26,8 @@ export async function GET() {
       .order('created_at'),
     supabase.from('summary_shares').select('summary_id, shared_at, revoked_at').eq('patient_id', user.id).order('shared_at'),
     supabase.from('summary_reviews').select('summary_id, body, created_at, updated_at').eq('patient_id', user.id).order('created_at'),
+    // Conversations with doctors about this person's own summaries (their own patient side only).
+    supabase.from('share_messages').select('summary_id, sender, body, created_at').eq('patient_id', user.id).order('created_at'),
     supabase.from('message_feedback').select('message_id, rating, created_at'),
     supabase.from('daily_usage').select('day, sent').order('day'),
     supabase.from('ai_events').select('kind, created_at').order('created_at'),
@@ -45,6 +47,7 @@ export async function GET() {
     doctor_summaries: summaries.data ?? [],
     sharing: shares.data ?? [],
     doctor_notes: notes.data ?? [],
+    doctor_conversations: doctorMessages.data ?? [],
     ratings: feedback.data ?? [],
     daily_usage: usage.data ?? [],
     activity: events.data ?? [],

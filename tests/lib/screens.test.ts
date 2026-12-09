@@ -5,9 +5,18 @@ import { DoctorReply } from '@/components/consult/DoctorReply'
 import { DoctorTabs } from '@/components/doctor/DoctorTabs'
 import { dictionaries } from '@/lib/i18n/dictionaries'
 
+// The conversation's server actions need a signed-in request; screen tests only render, so they stand in here.
+vi.mock('@/lib/consult/thread-actions', () => ({
+  loadThread: async () => null,
+  sendThreadMessage: async () => ({ ok: false, error: 'failed' }),
+}))
+
 const text = (html: string) =>
   html
     .replace(/<[^>]+>/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&amp;/g, '&')
     .replace(/\s+/g, ' ')
     .trim()
 
@@ -49,7 +58,7 @@ describe("the doctor's note as the patient sees it", () => {
 
   test('names the doctor and says BiLuna did not write it (English)', () => {
     const t = text(renderToStaticMarkup(createElement(DoctorReply, { review, lang: 'en', t: dictionaries.en.review })))
-    expect(t).toContain('Note from N H Shadhin')
+    expect(t).toContain('Message from N H Shadhin')
     expect(t).toContain('Please come on Sunday.')
     expect(t).toContain('Written by N H Shadhin, not by BiLuna.')
   })
@@ -91,4 +100,91 @@ test('every new step 3 wording exists in both languages and has no leftover plac
       expect(v).not.toMatch(/\{\w+\}/)
     }
   }
+})
+
+describe('the doctor–patient conversation', () => {
+  // Imported here so a problem loading it shows as a failing test, not a broken file.
+  const load = () => import('@/components/consult/ConversationThread').then((m) => m.ConversationThread)
+  const messages = [
+    { id: 1, sender: 'patient' as const, body: 'Hello doctor', at: '2026-12-09T01:00:00Z' },
+    { id: 2, sender: 'doctor' as const, body: 'Please drink water.', at: '2026-12-09T01:10:00Z' },
+  ]
+  const base = {
+    summaryId: '00000000-0000-4000-8000-0000000000a1',
+    doctorId: '00000000-0000-4000-8000-0000000000d1',
+    doctorName: 'Dr. Amina',
+    lang: 'en' as const,
+    t: dictionaries.en.thread,
+    tDanger: dictionaries.en.health.danger,
+    lab: true,
+  }
+
+  test('the patient sees their own words as "You" and the doctor marked "Doctor, not BiLuna"', async () => {
+    const C = await load()
+    const html = renderToStaticMarkup(
+      createElement(C, { ...base, viewer: 'patient', otherName: 'Dr. Amina', initial: messages, canWrite: true }),
+    )
+    const t = text(html)
+    expect(t).toContain('Messages with Dr. Amina')
+    expect(t).toMatch(/Hello doctor You ·/)
+    expect(t).toMatch(/Please drink water\. Dr\. Amina · Doctor, not BiLuna ·/)
+    expect(html).toContain('<textarea')
+    expect(t).not.toContain('The patient sees your messages')
+  })
+
+  test('the doctor sees the patient by name, their own messages as "You", and how the patient will see them', async () => {
+    const C = await load()
+    const t = text(
+      renderToStaticMarkup(createElement(C, { ...base, viewer: 'doctor', otherName: 'Test Patient', initial: messages, canWrite: true })),
+    )
+    expect(t).toContain('Messages with Test Patient')
+    expect(t).toMatch(/Hello doctor Test Patient ·/)
+    expect(t).toMatch(/Please drink water\. You · Doctor, not BiLuna ·/)
+    expect(t).toContain('The patient sees your messages marked "Dr. Amina · Doctor, not BiLuna".')
+  })
+
+  test('after sharing stops, the patient can read but not write, and is told why', async () => {
+    const C = await load()
+    const html = renderToStaticMarkup(
+      createElement(C, { ...base, viewer: 'patient', otherName: 'Dr. Amina', initial: messages, canWrite: false }),
+    )
+    expect(html).not.toContain('<textarea')
+    expect(text(html)).toContain('Sharing stopped. Dr. Amina can no longer see or write here.')
+    expect(text(html)).toContain('Hello doctor')
+  })
+
+  test('a danger phrase in the patient message shows the 999 card at once, for the patient', async () => {
+    const C = await load()
+    const danger = [{ id: 5, sender: 'patient' as const, body: 'I have severe chest pain', at: '2026-12-09T02:00:00Z' }]
+    const forPatient = text(
+      renderToStaticMarkup(createElement(C, { ...base, viewer: 'patient', otherName: 'Dr. Amina', initial: danger, canWrite: true })),
+    )
+    expect(forPatient).toContain('999')
+    const forDoctor = text(
+      renderToStaticMarkup(createElement(C, { ...base, viewer: 'doctor', otherName: 'Test Patient', initial: danger, canWrite: true })),
+    )
+    expect(forDoctor).not.toContain('999')
+  })
+
+  test('an empty conversation says who can write first, in both languages', async () => {
+    const C = await load()
+    expect(
+      text(renderToStaticMarkup(createElement(C, { ...base, viewer: 'patient', otherName: 'Dr. Amina', initial: [], canWrite: true }))),
+    ).toContain('No messages yet. You can write first.')
+    expect(
+      text(
+        renderToStaticMarkup(
+          createElement(C, {
+            ...base,
+            viewer: 'doctor',
+            otherName: 'রোগী',
+            initial: [],
+            canWrite: true,
+            lang: 'bn',
+            t: dictionaries.bn.thread,
+          }),
+        ),
+      ),
+    ).toContain('রোগী এখনো কিছু লেখেননি।')
+  })
 })

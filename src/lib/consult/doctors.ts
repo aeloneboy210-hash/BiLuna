@@ -3,6 +3,7 @@
  * Doctors are listed by name only: BiLuna never ranks doctors or calls one "the best".
  */
 import { SPECIALTIES } from '@/lib/doctor/apply'
+import { needsReply, type LastMessage } from './thread'
 
 export type DoctorCard = {
   id: string
@@ -56,15 +57,12 @@ export function parseTab(v: string | string[] | undefined): DoctorTab {
 }
 
 /**
- * New: shared with the doctor and not answered yet, most recently shared first.
- * Answered: the doctor has written a note, most recent note first.
+ * New: waiting for the doctor (nobody has written yet, or the patient wrote last), newest activity first.
+ * Answered: the doctor wrote last, most recent first.
  */
-export function splitShared<T extends { sharedAt: string; review: { updatedAt: string } | null }>(
-  list: readonly T[],
-): { fresh: T[]; answered: T[] } {
-  const fresh = list.filter((s) => !s.review).sort((a, b) => b.sharedAt.localeCompare(a.sharedAt))
-  const answered = list
-    .filter((s): s is T & { review: { updatedAt: string } } => !!s.review)
-    .sort((a, b) => b.review.updatedAt.localeCompare(a.review.updatedAt))
+export function splitShared<T extends { sharedAt: string; last: LastMessage }>(list: readonly T[]): { fresh: T[]; answered: T[] } {
+  const activity = (s: T) => s.last?.at ?? s.sharedAt
+  const fresh = list.filter((s) => needsReply(s.last)).sort((a, b) => activity(b).localeCompare(activity(a)))
+  const answered = list.filter((s) => !needsReply(s.last)).sort((a, b) => activity(b).localeCompare(activity(a)))
   return { fresh, answered }
 }

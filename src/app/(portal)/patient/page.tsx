@@ -98,6 +98,7 @@ export default async function PatientHome({ searchParams }: { searchParams: Prom
           tSummary={dict.summary}
           tReview={dict.review}
           tSpecialties={dict.joinDoctor.specialties}
+          tThread={dict.thread}
           replyLabels={replyLabels()}
         />
       </div>

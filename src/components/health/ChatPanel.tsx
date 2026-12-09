@@ -7,6 +7,7 @@ import { rateReply, sendMessage } from '@/app/(portal)/patient/health/actions'
 import { BodyCard, BodyPicker, PointChip } from '@/components/health/ChatBody'
 import { AttachPanel } from '@/components/health/AttachPanel'
 import { SummaryPanel } from '@/components/consult/SummaryPanel'
+import { closeSheet, Sheet } from '@/components/ui/Sheet'
 import type { DoctorCard } from '@/lib/consult/doctors'
 import { EmergencyCard } from '@/components/health/EmergencyCard'
 import type { PatientSummary } from '@/lib/consult/store'
@@ -124,6 +125,7 @@ export function ChatPanel({
   isDemo = false,
   tSummary,
   tReview,
+  tThread,
   tSpecialties,
   lab,
   replyLabels,
@@ -144,6 +146,7 @@ export function ChatPanel({
   isDemo?: boolean
   tSummary: Dictionary['summary']
   tReview: Dictionary['review']
+  tThread: Dictionary['thread']
   tSpecialties: Dictionary['joinDoctor']['specialties']
   /** Preview-only test page: replies come from this, nothing is saved, no summary or 👍/👎. */
   lab?: LabSend
@@ -171,11 +174,12 @@ export function ChatPanel({
   const [point, setPoint] = useState<BodyPoint | null>(null)
   // The chat's Consultation Prep summary, kept here so closing and reopening the panel does not remake it.
   const [prep, setPrep] = useState<PatientSummary | null>(summary)
-  // A newer summary from the server (a doctor's note arrived, seen after a refresh) replaces the one on screen.
+  // A newer summary from the server (a new message arrived, seen after a refresh) replaces the one on screen.
   const [seenSummary, setSeenSummary] = useState(summary)
   if (seenSummary !== summary) {
     setSeenSummary(summary)
-    if (summary && (summary.id !== prep?.id || summary.review?.updatedAt !== prep?.review?.updatedAt)) setPrep(summary)
+    const lastId = (s: PatientSummary | null) => s?.thread?.messages.at(-1)?.id
+    if (summary && (summary.id !== prep?.id || lastId(summary) !== lastId(prep))) setPrep(summary)
   }
   // A report or prescription waiting to be sent (read once by BiLuna, never saved).
   const [file, setFile] = useState<Attachment | null>(null)
@@ -466,19 +470,6 @@ export function ChatPanel({
       </div>
 
       <form onSubmit={onSubmit} className="flex flex-col gap-2 border-t border-line p-3 sm:p-4">
-        {conversationId && open3d === 'summary' ? (
-          <SummaryPanel
-            conversationId={conversationId}
-            initial={prep}
-            onChange={setPrep}
-            doctors={doctors}
-            lang={lang}
-            onClose={() => setOpen3d(null)}
-            t={tSummary}
-            tReview={tReview}
-            tSpecialties={tSpecialties}
-          />
-        ) : null}
         {/* Shown once something is saved: a saved reply means the patient's message was saved too. */}
         {!lab && conversationId && open3d !== 'summary' && messages.some((m) => !m.id.startsWith('local-')) ? (
           <button
@@ -488,7 +479,7 @@ export function ChatPanel({
           >
             <Icon name="share" className="h-4 w-4" />
             📋 {tSummary.button}
-            {prep?.review ? (
+            {prep?.thread?.messages.some((m) => m.sender === 'doctor') ? (
               <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-on-brand">🩺 {tReview.badge}</span>
             ) : null}
           </button>
@@ -617,6 +608,22 @@ export function ChatPanel({
         </p>
         <p className="text-sm text-danger">{emergency}</p>
       </form>
+      {conversationId && open3d === 'summary' ? (
+        <Sheet labelledBy="prep-title" onClose={() => setOpen3d(null)}>
+          <SummaryPanel
+            conversationId={conversationId}
+            initial={prep}
+            onChange={setPrep}
+            doctors={doctors}
+            lang={lang}
+            onClose={() => closeSheet(() => setOpen3d(null))}
+            t={tSummary}
+            tThread={tThread}
+            tDanger={t.danger}
+            tSpecialties={tSpecialties}
+          />
+        </Sheet>
+      ) : null}
     </section>
   )
 }

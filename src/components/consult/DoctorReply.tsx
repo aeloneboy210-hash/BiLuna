@@ -1,11 +1,11 @@
 import { Icon } from '@/components/ui/Icon'
-import type { PatientSummary } from '@/lib/consult/store'
+import type { DoctorNote } from '@/lib/consult/store'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 import type { Lang } from '@/lib/i18n/lang'
 import { formatDhaka } from '@/lib/ui/dhaka-time'
 
-/** The doctor's note as the patient sees it, clearly marked as written by the doctor and not by BiLuna. */
-export function DoctorReply({ review, lang, t }: { review: NonNullable<PatientSummary['review']>; lang: Lang; t: Dictionary['review'] }) {
+/** The doctor's latest message as the patient sees it on their home page, marked as written by the doctor, not by BiLuna. */
+export function DoctorReply({ review, lang, t }: { review: DoctorNote['review']; lang: Lang; t: Dictionary['review'] }) {
   const when = formatDhaka(review.updatedAt, lang)
   return (
     <div className="flex flex-col gap-1.5 rounded-xl border-2 border-brand/40 bg-surface px-4 py-3">

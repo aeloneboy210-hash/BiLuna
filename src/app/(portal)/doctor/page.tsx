@@ -51,7 +51,6 @@ export default async function DoctorPortal({ searchParams }: { searchParams: Pro
       portalName={dict.portals.doctor.name}
       title={`${dict.doctor.greeting}, ${session.displayName}`}
       subtitle={dict.doctor.heroSub}
-      sampleLabel={dict.common.sampleData}
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <StatTile icon="share" value={shared.length} label={dict.doctor.sharedCount} />
@@ -102,9 +101,13 @@ export default async function DoctorPortal({ searchParams }: { searchParams: Pro
                         <p className="leading-relaxed text-body">{item.content.concern}</p>
                         <div className="flex flex-wrap items-center gap-3">
                           <span className="text-sm font-semibold text-brand">{dict.doctor.open} →</span>
-                          {item.review ? (
+                          {item.last?.sender === 'doctor' ? (
                             <span className="rounded-full bg-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
-                              ✅ {dict.doctor.replied} · {when(item.review.updatedAt)}
+                              ✅ {dict.doctor.replied} · {when(item.last.at)}
+                            </span>
+                          ) : item.last?.sender === 'patient' ? (
+                            <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-semibold text-on-brand">
+                              💬 {dict.doctor.patientWrote} · {when(item.last.at)}
                             </span>
                           ) : null}
                         </div>

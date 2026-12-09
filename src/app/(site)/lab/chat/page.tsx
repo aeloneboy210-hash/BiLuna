@@ -24,11 +24,7 @@ const LABELS: Record<LabProfile, string> = {
  * A test chat with no sign-in, on preview links only (it does not exist on the live site). The full BiLuna
  * path runs, but nothing is saved. A fictional health profile can be chosen to test the conflict check.
  */
-export default async function LabChatPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}) {
+export default async function LabChatPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!labAllowed()) notFound()
   const { dict, lang } = await getDict()
   const params = await searchParams
@@ -40,8 +36,7 @@ export default async function LabChatPage({
       <div className="flex flex-col gap-1">
         <h1 className="text-3xl font-bold">Test chat</h1>
         <p className="text-sm text-body">
-          Preview only: no sign-in, nothing is saved. Use made-up details only. Every reply uses the shared daily AI
-          allowance.
+          Preview only: no sign-in, nothing is saved. Use made-up details only. Every reply uses the shared daily AI allowance.
         </p>
       </div>
       <nav aria-label="Test profile" className="flex flex-wrap items-center gap-2 text-sm">
@@ -72,6 +67,7 @@ export default async function LabChatPage({
         tSummary={dict.summary}
         tReview={dict.review}
         tSpecialties={dict.joinDoctor.specialties}
+        tThread={dict.thread}
         replyLabels={replyLabels()}
         isDemo
         lab={labSend.bind(null, profile)}

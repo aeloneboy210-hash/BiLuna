@@ -97,9 +97,7 @@ export async function makeSummary(
   deps: { generate?: Generate } = {},
 ): Promise<{ ok: true; content: SummaryContent } | { ok: false; reason: 'busy' | 'error' | 'unsafe' }> {
   const generate = deps.generate ?? defaultGenerate
-  const transcript = history
-    .map((m) => `${m.author === 'patient' ? 'Patient' : 'BiLuna'}: ${extractSources(m.body).text}`)
-    .join('\n\n')
+  const transcript = history.map((m) => `${m.author === 'patient' ? 'Patient' : 'BiLuna'}: ${extractSources(m.body).text}`).join('\n\n')
   try {
     const { text } = await generate({
       instructions: summaryInstructions(lang),

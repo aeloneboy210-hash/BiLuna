@@ -1,5 +1,5 @@
 -- Steps 2 and 3, end to end in the database, with made-up accounts. Ends with an error that lists the results, so
--- every change is undone, even through a tool that commits. Every line should say PASS. (8 Dec 2026: 11 PASS.)
+-- every change is undone, even through a tool that commits. Every line should say PASS. (8 Dec 2026: 11 PASS; 9 Dec: switched to the conversation table.)
 do $$
 declare
   admin uuid := (select user_id from private.admins limit 1);
@@ -34,9 +34,9 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', d1, 'role', 'authenticated')::text, true);
   set local role authenticated;
   perform public.record_summary_opened(s1);
-  insert into public.summary_reviews (summary_id, body) values (s1, 'Please come on Sunday.');
+  insert into public.share_messages (summary_id, doctor_id, body) values (s1, d1, 'Please come on Sunday.');
   select count(*) into n from public.summary_shares where doctor_id = d1 and revoked_at is null;
-  select count(*) into m from public.summary_reviews where doctor_id = d1;
+  select count(distinct summary_id) into m from public.share_messages where doctor_id = d1 and sender = 'doctor';
   out := out || E'\n' || case when n = 3 and m = 1 then 'PASS' else 'FAIL ' || n || '/' || m end || ' | doctor home: 3 shared, so New 2 and Answered 1';
   reset role;
 
@@ -49,7 +49,7 @@ begin
 
   perform set_config('request.jwt.claims', json_build_object('sub', pat, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  select p.display_name into t from public.summary_reviews r join public.profiles p on p.id = r.doctor_id where r.summary_id = s1 and r.patient_id = pat;
+  select p.display_name into t from public.share_messages r join public.profiles p on p.id = r.doctor_id where r.summary_id = s1 and r.patient_id = pat and r.sender = 'doctor';
   out := out || E'\n' || case when t = 'Amina Test' then 'PASS' else 'FAIL ' || coalesce(t, 'none') end || ' | patient sees the note with the doctor''s name';
   select string_agg(kind, ',' order by id) into t from public.share_events where summary_id = s1 and patient_id = pat;
   out := out || E'\n' || case when t = 'shared,opened,noted' then 'PASS' else 'FAIL ' || coalesce(t, 'none') end || ' | history: shared, opened, noted';
