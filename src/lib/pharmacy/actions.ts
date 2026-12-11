@@ -14,6 +14,7 @@ import {
   pharmacyJoinError,
   replyError,
   sendError,
+  stockError,
   MAX_ITEMS,
   REPLY_MAX,
   type Answer,
@@ -25,6 +26,10 @@ import {
   type MyRequest,
   type ReplyError,
   type SendError,
+  type StockError,
+  type StockHit,
+  type StockInput,
+  type StockItem,
 } from './logic'
 import {
   answerRequest,
@@ -32,6 +37,10 @@ import {
   applyAsPharmacy,
   askPharmacist,
   cancelRequest,
+  deleteStockItem,
+  myStock,
+  saveStockItem,
+  searchStock,
   closeQuestion,
   deleteQuestion,
   myQuestions,
@@ -232,4 +241,42 @@ export async function decidePharmacistAction(_prev: DecisionState, formData: For
 
 export async function decidePharmacyAction(_prev: DecisionState, formData: FormData): Promise<DecisionState> {
   return decide('pharmacy', formData)
+}
+
+// ---------- Stock lists ----------
+
+/** Patients search BiLuna pharmacies' own stock lists. Null when the search failed. */
+export async function searchStockAction(q: string): Promise<StockHit[] | null> {
+  await requirePortal('patient')
+  const query = String(q ?? '').trim().slice(0, 80)
+  if (query.replace(/[^a-z0-9]/gi, '').length < 3) return []
+  return searchStock(query)
+}
+
+export type StockResult = { ok: true; list: StockItem[] } | { ok: false; error: StockError }
+
+function cleanStock(item: StockInput): StockInput | StockError {
+  const name = String(item?.name ?? '').replace(/\s+/g, ' ').trim()
+  if (name.length < 2 || name.length > 80) return 'badName'
+  const unit = item?.unit ? String(item.unit).replace(/\s+/g, ' ').trim() || null : null
+  if (unit && unit.length > 40) return 'badUnit'
+  const price = item?.price === null || item?.price === undefined ? null : Number(item.price)
+  if (price !== null && (!Number.isFinite(price) || price < 0 || price > 100000)) return 'badPrice'
+  return { name, unit, price, inStock: item?.inStock !== false }
+}
+
+export async function saveStockAction(id: number | null, item: StockInput): Promise<StockResult> {
+  await requirePortal('patient')
+  if (id !== null && !Number.isInteger(id)) return { ok: false, error: 'failed' }
+  const clean = cleanStock(item)
+  if (typeof clean === 'string') return { ok: false, error: clean }
+  const result = await saveStockItem(id, clean)
+  if (!result.ok) return { ok: false, error: stockError(result.message) }
+  return { ok: true, list: (await myStock()) ?? [] }
+}
+
+export async function deleteStockAction(id: number): Promise<StockItem[] | null> {
+  await requirePortal('patient')
+  if (!Number.isInteger(id) || !(await deleteStockItem(id))) return null
+  return (await myStock()) ?? []
 }

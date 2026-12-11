@@ -16,12 +16,16 @@ import {
   refreshMyQuestionsAction,
   refreshMyRequestsAction,
   sendToPharmacyAction,
+  deleteStockAction,
+  saveStockAction,
+  searchStockAction,
   type AnswerResult,
   type AskResult,
   type ReplyResult,
   type SendResult,
+  type StockResult,
 } from '@/lib/pharmacy/actions'
-import type { Answer, DeskQuestion, InboxRequest, ItemInput, MyQuestion, MyRequest } from '@/lib/pharmacy/logic'
+import type { Answer, DeskQuestion, InboxRequest, ItemInput, MyQuestion, MyRequest, StockHit, StockInput, StockItem } from '@/lib/pharmacy/logic'
 
 /**
  * What the pharmacy screens call. The real pages use the server actions below; the no-sign-in preview page gives
@@ -42,6 +46,9 @@ export type PharmacyHandlers = {
   answer: (id: string, answers: Answer[]) => Promise<AnswerResult>
   move: (id: string, status: 'ready' | 'collected' | 'declined') => Promise<InboxRequest[] | null>
   refreshInbox: () => Promise<InboxRequest[]>
+  searchStock: (q: string) => Promise<StockHit[] | null>
+  saveStock: (id: number | null, item: StockInput) => Promise<StockResult>
+  deleteStock: (id: number) => Promise<StockItem[] | null>
 }
 
 export const PharmacyHandlersContext = createContext<PharmacyHandlers>({
@@ -59,6 +66,9 @@ export const PharmacyHandlersContext = createContext<PharmacyHandlers>({
   answer: answerRequestAction,
   move: moveRequestAction,
   refreshInbox: refreshInboxAction,
+  searchStock: searchStockAction,
+  saveStock: saveStockAction,
+  deleteStock: deleteStockAction,
 })
 
 export const smallButton =

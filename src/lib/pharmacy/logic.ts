@@ -318,3 +318,50 @@ export function byArea(list: PharmacyChoice[]): [string, PharmacyChoice[]][] {
   }
   return [...groups.entries()]
 }
+
+// ---------- Stock and prices at BiLuna pharmacies (the pharmacy's own list, not official) ----------
+
+export type StockItem = { id: number; name: string; unit: string | null; price: number | null; inStock: boolean; updatedAt: string }
+export type StockHit = {
+  pharmacy: { id: string; name: string; area: string; address: string; phone: string | null }
+  name: string
+  unit: string | null
+  price: number | null
+  inStock: boolean
+  updatedAt: string
+}
+export type StockInput = { name: string; unit: string | null; price: number | null; inStock: boolean }
+export type StockError = 'badName' | 'badUnit' | 'badPrice' | 'exists' | 'limit' | 'failed'
+
+/** The stock form: name (2-80), pack (optional, up to 40), price in taka (optional), in stock (checkbox). */
+export function parseStockForm(form: FormData): { ok: true; value: StockInput } | { ok: false; error: StockError } {
+  const name = text(form.get('name'), 2, 80)
+  if (!name) return { ok: false, error: 'badName' }
+  const rawUnit = String(form.get('unit') ?? '').trim()
+  const unit = rawUnit ? text(rawUnit, 1, 40) : null
+  if (rawUnit && !unit) return { ok: false, error: 'badUnit' }
+  const rawPrice = String(form.get('price') ?? '').replace(/,/g, '').trim()
+  let price: number | null = null
+  if (rawPrice) {
+    const n = Number(rawPrice)
+    if (!Number.isFinite(n) || n < 0 || n > 100000) return { ok: false, error: 'badPrice' }
+    price = Math.round(n * 100) / 100
+  }
+  return { ok: true, value: { name, unit, price, inStock: form.get('inStock') === 'on' || form.get('inStock') === 'true' } }
+}
+
+const STOCK_ERRORS: Record<string, StockError> = { bad_name: 'badName', bad_unit: 'badUnit', bad_price: 'badPrice', exists: 'exists', limit: 'limit' }
+export function stockError(message: string | undefined): StockError {
+  return (message && STOCK_ERRORS[message]) || 'failed'
+}
+
+/** Search results grouped by pharmacy, keeping the order the database gives (in stock first, then area, then name). */
+export function stockByPharmacy(hits: StockHit[]): { pharmacy: StockHit['pharmacy']; items: StockHit[] }[] {
+  const groups = new Map<string, { pharmacy: StockHit['pharmacy']; items: StockHit[] }>()
+  for (const h of hits) {
+    const g = groups.get(h.pharmacy.id) ?? { pharmacy: h.pharmacy, items: [] }
+    g.items.push(h)
+    groups.set(h.pharmacy.id, g)
+  }
+  return [...groups.values()]
+}

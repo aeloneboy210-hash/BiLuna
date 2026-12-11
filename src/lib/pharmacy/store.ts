@@ -12,6 +12,9 @@ import type {
   PharmacyApplication,
   PharmacyChoice,
   RequestItem,
+  StockHit,
+  StockInput,
+  StockItem,
 } from './logic'
 
 /**
@@ -323,4 +326,58 @@ export async function pharmacyApplications(): Promise<PharmacyApplicant[] | null
 export async function reviewPharmacy(id: string, decision: 'approved' | 'rejected', reason: string | null): Promise<{ ok: true } | Fail> {
   const { error } = await (await db()).rpc('review_pharmacy', { p_pharmacy: id, p_decision: decision, p_reason: reason })
   return error ? { ok: false, message: error.message } : { ok: true }
+}
+
+// ---------- Stock lists ----------
+
+type StockRow = { id: number; name: string; unit: string | null; price: number | string | null; in_stock: boolean; updated_at: string }
+const toStock = (s: StockRow): StockItem => ({
+  id: Number(s.id),
+  name: s.name,
+  unit: s.unit,
+  price: s.price === null ? null : Number(s.price),
+  inStock: s.in_stock,
+  updatedAt: s.updated_at,
+})
+
+/** The pharmacy's own list, or null when the caller has no approved pharmacy. */
+export async function myStock(): Promise<StockItem[] | null> {
+  const { data, error } = await (await db()).rpc('my_stock')
+  return error ? null : ((data ?? []) as StockRow[]).map(toStock)
+}
+
+export async function saveStockItem(id: number | null, item: StockInput): Promise<{ ok: true } | Fail> {
+  const { error } = await (await db()).rpc('save_stock_item', { p_id: id, p_name: item.name, p_unit: item.unit, p_price: item.price, p_in_stock: item.inStock })
+  return error ? { ok: false, message: error.message } : { ok: true }
+}
+
+export async function deleteStockItem(id: number): Promise<boolean> {
+  const { data, error } = await (await db()).rpc('delete_stock_item', { p_id: id })
+  return !error && data === true
+}
+
+export async function searchStock(q: string): Promise<StockHit[] | null> {
+  const { data, error } = await (await db()).rpc('search_stock', { q })
+  if (error) return null
+  return (
+    (data ?? []) as {
+      pharmacy_id: string
+      pharmacy_name: string
+      area: string
+      address: string
+      phone: string | null
+      name: string
+      unit: string | null
+      price: number | string | null
+      in_stock: boolean
+      updated_at: string
+    }[]
+  ).map((h) => ({
+    pharmacy: { id: h.pharmacy_id, name: h.pharmacy_name, area: h.area, address: h.address, phone: h.phone },
+    name: h.name,
+    unit: h.unit,
+    price: h.price === null ? null : Number(h.price),
+    inStock: h.in_stock,
+    updatedAt: h.updated_at,
+  }))
 }

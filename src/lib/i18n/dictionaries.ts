@@ -970,7 +970,7 @@ const en = {
     laterTitle: 'Coming later',
     laterIntro: 'These parts of BiLuna Medicine are on the roadmap. They need official data or checked partners first.',
     laterItems: [
-      'Official medicine prices and stock at pharmacies',
+      'Official government medicine prices',
       'Sharing your medicine list with a hospital',
     ],
     rx: {
@@ -2179,7 +2179,7 @@ const bn: Dictionary = {
     laterTitle: 'পরে আসছে',
     laterIntro: 'বিলুনা মেডিসিনের এই অংশগুলো রোডম্যাপে আছে। আগে সরকারি তথ্য বা যাচাই করা সহযোগী লাগবে।',
     laterItems: [
-      'ফার্মেসিতে ওষুধের সরকারি দাম ও মজুদ',
+      'সরকারি নির্ধারিত ওষুধের দাম',
       'হাসপাতালের সাথে ওষুধের তালিকা শেয়ার',
     ],
     rx: {

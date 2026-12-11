@@ -27,6 +27,10 @@ const SIGNATURES: Record<string, string[]> = {
   pharmacy_inbox: [],
   answer_pharmacy_request: ['p_request', 'p_answers'],
   set_pharmacy_request_status: ['p_request', 'p_status'],
+  my_stock: [],
+  save_stock_item: ['p_id', 'p_name', 'p_unit', 'p_price', 'p_in_stock'],
+  delete_stock_item: ['p_id'],
+  search_stock: ['q'],
 }
 
 type Reply = { data?: unknown; error?: { message: string } | null }
@@ -255,5 +259,32 @@ describe('reading for the pages', () => {
     expect((await store.pharmacyApplications())?.[0]).toMatchObject({ ownerName: 'A', licence: 'DC1' })
     replies.pharmacy_inbox = { error: { message: 'not_pharmacy' } }
     expect(await store.pharmacyInbox()).toBeNull()
+  })
+})
+
+describe('stock lists', () => {
+  it('a pharmacy saves an item (tidied) and gets its list back with numbers', async () => {
+    replies.my_stock = { data: [{ id: 3, name: 'Napa 500 mg', unit: 'strip of 10', price: '12.50', in_stock: true, updated_at: '2026-12-11T10:00:00Z' }] }
+    const r = await actions.saveStockAction(null, { name: '  Napa   500 mg ', unit: ' strip of 10 ', price: 12.5, inStock: true })
+    expect(calls[0]).toEqual({ fn: 'save_stock_item', args: { p_id: null, p_name: 'Napa 500 mg', p_unit: 'strip of 10', p_price: 12.5, p_in_stock: true } })
+    expect(r.ok && r.list[0]).toEqual({ id: 3, name: 'Napa 500 mg', unit: 'strip of 10', price: 12.5, inStock: true, updatedAt: '2026-12-11T10:00:00Z' })
+    expect(await actions.saveStockAction(null, { name: 'N', unit: null, price: null, inStock: true })).toEqual({ ok: false, error: 'badName' })
+    expect(await actions.saveStockAction(null, { name: 'Napa', unit: null, price: -1, inStock: true })).toEqual({ ok: false, error: 'badPrice' })
+    replies.save_stock_item = { error: { message: 'exists' } }
+    expect(await actions.saveStockAction(null, { name: 'Napa', unit: null, price: null, inStock: true })).toEqual({ ok: false, error: 'exists' })
+    replies.delete_stock_item = { data: true }
+    expect(await actions.deleteStockAction(3)).toHaveLength(1)
+    expect(await actions.deleteStockAction(1.5)).toBeNull()
+  })
+
+  it('patients search; very short searches never reach the database', async () => {
+    replies.search_stock = {
+      data: [{ pharmacy_id: ID, pharmacy_name: 'Shifa', area: 'Dhanmondi', address: 'Road 7', phone: null, name: 'Napa 500 mg', unit: null, price: null, in_stock: false, updated_at: 'x' }],
+    }
+    const hits = await actions.searchStockAction('napa')
+    expect(hits?.[0]).toEqual({ pharmacy: { id: ID, name: 'Shifa', area: 'Dhanmondi', address: 'Road 7', phone: null }, name: 'Napa 500 mg', unit: null, price: null, inStock: false, updatedAt: 'x' })
+    calls.length = 0
+    expect(await actions.searchStockAction('na')).toEqual([])
+    expect(calls).toEqual([])
   })
 })

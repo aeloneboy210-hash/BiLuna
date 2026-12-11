@@ -8,6 +8,7 @@ import { alertMatches, type Alert, type RegisterStatus } from '@/lib/dgda/logic'
 import type { Copy } from '@/lib/dgda/store'
 import { AskPharmacist } from '@/components/pharmacy/AskPharmacist'
 import { SendToPharmacy } from '@/components/pharmacy/SendToPharmacy'
+import { StockSearch } from '@/components/pharmacy/Stock'
 import { medicineLines, type MyQuestion, type MyRequest, type PharmacyChoice } from '@/lib/pharmacy/logic'
 import { PrescriptionImport } from './PrescriptionImport'
 import { BackupTools, BrowserReminders, CompareLists, DeletePurchase, PhoneAlarms, PriceLookup, PurchaseForm } from './MedicineExtras'
@@ -150,6 +151,7 @@ export function MedicineView({
     ['pharmacies', t.pharmacies.title],
     ['pharmacist', pharmacy.t.ask.title],
     ['order', pharmacy.t.send.title],
+    ['stock', pharmacy.t.stock.title],
     ['compare', t.compare.title],
     ['genuine', t.authTitle],
     ['ask', t.askTitle],
@@ -467,6 +469,10 @@ export function MedicineView({
         <Link href={pharmacy.deskLinks.pharmacy} className="self-start text-sm font-semibold text-brand underline underline-offset-4">
           {pharmacy.joined.pharmacy ? pharmacy.t.join.links.pharmacyDesk : pharmacy.t.join.links.pharmacy} →
         </Link>
+      </Section>
+
+      <Section id="stock" title={pharmacy.t.stock.title} intro={pharmacy.t.stock.intro} icon="search">
+        <StockSearch t={pharmacy.t.stock} lang={lang} quick={current.map((m) => m.name)} />
       </Section>
 
       <Section id="compare" title={t.compare.title} intro={t.compare.intro} icon="search">

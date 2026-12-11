@@ -19,6 +19,8 @@ import {
   requestTotal,
   sendError,
   splitDesk,
+  parseStockForm,
+  stockByPharmacy,
   type DeskQuestion,
 } from '@/lib/pharmacy/logic'
 import { pharmacyBn, pharmacyEn } from '@/lib/i18n/pharmacy-dict'
@@ -219,6 +221,28 @@ describe('sending a list to a pharmacy', () => {
   })
 })
 
+describe('stock lists', () => {
+  it('reads the stock form', () => {
+    expect(parseStockForm(form([['name', ' Napa  500 mg '], ['unit', 'strip of 10'], ['price', '1,250'], ['inStock', 'on']]))).toEqual({
+      ok: true,
+      value: { name: 'Napa 500 mg', unit: 'strip of 10', price: 1250, inStock: true },
+    })
+    expect(parseStockForm(form([['name', 'Napa'], ['price', '']]))).toEqual({ ok: true, value: { name: 'Napa', unit: null, price: null, inStock: false } })
+    expect(parseStockForm(form([['name', 'N']]))).toEqual({ ok: false, error: 'badName' })
+    expect(parseStockForm(form([['name', 'Napa'], ['price', 'cheap']]))).toEqual({ ok: false, error: 'badPrice' })
+    expect(parseStockForm(form([['name', 'Napa'], ['unit', 'x'.repeat(41)]]))).toEqual({ ok: false, error: 'badUnit' })
+  })
+
+  it('groups results by pharmacy in the order given', () => {
+    const ph = (id: string) => ({ id, name: id, area: 'A', address: 'x', phone: null })
+    const hit = (p: string, name: string) => ({ pharmacy: ph(p), name, unit: null, price: null, inStock: true, updatedAt: '' })
+    expect(stockByPharmacy([hit('b', 'Napa'), hit('a', 'Napa'), hit('b', 'Napa Extra')]).map((g) => [g.pharmacy.id, g.items.length])).toEqual([
+      ['b', 2],
+      ['a', 1],
+    ])
+  })
+})
+
 describe('words', () => {
   const keys = (o: object, prefix = ''): string[] =>
     Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? keys(v, `${prefix}${k}.`) : [`${prefix}${k}`]))
@@ -232,6 +256,7 @@ describe('words', () => {
   it('never ranks and never promises what BiLuna does not do', () => {
     const all = JSON.stringify(pharmacyEn).toLowerCase()
     expect(all).not.toMatch(/\bbest\b|\btop[- ]rated\b|\bcheapest\b/)
+    expect(pharmacyEn.stock.notOfficial).toMatch(/not official/)
     expect(pharmacyEn.send.status.sent).toBe('Requested, not confirmed')
     expect(pharmacyEn.send.rule).toMatch(/No payment or delivery/)
   })

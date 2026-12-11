@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PharmacyDesk } from '@/components/pharmacy/PharmacyDesk'
+import { StockEditor } from '@/components/pharmacy/Stock'
 import { PharmacyJoinForm } from '@/components/pharmacy/JoinForms'
 import { Card } from '@/components/ui/Card'
 import { Notice } from '@/components/ui/Notice'
 import { requirePortal } from '@/lib/auth/require-portal'
 import { getDict } from '@/lib/i18n/server'
-import { myPharmacy, pharmacyInbox } from '@/lib/pharmacy/store'
+import { myPharmacy, myStock, pharmacyInbox } from '@/lib/pharmacy/store'
 
 export const metadata: Metadata = { title: 'Pharmacy desk', robots: { index: false } }
 export const dynamic = 'force-dynamic'
@@ -21,7 +22,7 @@ export default async function PharmacyDeskPage() {
   const p = dict.pharmacy
   const t = p.desk
   const mine = await myPharmacy()
-  const inbox = mine?.status === 'approved' ? await pharmacyInbox() : null
+  const [inbox, stock] = mine?.status === 'approved' ? await Promise.all([pharmacyInbox(), myStock()]) : [null, null]
   const start = mine ? { name: mine.name, area: mine.area, address: mine.address, licence: mine.licence, phone: mine.phone } : undefined
 
   return (
@@ -71,7 +72,14 @@ export default async function PharmacyDeskPage() {
           </Card>
         </>
       ) : (
-        <PharmacyDesk t={t} status={p.send.status} lang={lang} initial={inbox ?? []} />
+        <>
+          <PharmacyDesk t={t} status={p.send.status} lang={lang} initial={inbox ?? []} />
+          <section className="flex flex-col gap-3 border-t border-line pt-6">
+            <h2 className="text-xl font-semibold">{p.stockDesk.title}</h2>
+            <p className="text-sm text-body">{p.stockDesk.intro}</p>
+            <StockEditor t={p.stockDesk} lang={lang} initial={stock ?? []} />
+          </section>
+        </>
       )}
     </div>
   )

@@ -106,7 +106,10 @@ describe.each(['en', 'bn'] as const)('pages in %s', (l) => {
     replies.pharmacy_inbox = {
       data: [{ id: ID, code: 'K7M2QX', note: 'after 6 pm', status: 'sent', created_at: '2026-12-11T10:00:00Z', updated_at: '2026-12-11T10:00:00Z', items: [{ id: 1, name: 'Napa', amount: '10', answer: null, price: null }] }],
     }
+    replies.my_stock = { data: [{ id: 1, name: 'Napa 500 mg', unit: 'strip of 10', price: 12, in_stock: true, updated_at: '2026-12-11T10:00:00Z' }] }
     out = text(await html(PharmacyDeskPage))
+    expect(out).toContain(p.stockDesk.title)
+    expect(out).toContain('Napa 500 mg')
     expect(out).toContain('K7M2QX')
     expect(out).toContain(p.desk.answer)
     expect(out).not.toMatch(/rahima|patient_id/i)
@@ -132,6 +135,8 @@ describe.each(['en', 'bn'] as const)('pages in %s', (l) => {
     expect(out).toContain('href="/patient/pharmacist-desk"')
     expect(out).toContain(p.join.links.pharmacist)
     expect(out).toContain(p.join.links.pharmacy)
+    expect(out).toContain(p.stock.title)
+    expect(out).toContain(p.stock.notOfficial)
   })
 
   it("the owner's page lists pharmacists and pharmacies; anyone else gets not found", async () => {

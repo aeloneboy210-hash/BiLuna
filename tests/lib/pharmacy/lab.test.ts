@@ -27,6 +27,22 @@ describe('the no-sign-in demo pharmacy', () => {
     expect(after?.[0].status).toBe('cancelled')
   })
 
+  it('the demo stock: search, add, mark out of stock, remove', async () => {
+    const h = makeLabPharmacy('en')
+    const hits = await h.searchStock('seclo')
+    expect(hits?.map((x) => [x.pharmacy.area, x.inStock])).toEqual([
+      ['Dhanmondi', true],
+      ['Mirpur', false],
+    ])
+    const added = await h.saveStock(null, { name: 'Alatrol 10 mg', unit: null, price: 35, inStock: true })
+    expect(added.ok && added.list.map((x) => x.name)).toContain('Alatrol 10 mg')
+    expect(await h.saveStock(null, { name: 'Alatrol 10 mg', unit: null, price: 35, inStock: true })).toEqual({ ok: false, error: 'exists' })
+    const item = added.ok ? added.list.find((x) => x.name === 'Alatrol 10 mg') : undefined
+    const marked = item ? await h.saveStock(item.id, { ...item, inStock: false }) : null
+    expect(marked?.ok && marked.list.find((x) => x.name === 'Alatrol 10 mg')?.inStock).toBe(false)
+    expect((await h.deleteStock(item!.id))?.some((x) => x.name === 'Alatrol 10 mg')).toBe(false)
+  })
+
   it('the sample desks start with made-up questions and lists only', () => {
     expect(sampleDesk().every((q) => q.status === 'waiting' && !q.mine)).toBe(true)
     expect(sampleInbox().every((r) => r.status === 'sent' && /^[A-Z0-9]{6}$/.test(r.code))).toBe(true)

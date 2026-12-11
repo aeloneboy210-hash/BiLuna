@@ -1,6 +1,7 @@
 import type { PharmacyHandlers } from './handlers'
-import type { DeskQuestion, InboxRequest, MyQuestion, MyRequest, PharmacyChoice, RequestItem } from '@/lib/pharmacy/logic'
+import type { DeskQuestion, InboxRequest, MyQuestion, MyRequest, PharmacyChoice, RequestItem, StockHit, StockItem } from '@/lib/pharmacy/logic'
 import { cleanQuestion } from '@/lib/pharmacy/logic'
+import { dgdaKey } from '@/lib/dgda/logic'
 
 /**
  * The pharmacy connection for the no-sign-in preview page: a made-up pharmacist and made-up pharmacies, kept in
@@ -29,6 +30,8 @@ export function makeLabPharmacy(lang: 'en' | 'bn'): PharmacyHandlers {
   let nextItem = 100
   let desk: DeskQuestion[] = sampleDesk()
   let inbox: InboxRequest[] = sampleInbox()
+  let stock: StockItem[] = sampleStock()
+  let nextStock = 100
 
   const copy = <T>(x: T): T => structuredClone(x)
   const later = (fn: () => void) => setTimeout(fn, DELAY)
@@ -148,8 +151,45 @@ export function makeLabPharmacy(lang: 'en' | 'bn'): PharmacyHandlers {
     async refreshInbox() {
       return copy(inbox)
     },
+    async searchStock(q) {
+      const k = dgdaKey(q)
+      if (k.length < 3) return []
+      return SAMPLE_STOCK_HITS.filter((h) => dgdaKey(h.name).includes(k)).sort((a, b) => Number(b.inStock) - Number(a.inStock))
+    },
+    async saveStock(id, item) {
+      if (item.name.trim().length < 2) return { ok: false, error: 'badName' }
+      if (id === null && stock.some((x) => dgdaKey(x.name) === dgdaKey(item.name) && (x.unit ?? '') === (item.unit ?? ''))) return { ok: false, error: 'exists' }
+      const row = { name: item.name.trim(), unit: item.unit, price: item.price, inStock: item.inStock, updatedAt: now() }
+      stock = id === null ? [...stock, { id: nextStock++, ...row }] : stock.map((x) => (x.id === id ? { ...x, ...row } : x))
+      stock.sort((a, b) => a.name.localeCompare(b.name))
+      return { ok: true, list: copy(stock) }
+    },
+    async deleteStock(id) {
+      stock = stock.filter((x) => x.id !== id)
+      return copy(stock)
+    },
   }
 }
+
+/** The sample pharmacy's own stock list. */
+export function sampleStock(): StockItem[] {
+  const at = new Date(Date.now() - 2 * 3600_000).toISOString()
+  return [
+    { id: 1, name: 'Napa 500 mg', unit: 'strip of 10', price: 12, inStock: true, updatedAt: at },
+    { id: 2, name: 'Seclo 20 mg', unit: 'strip of 14', price: 70, inStock: true, updatedAt: at },
+    { id: 3, name: 'Monas 10 mg', unit: 'strip of 10', price: null, inStock: false, updatedAt: at },
+  ]
+}
+
+const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString()
+/** What patients find in the demo: the two sample pharmacies' made-up lists. */
+const SAMPLE_STOCK_HITS: StockHit[] = [
+  { pharmacy: LAB_PHARMACIES[0], name: 'Napa 500 mg', unit: 'strip of 10', price: 12, inStock: true, updatedAt: at(2) },
+  { pharmacy: LAB_PHARMACIES[0], name: 'Seclo 20 mg', unit: 'strip of 14', price: 70, inStock: true, updatedAt: at(2) },
+  { pharmacy: LAB_PHARMACIES[1], name: 'Napa Extra', unit: 'strip of 10', price: 25, inStock: true, updatedAt: at(30) },
+  { pharmacy: LAB_PHARMACIES[1], name: 'Seclo 20 mg', unit: 'strip of 14', price: null, inStock: false, updatedAt: at(30) },
+  { pharmacy: LAB_PHARMACIES[1], name: 'Ace Plus', unit: 'strip of 10', price: 30, inStock: true, updatedAt: at(30) },
+]
 
 /** The sample pharmacist's desk: two waiting questions from made-up patients. */
 export function sampleDesk(): DeskQuestion[] {
