@@ -8,5 +8,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as { lat?: unknown; lon?: unknown; lang?: unknown } | null
   const at = cleanPosition(body?.lat, body?.lon)
   if (!at) return NextResponse.json({ result: 'outside' })
-  return NextResponse.json({ result: await findPharmacies(at.lat, at.lon, body?.lang === 'bn' ? 'bn' : 'en') })
+  const trace: string[] = []
+  const result = await findPharmacies(at.lat, at.lon, body?.lang === 'bn' ? 'bn' : 'en', trace)
+  return NextResponse.json({ result, trace })
 }
