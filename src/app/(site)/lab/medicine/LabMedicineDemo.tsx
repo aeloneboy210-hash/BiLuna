@@ -188,6 +188,11 @@ export function LabMedicineDemo({
       const k = q.toLowerCase().replace(/\s+/g, ' ').replace(/(\d)\s+(mg|mcg|g|ml)\b/g, '$1$2').trim()
       return sample.filter((r) => r.item.startsWith(k) || k.startsWith(r.item.split(' ')[0]))
     },
+    async pharmacies(lat, lon, l) {
+      const res = await fetch('/lab/medicine/pharmacies', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lat, lon, lang: l }) })
+      if (!res.ok) return null
+      return (await res.json()).result
+    },
     async inviteHelper(prev, fd) {
       const email = String(fd.get('email') ?? '').trim().toLowerCase()
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { status: 'invalid', key: prev.key }

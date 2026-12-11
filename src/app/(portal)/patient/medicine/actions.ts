@@ -8,6 +8,8 @@ import { checkAttachment, type Attachment } from '@/lib/health/attachment'
 import { spendAiQuota } from '@/lib/health/chat-store'
 import { addDays, toDrafts, type Draft } from '@/lib/medicine/prescription'
 import { readPrescription } from '@/lib/medicine/read-prescription'
+import { cleanPosition, findPharmacies } from '@/lib/medicine/pharmacies-server'
+import type { Pharmacy } from '@/lib/medicine/pharmacies'
 import { dayBefore, dhakaDay, DOSE_STATUSES, parseMedicineForm, supplyEstimate, type DoseStatus } from '@/lib/medicine/logic'
 import {
   addMedicine,
@@ -221,4 +223,12 @@ export async function answerInviteAction(id: string, accept: boolean): Promise<b
   const ok = await answerInvite(id, accept)
   if (ok) revalidatePath('/patient/medicine', 'layout')
   return ok
+}
+
+/** Pharmacies near a position (inside Bangladesh), nearest first; null if the map services did not answer. */
+export async function findPharmaciesAction(lat: number, lon: number, lang: 'en' | 'bn'): Promise<Pharmacy[] | null | 'outside'> {
+  await requirePortal('patient')
+  const at = cleanPosition(lat, lon)
+  if (!at) return 'outside'
+  return findPharmacies(at.lat, at.lon, lang === 'bn' ? 'bn' : 'en')
 }

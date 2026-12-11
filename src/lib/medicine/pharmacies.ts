@@ -16,7 +16,6 @@ export type Pharmacy = {
   allDay: boolean
 }
 
-export const OVERPASS_URL = 'https://overpass-api.de/api/interpreter'
 
 /** The map query: every place tagged as a pharmacy within `radius` metres. */
 export function pharmacyQuery(lat: number, lon: number, radius: number): string {

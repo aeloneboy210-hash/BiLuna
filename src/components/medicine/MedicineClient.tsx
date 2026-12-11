@@ -6,6 +6,7 @@ import {
   deleteMedicineAction,
   answerInviteAction,
   deletePurchaseAction,
+  findPharmaciesAction,
   inviteHelperAction,
   recordDoseAction,
   readPrescriptionAction,
@@ -24,6 +25,7 @@ import {
 import type { Attachment } from '@/lib/health/attachment'
 import type { Draft } from '@/lib/medicine/prescription'
 import type { PriceRow } from '@/lib/medicine/store'
+import type { Pharmacy } from '@/lib/medicine/pharmacies'
 import type { Restorable } from '@/lib/medicine/backup'
 import { Icon } from '@/components/ui/Icon'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
@@ -50,6 +52,8 @@ export type MedicineHandlers = {
   /** Prices other BiLuna users recorded (at least 3 people), or null if the lookup failed. */
   prices: (q: string) => Promise<PriceRow[] | null>
   inviteHelper: (prev: HelperFormState, fd: FormData) => Promise<HelperFormState>
+  /** Pharmacies near a position, from BiLuna's server. */
+  pharmacies: (lat: number, lon: number, lang: 'en' | 'bn') => Promise<Pharmacy[] | null | 'outside'>
   removeHelper: (id: string) => Promise<boolean>
   answerInvite: (id: string, accept: boolean) => Promise<boolean>
   /** Where "Ask BiLuna" questions open. */
@@ -67,6 +71,7 @@ export const MedicineHandlersContext = createContext<MedicineHandlers>({
   saveDrafts: saveDraftsAction,
   prices: searchPricesAction,
   inviteHelper: inviteHelperAction,
+  pharmacies: findPharmaciesAction,
   removeHelper: removeHelperAction,
   answerInvite: answerInviteAction,
   chat: '/patient',

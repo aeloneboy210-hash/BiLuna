@@ -43,3 +43,12 @@ test('distance in words', () => {
   expect(formatDistance(1420, 'en')).toBe('1.4 km')
   expect(formatDistance(1420, 'bn')).toBe('১.৪ কি.মি.')
 })
+
+vi.mock('server-only', () => ({}))
+test('only positions in and around Bangladesh are searched, rounded to about 100 m', async () => {
+  const { cleanPosition } = await import('@/lib/medicine/pharmacies-server')
+  expect(cleanPosition(23.746123, 90.374234)).toEqual({ lat: 23.746, lon: 90.374 })
+  expect(cleanPosition(51.5, -0.12)).toBe(null)
+  expect(cleanPosition('23', 90)).toBe(null)
+  expect(cleanPosition(Number.NaN, 90)).toBe(null)
+})

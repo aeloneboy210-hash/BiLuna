@@ -1,34 +1,20 @@
 'use client'
 
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { Icon } from '@/components/ui/Icon'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 import type { Lang } from '@/lib/i18n/lang'
-import { directionsUrl, formatDistance, OVERPASS_URL, parsePharmacies, pharmacyQuery, type Pharmacy } from '@/lib/medicine/pharmacies'
+import { directionsUrl, formatDistance, type Pharmacy } from '@/lib/medicine/pharmacies'
+import { MedicineHandlersContext } from './MedicineClient'
 
 type T = Dictionary['medicine']['pharmacies']
-type State = 'idle' | 'finding' | 'done' | 'denied' | 'unsupported' | 'failed'
-
-async function nearby(lat: number, lon: number, lang: Lang): Promise<Pharmacy[]> {
-  let found: Pharmacy[] = []
-  // Start close; look wider only if the map has few pharmacies nearby.
-  for (const radius of [2000, 5000]) {
-    const res = await fetch(OVERPASS_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: `data=${encodeURIComponent(pharmacyQuery(lat, lon, radius))}`,
-    })
-    if (!res.ok) throw new Error('map')
-    found = parsePharmacies(await res.json(), lat, lon, lang)
-    if (found.length >= 3) break
-  }
-  return found
-}
+type State = 'idle' | 'finding' | 'done' | 'denied' | 'unsupported' | 'failed' | 'outside'
 
 /** Pharmacies near the person, by distance only. The location is used once and not kept. */
 export function PharmacyFinder({ t, lang }: { t: T; lang: Lang }) {
   const [state, setState] = useState<State>('idle')
   const [list, setList] = useState<Pharmacy[]>([])
+  const { pharmacies } = useContext(MedicineHandlersContext)
 
   function find() {
     if (!('geolocation' in navigator)) return setState('unsupported')
@@ -36,7 +22,10 @@ export function PharmacyFinder({ t, lang }: { t: T; lang: Lang }) {
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
-          setList(await nearby(pos.coords.latitude, pos.coords.longitude, lang))
+          const found = await pharmacies(pos.coords.latitude, pos.coords.longitude, lang)
+          if (found === 'outside') return setState('outside')
+          if (!found) return setState('failed')
+          setList(found)
           setState('done')
         } catch {
           setState('failed')
@@ -47,7 +36,8 @@ export function PharmacyFinder({ t, lang }: { t: T; lang: Lang }) {
     )
   }
 
-  const message = state === 'denied' ? t.denied : state === 'unsupported' ? t.unsupported : state === 'failed' ? t.failed : null
+  const message =
+    state === 'denied' ? t.denied : state === 'unsupported' ? t.unsupported : state === 'failed' ? t.failed : state === 'outside' ? t.outside : null
 
   return (
     <div className="flex flex-col gap-3">
