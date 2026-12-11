@@ -43,7 +43,7 @@ export function makeLabPharmacy(lang: 'en' | 'bn'): PharmacyHandlers {
       later(() => {
         questions = questions.map((x) =>
           x.id === id && x.status === 'waiting'
-            ? { ...x, status: 'open', pharmacistName: 'Sample Pharmacist (demo)', lastAt: now(), messages: [...x.messages, { fromPharmacist: true, body: SAMPLE_REPLY[askLang ?? lang], at: now() }] }
+            ? { ...x, status: 'open', pharmacistName: 'Nadia (sample)', lastAt: now(), messages: [...x.messages, { fromPharmacist: true, body: SAMPLE_REPLY[askLang ?? lang], at: now() }] }
             : x,
         )
       })

@@ -113,7 +113,7 @@ export function PharmacyDesk({ t, status, lang, initial }: { t: T; status: Dicti
             ))}
           </ul>
         )}
-        {total !== null ? <p className="text-sm font-semibold text-ink">{taka(total, lang)}</p> : null}
+        {total !== null ? <p className="text-sm font-semibold text-ink">{t.total.replace('{total}', taka(total, lang))}</p> : null}
         {moves.some((m) => m !== 'answer') ? (
           <div className="flex flex-wrap gap-2">
             {moves.includes('ready') ? (

@@ -12,7 +12,7 @@ describe('the no-sign-in demo pharmacy', () => {
     const list = await h.refreshQuestions()
     expect(list[0].status).toBe('open')
     expect(list[0].messages[0].fromPharmacist).toBe(true)
-    expect(list[0].pharmacistName).toMatch(/demo/)
+    expect(list[0].pharmacistName).toMatch(/sample/)
   })
 
   it('a list gets a pickup code, then sample answers, and can be cancelled', async () => {
