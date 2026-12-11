@@ -4,11 +4,16 @@ import Link from 'next/link'
 import { createContext, useActionState, useContext, useOptimistic, useState, useTransition } from 'react'
 import {
   deleteMedicineAction,
+  deletePurchaseAction,
   recordDoseAction,
+  restoreMedicinesAction,
   saveMedicineAction,
+  savePurchaseAction,
   stopMedicineAction,
   type MedicineFormState,
+  type PurchaseFormState,
 } from '@/app/(portal)/patient/medicine/actions'
+import type { Restorable } from '@/lib/medicine/backup'
 import { Icon } from '@/components/ui/Icon'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 import { brandsIn } from '@/lib/medicine/brands'
@@ -22,6 +27,10 @@ export type MedicineHandlers = {
   recordDose: (medicineId: string, day: string, slot: string, status: DoseStatus) => Promise<boolean>
   stop: (id: string, stopped: boolean) => Promise<boolean>
   del: (id: string) => Promise<boolean>
+  savePurchase: (prev: PurchaseFormState, fd: FormData) => Promise<PurchaseFormState>
+  delPurchase: (id: string) => Promise<boolean>
+  /** Restores medicines read from a backup file; returns how many were added, or null if it failed. */
+  restore: (items: Restorable[]) => Promise<number | null>
   /** Where "Ask BiLuna" questions open. */
   chat: string
 }
@@ -30,6 +39,9 @@ export const MedicineHandlersContext = createContext<MedicineHandlers>({
   recordDose: recordDoseAction,
   stop: stopMedicineAction,
   del: deleteMedicineAction,
+  savePurchase: savePurchaseAction,
+  delPurchase: deletePurchaseAction,
+  restore: restoreMedicinesAction,
   chat: '/patient',
 })
 

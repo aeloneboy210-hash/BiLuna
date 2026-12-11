@@ -79,7 +79,7 @@ export function SummaryPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  async function act(action: 'note' | 'share' | 'stop') {
+  async function act(action: 'note' | 'share' | 'stop' | 'medicines' | 'noMedicines') {
     if (!summary) return
     if (action === 'share' && !chosen) return
     setBusy(true)
@@ -88,7 +88,7 @@ export function SummaryPanel({
       () => null,
     )
     setBusy(false)
-    if (!next) return setError('update')
+    if (!next) return setError(action === 'medicines' ? 'noMedicines' : 'update')
     setSummary(next)
     onChange(next)
     if (action === 'note') setSaved(true)
@@ -170,6 +170,30 @@ export function SummaryPanel({
               {t.saveNote}
             </button>
             {saved ? <span className="text-sm text-muted">✓ {t.saved}</span> : null}
+          </div>
+
+          <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3">
+            <p className="text-xs text-body">{t.meds.note}</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => act('medicines')}
+                className="min-h-11 rounded-full border border-brand px-4 text-sm font-semibold text-brand hover:bg-soft disabled:opacity-50"
+              >
+                {summary.content.medicineList?.length ? t.meds.update : t.meds.attach}
+              </button>
+              {summary.content.medicineList?.length ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => act('noMedicines')}
+                  className="min-h-11 rounded-full border border-line px-4 text-sm font-semibold text-body hover:border-danger hover:text-danger disabled:opacity-50"
+                >
+                  {t.meds.remove}
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <div className="flex flex-col gap-3 rounded-xl bg-soft p-3">

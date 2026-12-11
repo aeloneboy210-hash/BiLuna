@@ -1,9 +1,12 @@
 import Link from 'next/link'
 import { AskLink, AskMedicine, AuthenticityCheck, DoseButtons, MedicineActions, MedicineForm } from './MedicineClient'
+import { BackupTools, BrowserReminders, CompareLists, DeletePurchase, PurchaseForm } from './MedicineExtras'
 import { Icon } from '@/components/ui/Icon'
 import { IconTile } from '@/components/ui/IconTile'
 import { Notice } from '@/components/ui/Notice'
 import { adherence, dayBefore, nextDose, safetyFindings, scheduleForDay, supplyEstimate, type DoseLog, type Medicine } from '@/lib/medicine/logic'
+import { monthlyEstimate, monthTotals, taka, type Purchase } from '@/lib/medicine/costs'
+import { notices, reminderSuggestions, upcomingReminders, type Notice as MedNotice } from '@/lib/medicine/notices'
 import { findingKey, findingText } from '@/lib/medicine/text'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 import type { Lang } from '@/lib/i18n/lang'
@@ -35,6 +38,7 @@ export function MedicineView({
   lang,
   medicines,
   logs,
+  purchases,
   allergies,
   today,
   nowHm,
@@ -43,6 +47,7 @@ export function MedicineView({
   lang: Lang
   medicines: Medicine[]
   logs: DoseLog[]
+  purchases: Purchase[]
   allergies: string | null
   today: string
   nowHm: string
@@ -57,6 +62,47 @@ export function MedicineView({
   const lowCount = [...supplies.values()].filter((s) => s?.low).length
   const recordedToday = schedule.filter((r) => r.status !== null).length
   const next = nextDose(schedule, nowHm)
+  const alerts = notices(
+    schedule,
+    current.map((m) => ({ name: m.name, supply: supplies.get(m.id) ?? null })),
+    findings.length,
+    nowHm,
+  )
+  const suggestions = reminderSuggestions(medicines, logs, dayBefore(today, 6))
+  const months = monthTotals(purchases)
+  const thisMonth = months.find((m) => m.month === today.slice(0, 7))?.total ?? 0
+  const estimate = monthlyEstimate(current, purchases)
+  const noticeText = (n: MedNotice): string => {
+    const tn = t.notices
+    switch (n.kind) {
+      case 'due':
+        return tn.due.replace('{name}', n.name).replace('{slot}', n.slot)
+      case 'missed':
+        return tn.missed.replace('{name}', n.name).replace('{slot}', n.slot)
+      case 'later':
+        return tn.later.replace('{name}', n.name).replace('{slot}', n.slot)
+      case 'empty':
+        return tn.empty.replace('{name}', n.name)
+      case 'low':
+        return tn.low.replace('{name}', n.name).replace('{d}', num(n.days))
+      case 'safety':
+        return tn.safety.replace('{n}', num(n.count))
+    }
+  }
+  const urgent = (n: MedNotice) => n.kind === 'due' || n.kind === 'empty' || n.kind === 'safety'
+  const jumps: [string, string][] = [
+    ['alerts', t.notices.title],
+    ['today', t.todayTitle],
+    ['list', t.listTitle],
+    ['safety', t.safetyTitle],
+    ['costs', t.costs.title],
+    ['compare', t.compare.title],
+    ['genuine', t.authTitle],
+    ['ask', t.askTitle],
+    ['history', t.historyTitle],
+    ['report', t.reportTitle],
+    ['backup', t.backup.title],
+  ]
 
   const tiles: [string, string, IconName, boolean][] = [
     [t.dash.current, num(current.length), 'pill', false],
@@ -87,20 +133,58 @@ export function MedicineView({
         ))}
       </ul>
 
-      <div className="flex flex-col gap-1 rounded-2xl border border-brand/30 bg-tint/60 p-4">
-        <span className="flex items-center gap-2 text-sm font-bold tracking-wide text-brand uppercase">
-          <Icon name="bell" className="h-4 w-4" />
-          {t.next.title}
-        </span>
-        <span className="text-lg font-semibold text-ink">
-          {next
-            ? `${next.name}${next.strength ? ` ${next.strength}` : ''} · ${t.next.at} ${next.slot}`
-            : schedule.length
-              ? t.next.allDone
-              : t.next.noDoses}
-        </span>
-        <span className="text-xs text-body">{t.next.reminder}</span>
-      </div>
+      <nav aria-label={t.jump} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
+        {jumps.map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-surface px-4 text-sm font-semibold whitespace-nowrap text-body hover:border-brand hover:text-brand">
+            {label}
+          </a>
+        ))}
+      </nav>
+
+      <Section id="alerts" title={t.notices.title} icon="bell">
+        <div className="flex flex-col gap-1 rounded-2xl border border-brand/30 bg-tint/60 p-4">
+          <span className="text-sm font-bold tracking-wide text-brand uppercase">{t.next.title}</span>
+          <span className="text-lg font-semibold text-ink">
+            {next
+              ? `${next.name}${next.strength ? ` ${next.strength}` : ''} · ${t.next.at} ${next.slot}`
+              : schedule.length
+                ? t.next.allDone
+                : t.next.noDoses}
+          </span>
+          <span className="text-xs text-body">{t.next.reminder}</span>
+        </div>
+        {alerts.length ? (
+          <ul className="flex flex-col gap-2">
+            {alerts.map((n, i) => (
+              <li
+                key={`${n.kind}-${i}`}
+                className={`flex gap-3 rounded-xl border px-3 py-2.5 text-sm ${urgent(n) ? 'border-danger/30 bg-danger/5 font-semibold text-ink' : 'border-line bg-surface text-body'}`}
+              >
+                <Icon name={urgent(n) ? 'alert' : 'bell'} className={`mt-0.5 h-4 w-4 shrink-0 ${urgent(n) ? 'text-danger' : 'text-brand'}`} />
+                {noticeText(n)}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-body">{t.notices.none}</p>
+        )}
+        <BrowserReminders t={t} reminders={upcomingReminders(schedule, nowHm)} />
+        {suggestions.length ? (
+          <div className="flex flex-col gap-2 rounded-2xl border border-line bg-ground p-4">
+            <p className="text-sm font-bold text-ink">{t.notices.suggestTitle}</p>
+            <ul className="list-disc pl-5 text-sm text-body">
+              {suggestions.map((x) => (
+                <li key={`${x.name}-${x.slot}`}>
+                  {x.missed >= 2
+                    ? t.notices.suggestMissed.replace('{name}', x.name).replace('{slot}', x.slot).replace('{n}', num(x.missed))
+                    : t.notices.suggestLater.replace('{name}', x.name).replace('{slot}', x.slot).replace('{n}', num(x.later))}
+                </li>
+              ))}
+            </ul>
+            <p className="text-sm text-ink">{t.notices.suggestAction}</p>
+          </div>
+        ) : null}
+      </Section>
 
       <Section id="today" title={t.todayTitle} intro={t.todayIntro} icon="calendar">
         {schedule.length ? (
@@ -217,6 +301,70 @@ export function MedicineView({
         {togetherQuestion ? <AskLink question={togetherQuestion} label={t.askTogether} /> : null}
       </Section>
 
+      <Section id="costs" title={t.costs.title} intro={t.costs.intro} icon="activity">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4">
+            <span className="text-xs text-body">{t.costs.thisMonth}</span>
+            <span className="font-display text-2xl font-bold text-ink">{taka(thisMonth, lang)}</span>
+          </div>
+          <div className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4">
+            <span className="text-xs text-body">{t.costs.estimate}</span>
+            <span className="font-display text-2xl font-bold text-ink">{estimate.estimated.length ? `≈ ${taka(estimate.total, lang)}` : t.dash.none}</span>
+            <span className="text-xs text-muted">{t.costs.estimateNote}</span>
+            {estimate.missing.length ? <span className="text-xs text-muted">{t.costs.notEstimated.replace('{list}', estimate.missing.join(', '))}</span> : null}
+          </div>
+        </div>
+        <details className="rounded-2xl border border-dashed border-brand/50 bg-surface p-4">
+          <summary className="cursor-pointer text-base font-semibold text-brand">+ {t.costs.add}</summary>
+          <div className="mt-4">
+            <PurchaseForm t={t} medicines={current} today={today} />
+          </div>
+        </details>
+        {months.length ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-bold text-ink">{t.costs.months}</p>
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {months.slice(0, 8).map((m) => (
+                <li key={m.month} className="flex flex-col rounded-xl bg-soft px-3 py-2">
+                  <span className="text-xs text-muted">{m.month}</span>
+                  <span className="font-semibold text-ink">{taka(m.total, lang)}</span>
+                  <span className="text-xs text-muted">{t.costs.count.replace('{n}', num(m.count))}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-bold text-ink">{t.costs.purchases}</p>
+          {purchases.length ? (
+            <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line bg-surface">
+              {purchases.slice(0, 10).map((p) => (
+                <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+                  <span className="min-w-0">
+                    <span className="font-semibold text-ink">{p.item}</span>
+                    <span className="block text-xs text-muted">
+                      {p.boughtOn}
+                      {p.quantity ? ` · ${num(p.quantity)}` : ''}
+                      {p.pharmacy ? ` · ${p.pharmacy}` : ''}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-1 font-semibold text-ink">
+                    {taka(p.price, lang)}
+                    <DeletePurchase t={t} id={p.id} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-body">{t.costs.none}</p>
+          )}
+        </div>
+      </Section>
+
+      <Section id="compare" title={t.compare.title} intro={t.compare.intro} icon="search">
+        <CompareLists t={t} medicines={current} allergies={allergies} today={today} />
+      </Section>
+
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Section id="ask" title={t.askTitle} intro={t.askIntro} icon="chat">
           <AskMedicine t={t} />
@@ -231,6 +379,10 @@ export function MedicineView({
           </Link>
         </Section>
       </div>
+
+      <Section id="backup" title={t.backup.title} intro={t.backup.intro} icon="shield">
+        <BackupTools t={t} medicines={medicines} logs={logs} purchases={purchases} />
+      </Section>
 
       <Section id="genuine" title={t.authTitle} intro={t.authIntro} icon="search">
         <AuthenticityCheck t={t} today={today} />

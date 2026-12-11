@@ -1,5 +1,6 @@
 import 'server-only'
 import { db } from '@/lib/health/chat-store'
+import type { Purchase, PurchaseInput } from './costs'
 import { dayBefore, dhakaDay, type DoseLog, type DoseStatus, type Medicine, type MedicineInput } from './logic'
 
 /** Every query runs as the signed-in person, so the database's rules limit it to their own rows. */
@@ -97,4 +98,62 @@ export async function deleteMedicine(id: string): Promise<boolean> {
 export async function recordDose(medicineId: string, day: string, slot: string, status: DoseStatus): Promise<boolean> {
   const { error } = await (await db()).rpc('record_dose', { mid: medicineId, d: day, s: slot, st: status })
   return !error
+}
+
+// Cost tracking: purchases as the person recorded them.
+
+type PurchaseRow = {
+  id: string
+  medicine_id: string | null
+  item: string
+  bought_on: string
+  quantity: number | string | null
+  price: number | string
+  pharmacy: string
+}
+
+/** Purchases from the last two years, newest first. */
+export async function listPurchases(): Promise<Purchase[]> {
+  const { data } = await (await db())
+    .from('medicine_purchases')
+    .select('id, medicine_id, item, bought_on, quantity, price, pharmacy')
+    .order('bought_on', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(1000)
+  return ((data ?? []) as PurchaseRow[]).map((r) => ({
+    id: r.id,
+    medicineId: r.medicine_id,
+    item: r.item,
+    boughtOn: r.bought_on,
+    quantity: r.quantity === null ? null : Number(r.quantity),
+    price: Number(r.price),
+    pharmacy: r.pharmacy,
+  }))
+}
+
+export async function addPurchase(p: PurchaseInput): Promise<boolean> {
+  const { error } = await (await db()).from('medicine_purchases').insert({
+    medicine_id: p.medicineId,
+    item: p.item,
+    bought_on: p.boughtOn,
+    quantity: p.quantity,
+    price: p.price,
+    pharmacy: p.pharmacy,
+  })
+  return !error
+}
+
+export async function deletePurchase(id: string): Promise<boolean> {
+  const { data, error } = await (await db()).from('medicine_purchases').delete().eq('id', id).select('id')
+  return !error && (data?.length ?? 0) === 1
+}
+
+/** Sets a medicine's recorded quantity (the database dates the change). */
+export async function setQuantity(id: string, quantity: number): Promise<boolean> {
+  const { data, error } = await (await db())
+    .from('medicines')
+    .update({ quantity: Math.min(10000, Math.round(quantity * 100) / 100) })
+    .eq('id', id)
+    .select('id')
+  return !error && (data?.length ?? 0) === 1
 }

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { labAllowed } from '@/lib/ai/lab-allowed'
 import { getDict } from '@/lib/i18n/server'
+import type { Purchase } from '@/lib/medicine/costs'
 import { dayBefore, dhakaDay, type DoseLog, type Medicine } from '@/lib/medicine/logic'
 import { LabMedicineDemo } from './LabMedicineDemo'
 
@@ -25,6 +26,12 @@ export default async function LabMedicinePage() {
     { medicineId: medicines[0].id, day: dayBefore(today, 1), slot: '08:00', status: 'taken' },
     { medicineId: medicines[0].id, day: dayBefore(today, 1), slot: '21:00', status: 'missed' },
     { medicineId: medicines[2].id, day: dayBefore(today, 1), slot: '07:30', status: 'taken' },
+    { medicineId: medicines[0].id, day: dayBefore(today, 2), slot: '21:00', status: 'skipped' },
+  ]
+  const purchases: Purchase[] = [
+    { id: 'p1', medicineId: medicines[0].id, item: 'Napa 500 mg', boughtOn: dayBefore(today, 3), quantity: 10, price: 12, pharmacy: 'Sample Pharmacy' },
+    { id: 'p2', medicineId: medicines[2].id, item: 'Seclo 20 mg', boughtOn: dayBefore(today, 3), quantity: 30, price: 150, pharmacy: 'Sample Pharmacy' },
+    { id: 'p3', medicineId: null, item: 'Oral saline', boughtOn: dayBefore(today, 40), quantity: 10, price: 60, pharmacy: '' },
   ]
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
@@ -32,7 +39,7 @@ export default async function LabMedicinePage() {
         Demo without sign-in: every button works, but only in this browser tab. Nothing is saved, and reloading the page starts
         again. The made-up health profile lists allergies to dust and amoxicillin. The Ask BiLuna buttons open the test chat.
       </p>
-      <LabMedicineDemo t={dict.medicine} lang={lang} initialMedicines={medicines} initialLogs={logs} allergies="dust, amoxicillin" />
+      <LabMedicineDemo t={dict.medicine} lang={lang} initialMedicines={medicines} initialLogs={logs} initialPurchases={purchases} allergies="dust, amoxicillin" />
     </main>
   )
 }

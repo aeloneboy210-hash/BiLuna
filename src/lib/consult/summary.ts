@@ -6,6 +6,7 @@ import { unexplainedDoses } from '@/lib/health/dose-guard'
 import { defaultGenerate, type ChatTurn, type Generate } from '@/lib/health/model'
 import { FORBIDDEN } from '@/lib/health/safety-filter'
 import { extractSources } from '@/lib/knowledge/catalog'
+import type { SharedMedicine } from './med-list'
 
 /** The sections of a Consultation Prep summary. `note` is the patient's own words for the doctor. */
 export type SummaryContent = {
@@ -19,6 +20,9 @@ export type SummaryContent = {
   questions: string[]
   redFlags: string[]
   note: string
+  /** The patient's medicine list from BiLuna Medicine, if they attached it, and when. */
+  medicineList?: SharedMedicine[]
+  medicineListAt?: string
 }
 
 export const EMPTY_SUMMARY: SummaryContent = {

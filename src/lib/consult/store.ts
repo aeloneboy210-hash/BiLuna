@@ -3,6 +3,7 @@ import type { Lang } from '@/lib/i18n/lang'
 import { db } from '@/lib/health/chat-store'
 import { historyLines, sortDoctors, type DoctorCard, type HistoryLine } from './doctors'
 import { cleanMessage, messageError, type ChatMessage, type LastMessage, type MessageError } from './thread'
+import { cleanMedicineList, type SharedMedicine } from './med-list'
 import { EMPTY_SUMMARY, type SummaryContent } from './summary'
 
 /** A doctor's note on a shared summary. Written by the doctor, never by BiLuna. */
@@ -43,7 +44,12 @@ export type SharedSummary = {
   last: LastMessage
 }
 
-const asContent = (v: unknown): SummaryContent => ({ ...EMPTY_SUMMARY, ...(v && typeof v === 'object' ? (v as object) : {}) })
+const asContent = (v: unknown): SummaryContent => {
+  const c: SummaryContent = { ...EMPTY_SUMMARY, ...(v && typeof v === 'object' ? (v as object) : {}) }
+  const list = cleanMedicineList(c.medicineList)
+  const at = typeof c.medicineListAt === 'string' && !Number.isNaN(Date.parse(c.medicineListAt)) ? c.medicineListAt : ''
+  return list.length && at ? { ...c, medicineList: list, medicineListAt: at } : { ...c, medicineList: undefined, medicineListAt: undefined }
+}
 
 /** The signed-in person's id. Every "my ..." query says so explicitly: a doctor also has a patient side. */
 async function myId(supabase: Awaited<ReturnType<typeof db>>): Promise<string | null> {
@@ -181,7 +187,8 @@ export async function saveSummary(input: {
     .limit(1)
     .maybeSingle()
   if (existing) {
-    const content = { ...input.content, note: asContent(existing.content).note }
+    const old = asContent(existing.content)
+    const content = { ...input.content, note: old.note, medicineList: old.medicineList, medicineListAt: old.medicineListAt }
     const { error } = await supabase
       .from('consult_summaries')
       .update({ content, lang: input.lang, updated_at: new Date().toISOString() })
@@ -206,6 +213,20 @@ export async function saveNote(summaryId: string, note: string): Promise<boolean
   const { data } = await supabase.from('consult_summaries').select('content').eq('id', summaryId).maybeSingle()
   if (!data) return false
   const content = { ...asContent(data.content), note: note.trim().slice(0, 500) }
+  const { error } = await supabase.from('consult_summaries').update({ content, updated_at: new Date().toISOString() }).eq('id', summaryId)
+  return !error
+}
+
+/** Attaches (or with null, removes) the patient's medicine list on their own summary. */
+export async function saveMedicineList(summaryId: string, list: SharedMedicine[] | null): Promise<boolean> {
+  const supabase = await db()
+  const { data } = await supabase.from('consult_summaries').select('content').eq('id', summaryId).maybeSingle()
+  if (!data) return false
+  const content = {
+    ...asContent(data.content),
+    medicineList: list ?? undefined,
+    medicineListAt: list ? new Date().toISOString() : undefined,
+  }
   const { error } = await supabase.from('consult_summaries').update({ content, updated_at: new Date().toISOString() }).eq('id', summaryId)
   return !error
 }

@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { requirePortal } from '@/lib/auth/require-portal'
-import { saveNote, saveSummary, shareSummary, stopSharing, summaryForConversation, type PatientSummary } from '@/lib/consult/store'
+import { medicineSnapshot } from '@/lib/consult/med-list'
+import { saveMedicineList, saveNote, saveSummary, shareSummary, stopSharing, summaryForConversation, type PatientSummary } from '@/lib/consult/store'
 import { makeSummary } from '@/lib/consult/summary'
 import type { Attachment } from '@/lib/health/attachment'
 import type { Lang } from '@/lib/i18n/lang'
@@ -20,6 +21,8 @@ import { profileForPrompt } from '@/lib/health/profile-prompt'
 import { handleSend, type SendResult } from '@/lib/health/send'
 import { getProfile, logEvent, setFeedback } from '@/lib/intelligence/store'
 import { getA11y } from '@/lib/a11y/server'
+import { dhakaDay } from '@/lib/medicine/logic'
+import { listMedicines } from '@/lib/medicine/store'
 
 const UUID = /^[0-9a-f-]{36}$/i
 
@@ -103,11 +106,20 @@ export async function prepareSummary(input: { conversationId: string; lang?: Lan
   return summary ? { ok: true, summary } : { ok: false, error: 'error' }
 }
 
-/** Save the patient's note, share with the doctor they picked, or stop sharing. Returns the summary as it now stands. */
+/** Attaches a snapshot of the patient's current medicines; refused when the list is empty. */
+async function attachMedicines(summaryId: string): Promise<boolean> {
+  const list = medicineSnapshot(await listMedicines(), dhakaDay())
+  return list.length > 0 && (await saveMedicineList(summaryId, list))
+}
+
+/**
+ * Save the patient's note, share with the doctor they picked, stop sharing, or attach / remove their medicine list.
+ * Returns the summary as it now stands.
+ */
 export async function updateSummary(input: {
   conversationId: string
   summaryId: string
-  action: 'note' | 'share' | 'stop'
+  action: 'note' | 'share' | 'stop' | 'medicines' | 'noMedicines'
   note?: string
   /** For 'share': the doctor the patient picked from the list. */
   doctorId?: string
@@ -122,7 +134,11 @@ export async function updateSummary(input: {
         ? UUID.test(String(input.doctorId)) && (await shareSummary(summaryId, String(input.doctorId)))
         : action === 'stop'
           ? await stopSharing(summaryId)
-          : false
+          : action === 'medicines'
+            ? await attachMedicines(summaryId)
+            : action === 'noMedicines'
+              ? await saveMedicineList(summaryId, null)
+              : false
   // No page reload needed: the doctor's pages always read fresh from the database.
   if (!ok) return null
   return summaryForConversation(conversationId)

@@ -42,6 +42,30 @@ export function SummaryView({ content, t, contentLang }: { content: SummaryConte
           </ul>
         </div>
       ))}
+      {content.medicineList?.length ? (
+        <div className="rounded-xl border border-brand/30 bg-tint/40 px-3 py-2">
+          <p className="text-xs font-semibold tracking-wide text-aqua uppercase">{t.meds.title}</p>
+          <p className="text-xs text-muted">
+            {t.meds.by}
+            {content.medicineListAt ? ` · ${t.meds.added} ${content.medicineListAt.slice(0, 10)}` : ''}
+          </p>
+          <ul className="mt-2 flex flex-col gap-2">
+            {content.medicineList.map((m, i) => (
+              <li key={i} className="flex flex-col">
+                <span className="font-semibold">
+                  {m.name} {m.strength ? <span className="font-normal text-body">{m.strength}</span> : null}
+                  {m.ingredient ? <span className="font-normal text-body"> · {m.ingredient}</span> : null}
+                </span>
+                {m.instructions ? <span className="text-sm text-body">{m.instructions}</span> : null}
+                <span className="text-xs text-muted">
+                  {m.times.join(', ')}
+                  {m.since ? `${m.times.length ? ' · ' : ''}${t.meds.since} ${m.since}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {content.note ? (
         <div className="rounded-xl border border-line px-3 py-2">
           <p className="text-xs font-semibold text-muted">{t.note}</p>
