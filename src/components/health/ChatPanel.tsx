@@ -35,7 +35,7 @@ const hasKeyboard = () => typeof window !== 'undefined' && window.matchMedia('(p
 type Bubble = { id: string; author: 'patient' | 'biluna'; body: string }
 
 /** The words under a reply (sources, ✔ line, How panel), in both languages: they follow the reply's language. */
-export type ReplyLabels = Pick<Dictionary['health'], 'sources' | 'sourcesNote' | 'sourcesChecked' | 'how'>
+export type ReplyLabels = Pick<Dictionary['health'], 'sources' | 'sourcesNote' | 'sourcesChecked' | 'sourcesUpdated' | 'how'>
 
 /** The test page's send: nothing is saved, so the chat so far goes with each message. */
 export type LabSend = (input: {
@@ -375,6 +375,7 @@ export function ChatPanel({
                       title={r.sources}
                       note={r.sourcesNote}
                       checkedText={r.sourcesChecked}
+                      updatedText={r.sourcesUpdated}
                     />
                   ) : null}
                   {opts.options.length && isLatest ? (

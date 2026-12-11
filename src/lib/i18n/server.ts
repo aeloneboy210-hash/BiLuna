@@ -21,6 +21,7 @@ export function replyLabels() {
     sources: d.health.sources,
     sourcesNote: d.health.sourcesNote,
     sourcesChecked: d.health.sourcesChecked,
+    sourcesUpdated: d.health.sourcesUpdated,
     how: d.health.how,
   })
   return { en: pick(getDictionary('en')), bn: pick(getDictionary('bn')) }

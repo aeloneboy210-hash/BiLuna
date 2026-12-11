@@ -300,6 +300,7 @@ const en = {
     sources: 'Based on',
     sourcesNote: 'Health guidelines from these sites, put in simple words by BiLuna. Not yet checked by a doctor.',
     sourcesChecked: '✔ Checked against the guidelines: {n} of {m} match',
+    sourcesUpdated: 'Last updated from these sources: {date}',
     how: {
       title: 'How BiLuna answered',
       emergency: 'Emergency check',
@@ -1102,6 +1103,7 @@ const bn: Dictionary = {
     sources: 'তথ্যসূত্র',
     sourcesNote: 'এই সাইটগুলোর স্বাস্থ্য নির্দেশিকা, বিলুনা সহজ ভাষায় বলেছে। এখনও কোনো ডাক্তার যাচাই করেননি।',
     sourcesChecked: '✔ নির্দেশিকার সঙ্গে মিলিয়ে দেখা হয়েছে: {m}টির মধ্যে {n}টি মেলে',
+    sourcesUpdated: 'এই সূত্রগুলো থেকে সর্বশেষ হালনাগাদ: {date}',
     how: {
       title: 'বিলুনা কীভাবে উত্তর দিল',
       emergency: 'জরুরি যাচাই',

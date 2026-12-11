@@ -188,3 +188,19 @@ describe('the doctor–patient conversation', () => {
     ).toContain('রোগী এখনো কিছু লেখেননি।')
   })
 })
+
+test('under an answer: "Last updated from these sources" with the date, in English and Bangla', async () => {
+  const { SourceList } = await import('@/components/health/SourceList')
+  for (const [lang, want] of [
+    ['en', 'Last updated from these sources: 30 Nov 2026'],
+    ['bn', 'এই সূত্রগুলো থেকে সর্বশেষ হালনাগাদ:'],
+  ] as const) {
+    const h = dictionaries[lang].health
+    const t = text(
+      renderToStaticMarkup(
+        createElement(SourceList, { ids: ['dengue'], lang, title: h.sources, note: h.sourcesNote, updatedText: h.sourcesUpdated }),
+      ),
+    )
+    expect(t).toContain(want)
+  }
+})
