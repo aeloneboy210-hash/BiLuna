@@ -48,6 +48,11 @@ export function CardReviewer({
       <div className="flex flex-col gap-1.5">
         <p className="flex justify-between text-sm font-semibold text-ink">
           <span>{localDigits(t.answered.replace('{n}', String(answered)).replace('{m}', String(order.length)), lang)}</span>
+          {current ? (
+            <span className="text-muted">
+              {localDigits(t.cardOf.replace('{n}', String(order.indexOf(current) + 1)).replace('{m}', String(order.length)), lang)}
+            </span>
+          ) : null}
         </p>
         <div
           className="h-2 overflow-hidden rounded-full bg-soft"
