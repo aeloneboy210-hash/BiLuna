@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { AskLink, AskMedicine, AuthenticityCheck, DoseButtons, MedicineActions, MedicineForm } from './MedicineClient'
+import { PrescriptionImport } from './PrescriptionImport'
 import { BackupTools, BrowserReminders, CompareLists, DeletePurchase, PurchaseForm } from './MedicineExtras'
 import { Icon } from '@/components/ui/Icon'
 import { IconTile } from '@/components/ui/IconTile'
@@ -211,6 +212,7 @@ export function MedicineView({
       </Section>
 
       <Section id="list" title={t.listTitle} intro={t.listIntro} icon="pill">
+        <PrescriptionImport t={t} />
         {current.length ? (
           <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
             {current.map((m) => {
@@ -238,6 +240,11 @@ export function MedicineView({
                       <dt className="inline text-muted">{t.since}: </dt>
                       <dd className="inline text-ink">{m.startedOn}</dd>
                     </div>
+                    {m.stoppedOn ? (
+                      <div className="sm:col-span-2">
+                        <dd className="text-ink">{t.rx.endsOn.replace('{date}', m.stoppedOn)}</dd>
+                      </div>
+                    ) : null}
                     {m.prescribedBy ? (
                       <div className="sm:col-span-2">
                         <dt className="inline text-muted">{t.by}: </dt>

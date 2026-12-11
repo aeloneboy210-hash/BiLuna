@@ -13,6 +13,7 @@ import { EmergencyCard } from '@/components/health/EmergencyCard'
 import type { PatientSummary } from '@/lib/consult/store'
 import { attachmentLine, type Attachment } from '@/lib/health/attachment'
 import { prepareAttachment } from '@/lib/health/attachment-client'
+import { readsPrescription, RxFromChat } from './RxFromChat'
 import { detectDanger } from '@/lib/health/danger'
 import { extractOptions } from '@/lib/health/options'
 import { Icon } from '@/components/ui/Icon'
@@ -129,6 +130,7 @@ export function ChatPanel({
   tSpecialties,
   lab,
   replyLabels,
+  rx,
 }: {
   conversationId: string | null
   initial: Bubble[]
@@ -152,6 +154,8 @@ export function ChatPanel({
   lab?: LabSend
   /** English and Bangla words for under a reply; without them, the site's language is used. */
   replyLabels?: Record<Lang, ReplyLabels>
+  /** Words for "make medicine reminders from this prescription"; without them, that button is not shown. */
+  rx?: Dictionary['medicine']['rx']
 }) {
   const router = useRouter()
   // The language BiLuna replies in: the language of the patient's latest message (an old chat goes on in
@@ -171,6 +175,9 @@ export function ChatPanel({
   const sending = useRef(false)
   const endRef = useRef<HTMLDivElement>(null)
   const sentFirst = useRef(false)
+  // The photo of a prescription BiLuna just explained, kept in this browser only, by the reply's id, so the
+  // patient can make medicine reminders from it without uploading it again. Never saved.
+  const [rxFiles, setRxFiles] = useState<Record<string, Attachment>>({})
   const [point, setPoint] = useState<BodyPoint | null>(null)
   // The chat's Consultation Prep summary, kept here so closing and reopening the panel does not remake it.
   const [prep, setPrep] = useState<PatientSummary | null>(summary)
@@ -243,6 +250,7 @@ export function ChatPanel({
       }
       if (result.ok) {
         setMessages((m) => [...m, { id: result.reply.id, author: 'biluna', body: result.reply.body }])
+        if (attached && rx && readsPrescription(result.reply.body)) setRxFiles((f) => ({ [result.reply.id]: attached, ...f }))
         if (extractBodyTag(result.reply.body).organ) setOpen3d(result.reply.id)
       } else {
         setError(result.error)
@@ -408,6 +416,7 @@ export function ChatPanel({
                     <HowPanel trace={traced.trace} t={r.how} lang={rLang} />
                   ) : null}
                 </div>
+                {rx && rxFiles[m.id] ? <RxFromChat file={rxFiles[m.id]} t={rx} lab={Boolean(lab)} /> : null}
                 {lab ? null : <FeedbackButtons messageId={m.id} initial={feedback[m.id]} t={t} />}
               </div>
             </div>

@@ -4,6 +4,10 @@ import { revalidatePath } from 'next/cache'
 import { requirePortal } from '@/lib/auth/require-portal'
 import { newFromBackup, type Restorable } from '@/lib/medicine/backup'
 import { parsePurchaseForm } from '@/lib/medicine/costs'
+import { checkAttachment, type Attachment } from '@/lib/health/attachment'
+import { spendAiQuota } from '@/lib/health/chat-store'
+import { addDays, toDrafts, type Draft } from '@/lib/medicine/prescription'
+import { readPrescription } from '@/lib/medicine/read-prescription'
 import { dayBefore, dhakaDay, DOSE_STATUSES, parseMedicineForm, supplyEstimate, type DoseStatus } from '@/lib/medicine/logic'
 import {
   addMedicine,
@@ -122,4 +126,54 @@ export async function restoreMedicinesAction(items: Restorable[]): Promise<numbe
   }
   if (added) revalidatePath('/patient/medicine', 'layout')
   return added
+}
+
+export type ReadRxState =
+  | { ok: true; drafts: Draft[]; unreadable: number }
+  | { ok: false; error: 'busy' | 'error' | 'notRx' | 'limit' | 'fileType' | 'fileSize' | 'empty' }
+
+/**
+ * Reads an uploaded prescription into medicines ready to save. One AI call, counted in the daily limit. The file
+ * is read once and not kept; nothing is saved until the patient checks the list and taps Save.
+ */
+export async function readPrescriptionAction(file: Attachment): Promise<ReadRxState> {
+  await requirePortal('patient')
+  if (!file || typeof file !== 'object') return { ok: false, error: 'fileType' }
+  const checked = checkAttachment(file)
+  if (!checked.ok) return { ok: false, error: checked.error }
+  const quota = await spendAiQuota()
+  if (quota !== 'ok') return { ok: false, error: quota }
+  const read = await readPrescription(file)
+  if (!read.ok) return { ok: false, error: read.error }
+  const drafts = toDrafts(read.rx, dhakaDay())
+  const unreadable = read.rx.items.filter((i) => i.clarity === 'unreadable').length
+  if (!drafts.length && !unreadable) return { ok: false, error: 'empty' }
+  return { ok: true, drafts, unreadable }
+}
+
+/** Saves the medicines the patient ticked. Each one is checked again like a typed entry. Returns how many were saved. */
+export async function saveDraftsAction(drafts: Draft[]): Promise<number | null> {
+  await requirePortal('patient')
+  if (!Array.isArray(drafts) || drafts.length > 15) return null
+  const today = dhakaDay()
+  let saved = 0
+  for (const d of drafts) {
+    if (!d || typeof d !== 'object') continue
+    const fd = new FormData()
+    fd.set('name', String(d.name ?? ''))
+    fd.set('ingredient', String(d.ingredient ?? ''))
+    fd.set('strength', String(d.strength ?? ''))
+    fd.set('instructions', String(d.instructions ?? ''))
+    fd.set('prescribedBy', String(d.prescribedBy ?? ''))
+    fd.set('unitsPerDose', String(d.unitsPerDose ?? 1))
+    for (const t of Array.isArray(d.times) ? d.times : []) fd.append('times', String(t))
+    const parsed = parseMedicineForm(fd)
+    if (!parsed.ok) continue
+    const ends = typeof d.endsOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.endsOn) && d.endsOn > today && d.endsOn <= addDays(today, 366) ? d.endsOn : null
+    const r = await addMedicine(parsed.medicine, ends)
+    if (r === 'limit') break
+    if (r === 'ok') saved += 1
+  }
+  if (saved) revalidatePath('/patient/medicine', 'layout')
+  return saved
 }

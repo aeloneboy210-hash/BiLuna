@@ -109,6 +109,33 @@ export function LabMedicineDemo({
       ])
       return fresh.length
     },
+    async readRx(file) {
+      const res = await fetch('/lab/medicine/rx', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ file }) })
+      if (!res.ok) return { ok: false, error: 'error' }
+      return res.json()
+    },
+    async saveDrafts(drafts) {
+      const room = Math.max(0, 30 - medicines.length)
+      const toAdd = drafts.slice(0, room).filter((d) => d.name.trim())
+      setMedicines((ms) => [
+        ...ms,
+        ...toAdd.map((d) => ({
+          id: crypto.randomUUID(),
+          name: d.name.trim().slice(0, 80),
+          ingredient: d.ingredient,
+          strength: d.strength,
+          instructions: d.instructions,
+          times: [...new Set(d.times.filter((x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)))].sort(),
+          unitsPerDose: d.unitsPerDose,
+          quantity: null,
+          quantityAt: null,
+          prescribedBy: d.prescribedBy,
+          startedOn: today,
+          stoppedOn: d.endsOn,
+        })),
+      ])
+      return toAdd.length
+    },
     async del(id) {
       setMedicines((ms) => ms.filter((m) => m.id !== id))
       setLogs((ls) => ls.filter((l) => l.medicineId !== id))

@@ -6,13 +6,18 @@ import {
   deleteMedicineAction,
   deletePurchaseAction,
   recordDoseAction,
+  readPrescriptionAction,
   restoreMedicinesAction,
+  saveDraftsAction,
   saveMedicineAction,
   savePurchaseAction,
   stopMedicineAction,
   type MedicineFormState,
   type PurchaseFormState,
+  type ReadRxState,
 } from '@/app/(portal)/patient/medicine/actions'
+import type { Attachment } from '@/lib/health/attachment'
+import type { Draft } from '@/lib/medicine/prescription'
 import type { Restorable } from '@/lib/medicine/backup'
 import { Icon } from '@/components/ui/Icon'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
@@ -31,6 +36,10 @@ export type MedicineHandlers = {
   delPurchase: (id: string) => Promise<boolean>
   /** Restores medicines read from a backup file; returns how many were added, or null if it failed. */
   restore: (items: Restorable[]) => Promise<number | null>
+  /** Reads a prescription photo into medicines ready to check and save. */
+  readRx: (file: Attachment) => Promise<ReadRxState>
+  /** Saves the medicines the patient ticked; returns how many were saved. */
+  saveDrafts: (drafts: Draft[]) => Promise<number | null>
   /** Where "Ask BiLuna" questions open. */
   chat: string
 }
@@ -42,6 +51,8 @@ export const MedicineHandlersContext = createContext<MedicineHandlers>({
   savePurchase: savePurchaseAction,
   delPurchase: deletePurchaseAction,
   restore: restoreMedicinesAction,
+  readRx: readPrescriptionAction,
+  saveDrafts: saveDraftsAction,
   chat: '/patient',
 })
 

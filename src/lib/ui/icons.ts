@@ -95,6 +95,8 @@ export const ICONS = {
   megaphone: [p('M4 10v4h3l7 4V6l-7 4Z'), p('M17.5 9a4 4 0 0 1 0 6')],
   send: [p('M4 12 20 4l-4 16-4-6.5Z'), p('m12 13.5 8-9.5')],
   clip: [p('M20.5 11.5 12 20a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.7a1.7 1.7 0 0 1-2.4-2.4L15 7.6')],
+  // A camera: take a photo of a prescription.
+  camera: [p('M4 8.5A1.5 1.5 0 0 1 5.5 7h2.3L9.5 4.5h5L16.2 7h2.3A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z'), p('M12 16.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z')],
   trash: [p('M4 7h16'), p('M9 7V4.5h6V7'), p('M6.5 7l1 13h9l1-13'), p('M10 11v5.5'), p('M14 11v5.5')],
   // A skull under a magnifying glass: the 3D Body Explorer.
   skullSearch: [

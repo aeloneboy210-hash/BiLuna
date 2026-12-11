@@ -69,8 +69,9 @@ const toColumns = (m: MedicineInput) => ({
 
 export type SaveResult = 'ok' | 'limit' | 'failed'
 
-export async function addMedicine(m: MedicineInput): Promise<SaveResult> {
-  const { error } = await (await db()).from('medicines').insert(toColumns(m))
+/** Adds a medicine. `stoppedOn` (a future date) ends a course: the medicine moves to history that day. */
+export async function addMedicine(m: MedicineInput, stoppedOn: string | null = null): Promise<SaveResult> {
+  const { error } = await (await db()).from('medicines').insert({ ...toColumns(m), ...(stoppedOn ? { stopped_on: stoppedOn } : {}) })
   if (!error) return 'ok'
   return error.message.includes('medicine_limit') ? 'limit' : 'failed'
 }

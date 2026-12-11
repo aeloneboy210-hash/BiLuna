@@ -89,6 +89,7 @@ export default async function PatientHome({ searchParams }: { searchParams: Prom
           feedback={feedback}
           firstQuestion={owned ? '' : q}
           startPanel={tool ? featurePanel(tool) : null}
+          rx={dict.medicine.rx}
           t={dict.health}
           lang={lang}
           emergency={dict.common.emergency}
