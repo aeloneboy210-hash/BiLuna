@@ -35,7 +35,6 @@ describe('names BiLuna cannot identify', () => {
   test.each([
     ['What is Zorvanex 40 mg used for?', ['Zorvanex']],
     ['ক্লোরিভাক্স ট্যাবলেট কিসের জন্য?', ['ক্লোরিভাক্স']],
-    ['জিফ ক্যাপসুল কিসের জন্য?', ['জিফ']],
     ['zorvanex ki kaje lage', ['zorvanex']],
     ['what does Plutorin do', ['Plutorin']],
   ])('%s', (text, names) => expect(unknownNames(text)).toEqual(names))
@@ -64,4 +63,9 @@ test('no generic in the big list and no listed brand is ever called unknown', as
   for (const [b, others] of BRAND_FACTS) {
     for (const name of [b, ...others]) expect(unknownNames(`${name} ট্যাবলেট কিসের জন্য? What is ${name} 20 mg for?`), name).toEqual([])
   }
+})
+
+test('Zif-CI and Zif are told apart, like Napa Extra and Napa', () => {
+  expect(brandsIn('Zif-CI capsule')).toEqual([{ brand: 'Zif-CI', ingredient: 'carbonyl iron + folic acid + zinc' }])
+  expect(brandsIn('জিফ ক্যাপসুল কিসের জন্য?')).toEqual([{ brand: 'Zif', ingredient: 'ferrous sulfate + folic acid + zinc' }])
 })

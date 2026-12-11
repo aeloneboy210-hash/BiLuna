@@ -11,6 +11,7 @@ import {
 } from '@/app/(portal)/patient/medicine/actions'
 import { Icon } from '@/components/ui/Icon'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
+import { brandsIn } from '@/lib/medicine/brands'
 import { authenticityCheck, DOSE_STATUSES, PACK_CONCERNS, type AuthStatus, type DoseStatus, type Medicine } from '@/lib/medicine/logic'
 
 type T = Dictionary['medicine']
@@ -55,14 +56,7 @@ export function MedicineForm({ t, medicine, onDone }: { t: T; medicine?: Medicin
     <form key={medicine ? medicine.id : state.key} action={formAction} className="flex flex-col gap-4">
       {medicine ? <input type="hidden" name="id" value={medicine.id} /> : null}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className={labelClass}>
-          {t.fields.name}
-          <input name="name" required maxLength={80} defaultValue={medicine?.name} placeholder={t.fields.namePh} className={inputClass} />
-        </label>
-        <label className={labelClass}>
-          {t.fields.ingredient}
-          <input name="ingredient" maxLength={80} defaultValue={medicine?.ingredient} placeholder={t.fields.ingredientPh} className={inputClass} />
-        </label>
+        <NameAndIngredient t={t} medicine={medicine} />
         <label className={labelClass}>
           {t.fields.strength}
           <input name="strength" maxLength={40} defaultValue={medicine?.strength} placeholder={t.fields.strengthPh} className={inputClass} />
@@ -129,6 +123,49 @@ export function MedicineForm({ t, medicine, onDone }: { t: T; medicine?: Medicin
         ) : null}
       </div>
     </form>
+  )
+}
+
+/** Name and active ingredient. A known Bangladeshi brand fills in its ingredient, to be checked on the pack. */
+function NameAndIngredient({ t, medicine }: { t: T; medicine?: Medicine }) {
+  const [ingredient, setIngredient] = useState(medicine?.ingredient ?? '')
+  const [filled, setFilled] = useState(false)
+  return (
+    <>
+      <label className={labelClass}>
+        {t.fields.name}
+        <input
+          name="name"
+          required
+          maxLength={80}
+          defaultValue={medicine?.name}
+          placeholder={t.fields.namePh}
+          onBlur={(e) => {
+            const found = brandsIn(e.target.value)[0]
+            if (found && !ingredient.trim()) {
+              setIngredient(found.ingredient)
+              setFilled(true)
+            }
+          }}
+          className={inputClass}
+        />
+      </label>
+      <label className={labelClass}>
+        {t.fields.ingredient}
+        <input
+          name="ingredient"
+          maxLength={80}
+          value={ingredient}
+          onChange={(e) => {
+            setIngredient(e.target.value)
+            setFilled(false)
+          }}
+          placeholder={t.fields.ingredientPh}
+          className={inputClass}
+        />
+        {filled ? <span className="text-xs font-normal text-brand">{t.fields.ingredientFilled}</span> : null}
+      </label>
+    </>
   )
 }
 

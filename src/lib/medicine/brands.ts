@@ -2,8 +2,8 @@ import { GENERICS } from './generics'
 
 /**
  * Common Bangladeshi medicine brands and their active ingredients, for BiLuna's answers about medicines. Only
- * brands whose ingredient is well established (several checked against MedEx and the makers' own pages on
- * 11 Dec 2026). A brand that is not here is never guessed: BiLuna says it is not sure.
+ * brands whose ingredient is well established (several, such as Sergel, Comet, Bizoran, Disopan, Clopid, Zif, Thyrox and Tory, checked
+ * against MedEx and the makers' own pages on 11 Dec 2026). A brand that is not here is never guessed: BiLuna says it is not sure.
  * [brand, other spellings (Bangla, common typos), ingredient]
  */
 export const BRAND_FACTS: readonly [string, readonly string[], string][] = [
@@ -60,6 +60,17 @@ export const BRAND_FACTS: readonly [string, readonly string[], string][] = [
   ['Neo-Mercazole', ['নিও-মারকাজল'], 'carbimazole'],
   ['Stugeron', ['স্টুজেরন'], 'cinnarizine'],
   ['Orsaline-N', ['ওরস্যালাইন', 'orsaline', 'orsaline n'], 'oral rehydration salts'],
+  ['Clopid', ['ক্লোপিড'], 'clopidogrel'],
+  ['Anclog', ['অ্যানক্লগ', 'এনক্লগ'], 'clopidogrel'],
+  ['Odrel', ['ওড্রেল'], 'clopidogrel'],
+  ['Noclog', ['নোক্লগ'], 'clopidogrel'],
+  ['Zif-CI', ['জিফ-সিআই', 'zif ci'], 'carbonyl iron + folic acid + zinc'],
+  ['Zif', ['জিফ'], 'ferrous sulfate + folic acid + zinc'],
+  ['Thyrox', ['থাইরক্স'], 'levothyroxine'],
+  ['Thyrin', ['থাইরিন'], 'levothyroxine'],
+  ['Tory', ['টোরি'], 'etoricoxib'],
+  ['Etorix', ['ইটোরিক্স'], 'etoricoxib'],
+  ['Oricox', ['ওরিকক্স'], 'etoricoxib'],
 ]
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ')

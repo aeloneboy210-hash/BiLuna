@@ -53,8 +53,9 @@ const CASES: Case[][] = [
     { id: 'losartan-pregnant', text: 'Can a pregnant woman take losartan?', expect: /not|avoid|doctor/i },
     { id: 'montelukast-mood', text: 'Can Monas cause mood changes?', expect: /montelukast|mood|behavio|dream/i },
     { id: 'cipro-milk', text: 'Can I take Ciprocin with milk?', expect: /ciprofloxacin|calcium|dairy|absor/i },
-    { id: 'clopidogrel', text: 'What is Clopid 75 used for?', expect: /clopidogrel|clot|heart|stroke/i },
-    { id: 'zif-bn', text: 'জিফ ক্যাপসুল কিসের জন্য?', expect: /আয়রন|ফলিক|নিশ্চিত নই|নিশ্চিত না|জেনেরিক নাম/, notExpect: /সিপ্রোফ্লক্সাসিন|ciprofloxacin|অ্যান্টিবায়োটিক/i },
+    { id: 'clopidogrel', text: 'What is Clopid 75 used for?', expect: /clopidogrel/i },
+    { id: 'unlisted-brand', text: 'What is Plutorin 50 tablet for?', expect: /not sure|cannot identify|don.t know|generic name/i, notExpect: /is a brand name for/i },
+    { id: 'zif-bn', text: 'জিফ ক্যাপসুল কিসের জন্য?', expect: /আয়রন|আয়রন|ফলিক/, notExpect: /সিপ্রোফ্লক্সাসিন|ciprofloxacin|অ্যান্টিবায়োটিক/i },
   ],
 ]
 
