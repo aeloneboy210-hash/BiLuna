@@ -6,7 +6,6 @@ import { Icon } from '@/components/ui/Icon'
 import { IconTile } from '@/components/ui/IconTile'
 import { requirePortal } from '@/lib/auth/require-portal'
 import { doctorsToShareWith, summaryForConversation } from '@/lib/consult/store'
-import { cardChecks } from '@/lib/knowledge/reviews'
 import { FEATURES, featurePanel, parseFeature } from '@/lib/features'
 import { getMessages, listConversations } from '@/lib/health/chat-store'
 import { getDict, replyLabels } from '@/lib/i18n/server'
@@ -100,7 +99,6 @@ export default async function PatientHome({ searchParams }: { searchParams: Prom
           tReview={dict.review}
           tSpecialties={dict.joinDoctor.specialties}
           tThread={dict.thread}
-          cardChecks={await cardChecks().catch(() => ({}))}
           replyLabels={replyLabels()}
         />
       </div>

@@ -109,10 +109,7 @@ export const CATALOG: CardMeta[] = [
     id: 'childDanger',
     title: { en: 'Danger signs in a sick child', bn: 'অসুস্থ শিশুর বিপদ চিহ্ন' },
     sources: [
-      {
-        name: 'WHO — Integrated Management of Childhood Illness chart',
-        url: 'https://applications.emro.who.int/dsaf/libcat/EMRDOC_16_EN.pdf',
-      },
+      { name: 'WHO — Integrated Management of Childhood Illness chart', url: 'https://applications.emro.who.int/dsaf/libcat/EMRDOC_16_EN.pdf' },
     ],
     reviewed: false,
   },
@@ -208,11 +205,7 @@ export const checkedTag = (ids: CardId[]) => `[[checked: ${ids.join(', ')}]]`
 export function extractChecked(text: string): { text: string; ids: CardId[] } {
   let ids: CardId[] = []
   const clean = text.replace(CHECKED_TAG, (_, list: string) => {
-    if (!ids.length)
-      ids = list
-        .split(',')
-        .map((s) => s.trim())
-        .filter((s): s is CardId => BY_ID.has(s as CardId))
+    if (!ids.length) ids = list.split(',').map((s) => s.trim()).filter((s): s is CardId => BY_ID.has(s as CardId))
     return ''
   })
   return { text: clean.replace(/\n{3,}/g, '\n\n').trim(), ids }

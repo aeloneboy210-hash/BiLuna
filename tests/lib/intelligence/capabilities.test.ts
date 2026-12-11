@@ -40,7 +40,7 @@ test('statuses match what is really built', () => {
   expect(status.conflicts).toBe('working')
   expect(status.translation).toBe('working')
   expect(status.accessibility).toBe('working')
-  expect(status.knowledgeUpdates).toBe('working')
+  expect(status.knowledgeUpdates).toBe('roadmap')
 })
 
 test('summarizeToday counts events and what is left of the daily limit', () => {
