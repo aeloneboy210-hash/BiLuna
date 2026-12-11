@@ -52,6 +52,7 @@ export function projectMarkdown(project: Project, items: Item[], style: CiteStyl
       if (it.kind === 'paper' && it.paper) {
         out.push(`- ${cite(it.paper, style)}`)
         if (it.body) out.push(`  ${it.body.replace(/\n/g, '\n  ')}`)
+        out.push('')
         continue
       }
       out.push(`### ${it.title}${it.byAi ? ` (${t.byAi})` : ''}`)

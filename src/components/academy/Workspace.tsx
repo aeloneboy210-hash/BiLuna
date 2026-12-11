@@ -345,7 +345,6 @@ export function Workspace({
               ))}
             </select>
           </label>
-          <span className="sr-only">{w.download}</span>
           <button
             type="button"
             className={secondarySmall}

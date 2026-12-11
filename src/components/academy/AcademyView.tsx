@@ -47,7 +47,7 @@ export function AcademyView({
         <h1 className="text-3xl font-bold">{t.title}</h1>
         <p className="max-w-3xl text-body">{t.intro}</p>
       </div>
-      <div role="tablist" aria-label={t.title} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
+      <div role="tablist" aria-label={t.title} className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {ACADEMY_TABS.map((id) => (
           <button
             key={id}
@@ -57,7 +57,7 @@ export function AcademyView({
             aria-selected={tab === id}
             aria-controls={`panel-${id}`}
             onClick={() => choose(id)}
-            className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap ${
+            className={`inline-flex min-h-11 items-center justify-center rounded-full border px-3 text-center text-sm font-semibold sm:px-4 ${
               tab === id ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-body hover:border-brand hover:text-brand'
             }`}
           >

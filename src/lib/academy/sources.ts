@@ -214,13 +214,18 @@ const STOP_BN = new Set(
   'কী কি কেন কীভাবে কিভাবে কোথায় কখন কে কারা কোন কোনো হয় হয় হলো হল হয়েছে করে করা তৈরি বলো বলুন বলেন বুঝিয়ে বুঝাও দাও দিন সম্পর্কে নিয়ে আমাকে আমায় এর এটা এটি এই সেই কাজ ও এবং বা মানে আসলে'.split(' '),
 )
 
+// Banglish question words: "photosynthesis ki vabe kaj kore" → "photosynthesis".
+const STOP_BANGLISH = new Set(
+  'ki kivabe kibhabe vabe bhabe keno kno kothay kokhon ke kon hoy hoi hocche hoyche kaj kore kora korte toiri tairi bolo bolen bujhao bujhiye dao den shomporke somporke niye amake amk ar er ta tar ei eta eita mane'.split(' '),
+)
+
 /** The key words of a question, for an encyclopedia search: "ব্ল্যাক হোল কীভাবে তৈরি হয়?" → "ব্ল্যাক হোল". */
 export function keywordQuery(text: string): string {
   const words = text
     .replace(/[?？!.,;:।"“”'‘’()[\]]/g, ' ')
     .split(/\s+/)
     .filter(Boolean)
-  const kept = words.filter((w) => !STOP_EN.has(w.toLowerCase()) && !STOP_BN.has(w))
+  const kept = words.filter((w) => !STOP_EN.has(w.toLowerCase()) && !STOP_BANGLISH.has(w.toLowerCase()) && !STOP_BN.has(w))
   return (kept.length ? kept : words).join(' ').slice(0, 200)
 }
 

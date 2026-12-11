@@ -105,6 +105,7 @@ describe('finding encyclopedia pages', () => {
     expect(keywordQuery('ব্ল্যাক হোল কীভাবে তৈরি হয়?')).toBe('ব্ল্যাক হোল')
     expect(keywordQuery('Why is the sky blue?')).toBe('sky blue')
     expect(keywordQuery('How do volcanoes work?')).toBe('volcanoes')
+    expect(keywordQuery('photosynthesis ki vabe kaj kore')).toBe('photosynthesis')
     expect(keywordQuery('why?')).toBe('why')
   })
   const page = (n: number) => ({ title: `P${n}`, extract: 'x'.repeat(50), url: `https://en.wikipedia.org/wiki/P${n}`, lang: 'en' as const })
