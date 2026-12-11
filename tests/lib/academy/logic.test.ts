@@ -4,6 +4,7 @@ import {
   aiText,
   asksForGhostwriting,
   cleanAsk,
+  keepCited,
   exploreRequest,
   ideasRequest,
   lessonRequest,
@@ -18,7 +19,7 @@ import {
   saveError,
   sharedRules,
 } from '@/lib/academy/logic'
-import { bareDoi, cleanQuery, parseWiki, parseWork, parseWorks, rebuildAbstract, safeUrl, wikiUrl, workId, worksUrl, type Paper } from '@/lib/academy/sources'
+import { bareDoi, cleanQuery, keywordQuery, weave, parseWiki, parseWork, parseWorks, rebuildAbstract, safeUrl, wikiUrl, workId, worksUrl, type Paper } from '@/lib/academy/sources'
 import { bySection, fileName, projectHtml, projectMarkdown, sectionNames, type Item, type Project } from '@/lib/academy/workspace'
 import { parseTab } from '@/lib/academy/tabs'
 
@@ -96,6 +97,26 @@ describe('OpenAlex and Wikipedia', () => {
     }
     const pages = parseWiki(body, 'en')
     expect(pages.map((p) => p.title)).toEqual(['Photosynthesis'])
+  })
+})
+
+describe('finding encyclopedia pages', () => {
+  it('searches on the key words of a question', () => {
+    expect(keywordQuery('ব্ল্যাক হোল কীভাবে তৈরি হয়?')).toBe('ব্ল্যাক হোল')
+    expect(keywordQuery('Why is the sky blue?')).toBe('sky blue')
+    expect(keywordQuery('How do volcanoes work?')).toBe('volcanoes')
+    expect(keywordQuery('why?')).toBe('why')
+  })
+  const page = (n: number) => ({ title: `P${n}`, extract: 'x'.repeat(50), url: `https://en.wikipedia.org/wiki/P${n}`, lang: 'en' as const })
+  it('weaves two result lists without repeats', () => {
+    expect(weave([page(1), page(2)], [page(2), page(3)], 4).map((p) => p.title)).toEqual(['P1', 'P2', 'P3'])
+    expect(weave([page(1), page(2), page(4)], [page(3)], 2).map((p) => p.title)).toEqual(['P1', 'P3'])
+  })
+  it('shows only the pages an explanation used, renumbered', () => {
+    const e = { title: 'T', parts: [{ text: 'a', kind: 'established' as const, sources: [3] }, { text: 'b', kind: 'theory' as const, sources: [] }], related: [], next: [], connections: [] }
+    const r = keepCited(e, [page(1), page(2), page(3)])
+    expect(r.sources.map((p) => p.title)).toEqual(['P3'])
+    expect(r.explore.parts[0].sources).toEqual([1])
   })
 })
 

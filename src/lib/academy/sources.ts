@@ -206,3 +206,29 @@ export function parseWiki(body: unknown, lang: Lang): WikiPage[] {
     })
     .filter((p): p is WikiPage => p !== null)
 }
+
+const STOP_EN = new Set(
+  'what why how who when where which whose is are was were be been do does did done the a an of to in on at for and or but can could would should will it its this that these those me my i you your we our they their explain tell about please work works happen happens mean means made make'.split(' '),
+)
+const STOP_BN = new Set(
+  'কী কি কেন কীভাবে কিভাবে কোথায় কখন কে কারা কোন কোনো হয় হয় হলো হল হয়েছে করে করা তৈরি বলো বলুন বলেন বুঝিয়ে বুঝাও দাও দিন সম্পর্কে নিয়ে আমাকে আমায় এর এটা এটি এই সেই কাজ ও এবং বা মানে আসলে'.split(' '),
+)
+
+/** The key words of a question, for an encyclopedia search: "ব্ল্যাক হোল কীভাবে তৈরি হয়?" → "ব্ল্যাক হোল". */
+export function keywordQuery(text: string): string {
+  const words = text
+    .replace(/[?？!.,;:।"“”'‘’()[\]]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+  const kept = words.filter((w) => !STOP_EN.has(w.toLowerCase()) && !STOP_BN.has(w))
+  return (kept.length ? kept : words).join(' ').slice(0, 200)
+}
+
+/** Two result lists woven together, first list first, without repeats, up to `max`. */
+export function weave(a: WikiPage[], b: WikiPage[], max: number): WikiPage[] {
+  const out: WikiPage[] = []
+  for (let i = 0; i < Math.max(a.length, b.length) && out.length < max; i++) {
+    for (const p of [a[i], b[i]]) if (p && out.length < max && !out.some((o) => o.url === p.url)) out.push(p)
+  }
+  return out
+}

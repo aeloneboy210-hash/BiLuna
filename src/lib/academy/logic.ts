@@ -182,6 +182,16 @@ export function parseExplore(text: string, sourceCount: number): Explore | null 
   }
 }
 
+/** Only the encyclopedia pages the explanation actually used are shown, numbered again from 1. */
+export function keepCited(e: Explore, pages: WikiPage[]): { explore: Explore; sources: WikiPage[] } {
+  const used = [...new Set(e.parts.flatMap((p) => p.sources))].sort((a, b) => a - b)
+  const renumber = new Map(used.map((n, i) => [n, i + 1]))
+  return {
+    explore: { ...e, parts: e.parts.map((p) => ({ ...p, sources: p.sources.map((n) => renumber.get(n) as number) })) },
+    sources: used.map((n) => pages[n - 1]),
+  }
+}
+
 export function parsePaperExplain(text: string): PaperExplain | null {
   const j = readJson(text)
   if (!j) return null

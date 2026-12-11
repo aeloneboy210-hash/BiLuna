@@ -1,6 +1,6 @@
 import 'server-only'
 import type { Lang } from '@/lib/i18n/lang'
-import { CONTACT, parseWiki, parseWork, parseWorks, wikiUrl, workUrl, worksUrl, type Paper, type PaperSort, type WikiPage } from './sources'
+import { CONTACT, keywordQuery, parseWiki, parseWork, parseWorks, weave, wikiUrl, workUrl, worksUrl, type Paper, type PaperSort, type WikiPage } from './sources'
 
 /** Reading OpenAlex and Wikipedia from BiLuna's server. A failure returns null, never made-up results. */
 
@@ -28,11 +28,22 @@ export async function getPaper(id: string): Promise<Paper | null> {
   return body === null ? null : parseWork(body)
 }
 
+async function searchWiki(q: string, lang: Lang): Promise<WikiPage[] | null> {
+  const keys = keywordQuery(q)
+  const [whole, key] = await Promise.all([
+    getJson(wikiUrl(q, lang), 10_000),
+    keys && keys !== q ? getJson(wikiUrl(keys, lang), 10_000) : Promise.resolve(null),
+  ])
+  if (whole === null && key === null) return null
+  // Bangla search finds pages by their key words far better than by a whole question; English is the other way round.
+  const a = whole === null ? [] : parseWiki(whole, lang)
+  const b = key === null ? [] : parseWiki(key, lang)
+  return lang === 'bn' ? weave(b, a, 4) : weave(a, b, 4)
+}
+
 /** Encyclopedia pages for a topic: Bangla Wikipedia first for Bangla, then English when it has nothing. */
 export async function wikiPages(q: string, lang: Lang): Promise<WikiPage[] | null> {
-  const first = await getJson(wikiUrl(q, lang), 10_000)
-  const pages = first === null ? null : parseWiki(first, lang)
+  const pages = await searchWiki(q, lang)
   if (lang === 'en' || (pages && pages.length > 0)) return pages
-  const en = await getJson(wikiUrl(q, 'en'), 10_000)
-  return en === null ? pages : parseWiki(en, 'en')
+  return (await searchWiki(q, 'en')) ?? pages
 }

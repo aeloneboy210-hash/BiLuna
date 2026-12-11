@@ -23,6 +23,7 @@ import {
   type Ideas,
   type Lesson,
   type PaperExplain,
+  keepCited,
 } from './logic'
 import { cleanQuery, workId, type Paper, type PaperSort, type WikiPage } from './sources'
 
@@ -56,12 +57,13 @@ export async function runExplore(topic: string, level: string, context: string |
   const stop = await before(ask, spend)
   if (stop) return stop
   const lang = answerLang(ask, site)
-  const sources = ((await wikiPages(ctx ? `${ctx} ${ask}`.slice(0, 200) : ask, lang)) ?? []).slice(0, 3)
-  const req = exploreRequest(ask, parseLevel(level), lang, sources, ctx)
+  const found = ((await wikiPages(ctx ? `${ctx} ${ask}`.slice(0, 200) : ask, lang)) ?? []).slice(0, 4)
+  const req = exploreRequest(ask, parseLevel(level), lang, found, ctx)
   const r = await askAi(req.system, req.user)
   if (!r.ok) return { ok: false, error: r.error }
-  const explore = parseExplore(r.text, sources.length)
-  if (!explore) return { ok: false, error: 'error' }
+  const parsed = parseExplore(r.text, found.length)
+  if (!parsed) return { ok: false, error: 'error' }
+  const { explore, sources } = keepCited(parsed, found)
   return { ok: true, explore, sources, lang }
 }
 
