@@ -54,6 +54,8 @@ export async function deleteAccount(_prev: DeleteState, formData: FormData): Pro
   if (String(formData.get('confirm') ?? '').trim() !== 'DELETE') return { error: dict.account.deleteConfirm }
   const supabase = await createClient()
   if (!supabase) return { error: dict.account.deleteFailed }
+  // Kept in the protected history (which outlives the account, without the person's details).
+  await supabase.rpc('log_my_action', { p_action: 'account_deleted' })
   const { error } = await supabase.rpc('delete_my_account')
   if (error) return { error: dict.account.deleteFailed }
   // The login no longer exists; clear the cookies it left behind.

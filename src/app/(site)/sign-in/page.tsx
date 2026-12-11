@@ -12,7 +12,7 @@ const link = 'font-semibold text-brand underline-offset-4 hover:underline'
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { dict } = await getDict()
-  const { demo, auth } = await searchParams
+  const { demo, auth, idle } = await searchParams
   const notice =
     demo === 'notReady'
       ? dict.signIn.tryNotReady
@@ -22,7 +22,9 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           ? dict.auth.googleFailed
           : auth === 'link'
             ? dict.auth.linkFailed
-            : null
+            : idle === '1'
+              ? dict.security.sessions.idle
+              : null
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">

@@ -10,6 +10,7 @@ import { Suspense } from 'react'
 import { DemoBanner } from '@/components/DemoBanner'
 import { NavLoader } from '@/components/NavLoader'
 import { getSession } from '@/lib/auth/session'
+import { IdleSignOut } from '@/components/security/IdleSignOut'
 import { getDict } from '@/lib/i18n/server'
 import { getA11y } from '@/lib/a11y/server'
 import { a11yClasses } from '@/lib/a11y/prefs'
@@ -40,6 +41,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
         </a>
         {session?.isDemo ? <DemoBanner text={dict.banner} /> : null}
         {children}
+        {session && !session.needsTwoStep ? <IdleSignOut /> : null}
         <Suspense fallback={null}>
           <NavLoader label={dict.nav.loading} />
         </Suspense>

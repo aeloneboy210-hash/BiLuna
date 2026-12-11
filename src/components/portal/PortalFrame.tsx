@@ -125,6 +125,9 @@ export function PortalFrame({ session, dict, lang, children }: { session: Sessio
           <Link href="/terms" className="font-semibold hover:text-ink">
             {dict.legal.terms}
           </Link>
+          <Link href="/account/privacy" className="font-semibold hover:text-ink">
+            {dict.security.link.title}
+          </Link>
         </p>
       </div>
     </div>

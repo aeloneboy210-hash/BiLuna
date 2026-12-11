@@ -23,6 +23,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             <Link href="/terms" className="inline-flex min-h-11 items-center hover:text-ink">
               {dict.legal.terms}
             </Link>
+            <Link href="/security" className="inline-flex min-h-11 items-center hover:text-ink">
+              {dict.security.page.title}
+            </Link>
           </nav>
         </div>
       </footer>

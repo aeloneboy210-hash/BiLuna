@@ -1,5 +1,6 @@
 import type { Lang } from './lang'
 import { academyBn, academyEn } from './academy-dict'
+import { securityBn, securityEn } from './security-dict'
 import { officialBn, officialEn } from './official-dict'
 import { pharmacyBn, pharmacyEn } from './pharmacy-dict'
 
@@ -162,7 +163,7 @@ const en = {
       'Your messages are sent to an AI service to write the answers. BiLuna never sells your data.',
     ],
     agree: 'I have read and agree to the Terms of Use and the Privacy Policy.',
-    age: 'I am 18 or older, or a parent or guardian using BiLuna for my child.',
+    age: 'I am 18 or older — or I am under 18 and my parent or guardian has agreed to me using BiLuna (or is using it for me).',
     start: 'Start using BiLuna',
     starting: 'Starting…',
     needBoth: 'Please tick both boxes to continue.',
@@ -1212,6 +1213,7 @@ const en = {
   },
   pharmacy: pharmacyEn,
   academy: academyEn,
+  security: securityEn,
   official: officialEn,
 }
 
@@ -1376,7 +1378,7 @@ const bn: Dictionary = {
       'উত্তর লিখতে আপনার মেসেজ একটি এআই সেবায় পাঠানো হয়। বিলুনা কখনো আপনার তথ্য বিক্রি করে না।',
     ],
     agree: 'আমি ব্যবহারের শর্তাবলি ও গোপনীয়তা নীতি পড়েছি এবং সম্মতি দিচ্ছি।',
-    age: 'আমার বয়স ১৮ বা তার বেশি, অথবা আমি সন্তানের জন্য ব্যবহার করা বাবা-মা বা অভিভাবক।',
+    age: 'আমার বয়স ১৮ বা তার বেশি — অথবা আমার বয়স ১৮-র কম এবং আমার বাবা-মা বা অভিভাবক আমাকে বিলুনা ব্যবহারের সম্মতি দিয়েছেন (বা আমার হয়ে ব্যবহার করছেন)।',
     start: 'বিলুনা ব্যবহার শুরু করুন',
     starting: 'শুরু হচ্ছে…',
     needBoth: 'চালিয়ে যেতে দুটি ঘরেই টিক দিন।',
@@ -2422,6 +2424,7 @@ const bn: Dictionary = {
   },
   pharmacy: pharmacyBn,
   academy: academyBn,
+  security: securityBn,
   official: officialBn,
 }
 

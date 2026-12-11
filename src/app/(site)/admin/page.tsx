@@ -12,6 +12,9 @@ import { formatDhaka, formatDay } from '@/lib/ui/dhaka-time'
 import { pharmacistApplications, pharmacyApplications, type PharmacistApplicant, type PharmacyApplicant } from '@/lib/pharmacy/store'
 
 import { OfficialDataCard } from '@/components/admin/OfficialDataCard'
+import { AuditCheck } from '@/components/security/AuditCheck'
+import { TwoStep } from '@/components/security/TwoStep'
+import { auditRecent, isAdminAccount } from '@/lib/security/store'
 import { copies } from '@/lib/dgda/store'
 
 const PCB_URL = 'https://pcb.portal.gov.bd'
@@ -22,11 +25,29 @@ export const dynamic = 'force-dynamic'
 
 /** The owner's check of healthcare professionals. Anyone else gets "not found": the database refuses them the list. */
 export default async function AdminPage() {
-  await requireSignedIn()
+  const session = await requireSignedIn()
   const list = await doctorApplications()
-  if (!list) notFound()
-  const [pharmacists, pharmacies, copyList] = await Promise.all([pharmacistApplications(), pharmacyApplications(), copies()])
+  if (!list) {
+    // The owner's account signed in without two-step sign-in: the database refuses admin work until it is on.
+    if (!session.isDemo && (await isAdminAccount())) {
+      const { dict } = await getDict()
+      const ts = dict.security
+      return (
+        <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+          <h1 className="text-3xl font-bold">🛡️ {ts.admin.gateTitle}</h1>
+          <Notice>{ts.admin.gateIntro}</Notice>
+          <Card className="flex flex-col gap-3 p-6">
+            <h2 className="text-xl font-bold">{ts.twoStep.title}</h2>
+            <TwoStep t={ts} on={session.twoStep} demo={false} />
+          </Card>
+        </div>
+      )
+    }
+    notFound()
+  }
+  const [pharmacists, pharmacies, copyList, audit] = await Promise.all([pharmacistApplications(), pharmacyApplications(), copies(), auditRecent(50)])
   const { dict, lang } = await getDict()
+  const ta = dict.security.admin
   const tp = dict.pharmacy.admin
   const to = dict.official.admin
   const copyRow = (name: 'dgda_register' | 'dgda_alerts') => {
@@ -110,6 +131,40 @@ export default async function AdminPage() {
               </li>
             ))}
           </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="g-audit" className="flex flex-col gap-3 border-t border-line pt-6">
+        <h2 id="g-audit" className="text-2xl font-bold">
+          📜 {ta.auditTitle}
+        </h2>
+        <p className="text-sm text-body">{ta.auditIntro}</p>
+        <AuditCheck t={ta} />
+        {(audit ?? []).length === 0 ? (
+          <Card className="p-5 text-body">{ta.none}</Card>
+        ) : (
+          <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+            <table className="w-full min-w-[32rem] text-left text-sm">
+              <thead className="bg-soft text-xs text-muted uppercase">
+                <tr>
+                  <th className="px-3 py-2">{ta.when}</th>
+                  <th className="px-3 py-2">{ta.who}</th>
+                  <th className="px-3 py-2">{ta.what}</th>
+                  <th className="px-3 py-2">{ta.about}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(audit ?? []).map((a) => (
+                  <tr key={a.id} className="border-t border-line">
+                    <td className="px-3 py-2 whitespace-nowrap text-muted">{when(a.at)}</td>
+                    <td className="px-3 py-2">{dict.security.history.roles[a.role as keyof typeof dict.security.history.roles] ?? a.role}</td>
+                    <td className="px-3 py-2 text-ink">{dict.security.history.actions[a.action] ?? a.action}</td>
+                    <td className="px-3 py-2 text-body">{a.subjectName ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>

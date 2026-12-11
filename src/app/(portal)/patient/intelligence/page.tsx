@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { ProfileForm } from '@/components/intelligence/ProfileForm'
 import { Icon } from '@/components/ui/Icon'
 import { requirePortal } from '@/lib/auth/require-portal'
-import { isAdmin } from '@/lib/doctor/store'
+import { isAdminAccount } from '@/lib/security/store'
 import { getDict } from '@/lib/i18n/server'
 import { formatDhaka } from '@/lib/ui/dhaka-time'
 import { CAPABILITY_GROUPS, type CapabilityStatus } from '@/lib/intelligence/capabilities'
@@ -35,7 +35,7 @@ function Section({ title, intro, children }: { title: string; intro?: string; ch
 export default async function IntelligencePage() {
   const session = await requirePortal('patient')
   // The build-progress map is for the owner only; patients and doctors never see it.
-  const owner = !session.isDemo && (await isAdmin())
+  const owner = !session.isDemo && (await isAdminAccount())
   const { dict, lang } = await getDict()
   const t = dict.intelligence
 

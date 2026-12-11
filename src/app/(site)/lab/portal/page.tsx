@@ -9,7 +9,7 @@ import { getDict } from '@/lib/i18n/server'
 
 export const metadata: Metadata = { title: 'Test portal', robots: { index: false } }
 
-const FAKE: Session = { role: 'patient', displayName: 'Test Patient', isDemo: true, consented: true, lang: null }
+const FAKE: Session = { role: 'patient', displayName: 'Test Patient', isDemo: true, consented: true, lang: null, twoStep: false, needsTwoStep: false }
 
 /** Preview links only: the patient menu, the Emergency button and the Features grid, with no sign-in. */
 export default async function LabPortalPage() {

@@ -12,6 +12,10 @@ export type Session = {
   consented: boolean
   /** The language saved on the account, if they chose one. */
   lang: 'en' | 'bn' | null
+  /** Two-step sign-in is on for this account. */
+  twoStep: boolean
+  /** Two-step sign-in is on but this sign-in has not given its code yet: only the code page may open. */
+  needsTwoStep: boolean
 }
 
 /**
@@ -34,6 +38,9 @@ export const getSession = cache(async (): Promise<Session | null> => {
     .maybeSingle()
 
   if (!profile || !isRole(profile.role)) return null
+  // aal1 = password (or Google) only; aal2 = also the authenticator code. nextLevel aal2 means a code is due.
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+  const twoStep = aal?.nextLevel === 'aal2'
   return {
     role: profile.role,
     displayName: String(profile.display_name),
@@ -41,6 +48,8 @@ export const getSession = cache(async (): Promise<Session | null> => {
     // Agreed to the current terms (a new version asks again). Demo accounts always count as agreed.
     consented: profile.is_demo === true || (profile.consented_at != null && profile.consent_version === CONSENT_VERSION),
     lang: profile.lang === 'bn' || profile.lang === 'en' ? profile.lang : null,
+    twoStep,
+    needsTwoStep: twoStep && aal?.currentLevel !== 'aal2',
   }
 })
 

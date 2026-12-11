@@ -6,6 +6,7 @@ import { getProfile } from '@/lib/intelligence/store'
 import { dhakaDay, dhakaTime, scheduleForDay } from '@/lib/medicine/logic'
 import { listHelpers, listMedicines, listPurchases, myInvites, myUsername, peopleIHelp, recentDoseLogs } from '@/lib/medicine/store'
 import { officialPart } from '@/lib/dgda/part'
+import { logHelperView } from '@/lib/security/store'
 import { listPharmacies, myPharmacistStatus, myPharmacy, myQuestions, myRequests } from '@/lib/pharmacy/store'
 
 export const metadata: Metadata = { title: 'BiLuna Medicine' }
@@ -34,6 +35,8 @@ export default async function MedicinePage() {
   // The people this person helps: their medicines and today's doses (the database allows only this).
   const helping = await Promise.all(
     helped.slice(0, 5).map(async (person) => {
+      // Written to that person's history (once a day): they can see who looked at their medicines.
+      await logHelperView(person.patientId).catch(() => undefined)
       const [meds, theirLogs] = await Promise.all([listMedicines(person.patientId), recentDoseLogs(1, person.patientId)])
       return { person, schedule: scheduleForDay(meds, theirLogs, today) }
     }),
