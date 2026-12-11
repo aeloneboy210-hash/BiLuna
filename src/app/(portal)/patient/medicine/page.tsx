@@ -5,6 +5,7 @@ import { getDict } from '@/lib/i18n/server'
 import { getProfile } from '@/lib/intelligence/store'
 import { dhakaDay, dhakaTime, scheduleForDay } from '@/lib/medicine/logic'
 import { listHelpers, listMedicines, listPurchases, myInvites, myUsername, peopleIHelp, recentDoseLogs } from '@/lib/medicine/store'
+import { officialPart } from '@/lib/dgda/part'
 import { listPharmacies, myPharmacistStatus, myPharmacy, myQuestions, myRequests } from '@/lib/pharmacy/store'
 
 export const metadata: Metadata = { title: 'BiLuna Medicine' }
@@ -29,6 +30,7 @@ export default async function MedicinePage() {
     myPharmacy(),
   ])
   const today = dhakaDay()
+  const official = await officialPart(dict.official, medicines, today)
   // The people this person helps: their medicines and today's doses (the database allows only this).
   const helping = await Promise.all(
     helped.slice(0, 5).map(async (person) => {
@@ -44,6 +46,7 @@ export default async function MedicinePage() {
       logs={logs}
       purchases={purchases}
       family={{ username, helpers, invites, helping }}
+      official={official}
       pharmacy={{
         t: dict.pharmacy,
         danger: dict.health.danger,

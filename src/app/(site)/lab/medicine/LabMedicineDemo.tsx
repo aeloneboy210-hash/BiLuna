@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { MedicineHandlersContext, type MedicineHandlers } from '@/components/medicine/MedicineClient'
-import { MedicineView } from '@/components/medicine/MedicineView'
+import { MedicineView, type OfficialPart } from '@/components/medicine/MedicineView'
 import { PharmacyHandlersContext } from '@/components/pharmacy/handlers'
 import { LAB_PHARMACIES, makeLabPharmacy } from '@/components/pharmacy/lab-pharmacy'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
@@ -18,6 +18,7 @@ import type { Helper, Invite } from '@/lib/medicine/store'
  */
 export function LabMedicineDemo({
   t,
+  official,
   pt,
   danger,
   lang,
@@ -27,6 +28,7 @@ export function LabMedicineDemo({
   allergies,
 }: {
   t: Dictionary['medicine']
+  official: OfficialPart
   pt: Dictionary['pharmacy']
   danger: Dictionary['health']['danger']
   lang: Lang
@@ -251,6 +253,7 @@ export function LabMedicineDemo({
           logs={logs}
           purchases={purchases}
           family={family}
+          official={official}
           pharmacy={{
             t: pt,
             danger,

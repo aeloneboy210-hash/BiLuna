@@ -31,6 +31,8 @@ import type { Pharmacy } from '@/lib/medicine/pharmacies'
 import type { Restorable } from '@/lib/medicine/backup'
 import { Icon } from '@/components/ui/Icon'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
+import type { Alert } from '@/lib/dgda/logic'
+import { officialCheck, OfficialCheckResult, type OfficialCheck } from './Official'
 import { brandsIn } from '@/lib/medicine/brands'
 import { canQueue, enqueue, parseQueue, QUEUE_KEY } from '@/lib/medicine/offline'
 import { authenticityCheck, dhakaDay, DOSE_STATUSES, PACK_CONCERNS, type AuthStatus, type DoseStatus, type Medicine } from '@/lib/medicine/logic'
@@ -448,20 +450,42 @@ const AUTH_STYLE: Record<AuthStatus, string> = {
 }
 
 /** "Is my medicine genuine?" Runs in the browser; nothing typed here is sent or saved. */
-export function AuthenticityCheck({ t, today }: { t: T; today: string }) {
+export function AuthenticityCheck({ t, today, official }: { t: T; today: string; official?: { t: Dictionary['official']; alerts: Alert[] } }) {
   const [result, setResult] = useState<ReturnType<typeof authenticityCheck> | null>(null)
+  const [extra, setExtra] = useState<OfficialCheck | null>(null)
+  const [checking, setChecking] = useState(false)
 
   return (
     <div className="flex flex-col gap-4">
       <form
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault()
           const fd = new FormData(e.currentTarget)
           const get = (k: string) => String(fd.get(k) ?? '')
-          setResult(authenticityCheck({ regNo: get('regNo'), batch: get('batch'), expiry: get('expiry'), concerns: fd.getAll('concerns').map(String) }, today))
+          const base = authenticityCheck({ regNo: get('regNo'), batch: get('batch'), expiry: get('expiry'), concerns: fd.getAll('concerns').map(String) }, today)
+          setExtra(null)
+          if (!official) {
+            setResult(base)
+            return
+          }
+          setChecking(true)
+          const found = await officialCheck(get('regNo'), get('packName'), get('batch'), official.alerts)
+          setChecking(false)
+          setExtra(found)
+          // A batch in a recall, or a DAR number registered for another medicine, is a reason for concern; a DAR number
+          // found for this name is a data match only (never "verified").
+          const concern = !!found?.recalled || !!found?.nameMismatch
+          const matched = !concern && !!found?.darRows?.length && base.status !== 'suspicious'
+          setResult({ ...base, status: concern ? 'suspicious' : matched ? 'matched' : base.status })
         }}
         className="flex flex-col gap-4"
       >
+        {official ? (
+          <label className={labelClass}>
+            {official.t.dar.name}
+            <input name="packName" maxLength={80} autoComplete="off" className={inputClass} />
+          </label>
+        ) : null}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <label className={labelClass}>
             {t.authFields.regNo}
@@ -487,7 +511,7 @@ export function AuthenticityCheck({ t, today }: { t: T; today: string }) {
         </fieldset>
         <button type="submit" className={`${smallButton} self-start border-brand bg-brand px-6 text-on-brand hover:bg-aqua`}>
           <Icon name="search" className="h-4 w-4" />
-          {t.check}
+          {checking ? official?.t.register.searching : t.check}
         </button>
       </form>
       {result ? (
@@ -501,6 +525,7 @@ export function AuthenticityCheck({ t, today }: { t: T; today: string }) {
               ))}
             </ul>
           ) : null}
+          {official && extra ? <OfficialCheckResult t={official.t} result={extra} /> : null}
         </div>
       ) : null}
       <p className="text-sm font-semibold text-ink">{t.authNever}</p>

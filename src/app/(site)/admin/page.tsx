@@ -11,6 +11,10 @@ import { getDict } from '@/lib/i18n/server'
 import { formatDhaka } from '@/lib/ui/dhaka-time'
 import { pharmacistApplications, pharmacyApplications, type PharmacistApplicant, type PharmacyApplicant } from '@/lib/pharmacy/store'
 
+import { OfficialDataCard } from '@/components/admin/OfficialDataCard'
+import { copies } from '@/lib/dgda/store'
+import { formatDay } from '@/components/medicine/Official'
+
 const PCB_URL = 'https://pcb.portal.gov.bd'
 const DGDA_URL = 'https://dgda.gov.bd'
 
@@ -22,9 +26,14 @@ export default async function AdminPage() {
   await requireSignedIn()
   const list = await doctorApplications()
   if (!list) notFound()
-  const [pharmacists, pharmacies] = await Promise.all([pharmacistApplications(), pharmacyApplications()])
+  const [pharmacists, pharmacies, copyList] = await Promise.all([pharmacistApplications(), pharmacyApplications(), copies()])
   const { dict, lang } = await getDict()
   const tp = dict.pharmacy.admin
+  const to = dict.official.admin
+  const copyRow = (name: 'dgda_register' | 'dgda_alerts') => {
+    const c = copyList.find((x) => x.name === name)
+    return c ? to.copied.replace('{date}', formatDay(c.copiedAt, lang)).replace('{n}', c.rows.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-US')) : to.never
+  }
   const t = dict.admin
   const groups: { key: 'pending' | 'approved' | 'rejected'; title: string }[] = [
     { key: 'pending', title: t.waiting },
@@ -60,6 +69,14 @@ export default async function AdminPage() {
           </section>
         )
       })}
+
+      <section aria-labelledby="g-official" className="flex flex-col gap-3 border-t border-line pt-6">
+        <h2 id="g-official" className="text-2xl font-bold">
+          🏛️ {to.title}
+        </h2>
+        <p className="text-sm text-body">{to.intro}</p>
+        <OfficialDataCard t={to} rows={{ register: copyRow('dgda_register'), alerts: copyRow('dgda_alerts') }} />
+      </section>
 
       <section aria-labelledby="g-pharmacists" className="flex flex-col gap-3 border-t border-line pt-6">
         <h2 id="g-pharmacists" className="text-2xl font-bold">

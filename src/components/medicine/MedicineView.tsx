@@ -3,6 +3,9 @@ import { AskLink, AskMedicine, AuthenticityCheck, DoseButtons, MedicineActions, 
 import { FamilyHelper, type Family } from './FamilyHelper'
 import { OfflineSupport } from './OfflineSupport'
 import { PharmacyFinder } from './PharmacyFinder'
+import { formatDay, OfficialAlerts, RegisterBadge, RegisterSearch } from './Official'
+import { alertMatches, type Alert, type RegisterStatus } from '@/lib/dgda/logic'
+import type { Copy } from '@/lib/dgda/store'
 import { AskPharmacist } from '@/components/pharmacy/AskPharmacist'
 import { SendToPharmacy } from '@/components/pharmacy/SendToPharmacy'
 import { medicineLines, type MyQuestion, type MyRequest, type PharmacyChoice } from '@/lib/pharmacy/logic'
@@ -52,6 +55,14 @@ export type PharmacyPart = {
   deskLinks: { pharmacist: string; pharmacy: string }
 }
 
+/** Official DGDA data: the register check for each medicine, recalls and safety alerts, and when each was copied. */
+export type OfficialPart = {
+  t: Dictionary['official']
+  register: Record<string, RegisterStatus>
+  alerts: Alert[]
+  copies: Copy[]
+}
+
 /** The whole Medicine page from plain data, so a preview page can show it with made-up medicines. */
 export function MedicineView({
   t,
@@ -64,6 +75,7 @@ export function MedicineView({
   nowHm,
   family,
   pharmacy,
+  official,
   offline = false,
 }: {
   t: Dictionary['medicine']
@@ -73,6 +85,7 @@ export function MedicineView({
   purchases: Purchase[]
   family: Family
   pharmacy: PharmacyPart
+  official: OfficialPart
   /** Turn on offline use (the real page only). */
   offline?: boolean
   allergies: string | null
@@ -116,12 +129,21 @@ export function MedicineView({
         return tn.safety.replace('{n}', num(n.count))
     }
   }
+  const recallMatches = alertMatches(medicines, official.alerts, today)
+  const copyOf = (name: Copy['name']) => official.copies.find((c) => c.name === name)
+  const registerCopy = copyOf('dgda_register')
+  const alertsCopy = copyOf('dgda_alerts')
+  const registerCopied = registerCopy
+    ? official.t.register.copied.replace('{n}', num(registerCopy.rows)).replace('{date}', formatDay(registerCopy.copiedAt, lang))
+    : null
+  const alertsCopied = alertsCopy ? official.t.alerts.copied.replace('{n}', num(alertsCopy.rows)).replace('{date}', formatDay(alertsCopy.copiedAt, lang)) : null
   const urgent = (n: MedNotice) => n.kind === 'due' || n.kind === 'empty' || n.kind === 'safety'
   const jumps: [string, string][] = [
     ['alerts', t.notices.title],
     ['today', t.todayTitle],
     ['list', t.listTitle],
     ['safety', t.safetyTitle],
+    ['recalls', official.t.alerts.title],
     ['family', t.helpers.title],
     ['costs', t.costs.title],
     ['prices', t.prices.title],
@@ -186,6 +208,12 @@ export function MedicineView({
           </span>
           <span className="text-xs text-body">{t.next.reminder}</span>
         </div>
+        {recallMatches.length ? (
+          <a href="#recalls" className="flex gap-3 rounded-xl border-2 border-danger bg-danger/10 px-3 py-2.5 text-sm font-semibold text-ink">
+            <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
+            {official.t.alerts.yourMatch.replace('{product}', recallMatches[0].alert.product).replace('{name}', recallMatches[0].medicineName)} →
+          </a>
+        ) : null}
         {alerts.length ? (
           <ul className="flex flex-col gap-2">
             {alerts.map((n, i) => (
@@ -261,6 +289,7 @@ export function MedicineView({
                     </span>
                     {m.ingredient ? <span className="text-sm text-body">{m.ingredient}</span> : null}
                   </div>
+                  <RegisterBadge t={official.t.register} status={official.register[m.id]} />
                   {m.instructions ? (
                     <div className="rounded-xl bg-soft px-3 py-2">
                       <span className="block text-xs font-semibold text-muted">{t.asWritten}</span>
@@ -342,6 +371,10 @@ export function MedicineView({
           </p>
         ) : null}
         {togetherQuestion ? <AskLink question={togetherQuestion} label={t.askTogether} /> : null}
+      </Section>
+
+      <Section id="recalls" title={official.t.alerts.title} intro={official.t.alerts.intro} icon="alert">
+        <OfficialAlerts t={official.t.alerts} alerts={official.alerts} matches={recallMatches} copied={alertsCopied} lang={lang} />
       </Section>
 
       <Section id="family" title={t.helpers.title} intro={t.helpers.intro} icon="users">
@@ -460,7 +493,8 @@ export function MedicineView({
       </Section>
 
       <Section id="genuine" title={t.authTitle} intro={t.authIntro} icon="search">
-        <AuthenticityCheck t={t} today={today} />
+        <AuthenticityCheck t={t} today={today} official={{ t: official.t, alerts: official.alerts }} />
+        <RegisterSearch t={official.t.register} copied={registerCopied} />
       </Section>
 
       <Section id="history" title={t.historyTitle} intro={t.historyIntro} icon="book">

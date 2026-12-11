@@ -1,4 +1,5 @@
 import type { Lang } from './lang'
+import { officialBn, officialEn } from './official-dict'
 import { pharmacyBn, pharmacyEn } from './pharmacy-dict'
 
 const en = {
@@ -928,7 +929,7 @@ const en = {
       suspicious: 'Potentially suspicious',
     },
     authExplain: {
-      verified: 'Only when an official check supports exactly this. BiLuna is not connected to an official database yet, so it never shows this.',
+      verified: 'Only when an official check confirms this exact pack. BiLuna checks a copy of the DGDA register, which can only show that a name or number is registered, so it never shows this.',
       matched: 'The details match a record, but a data match does not prove the medicine is genuine.',
       unavailable: 'BiLuna could not get a reliable confirmation. Nothing looks wrong from what you typed, but that is not proof.',
       suspicious: 'Please confirm with a pharmacist or with DGDA before taking it.',
@@ -969,8 +970,6 @@ const en = {
     laterTitle: 'Coming later',
     laterIntro: 'These parts of BiLuna Medicine are on the roadmap. They need official data or checked partners first.',
     laterItems: [
-      'Checking medicines against the DGDA database',
-      'Official recall and safety warnings',
       'Official medicine prices and stock at pharmacies',
       'Sharing your medicine list with a hospital',
     ],
@@ -1211,6 +1210,7 @@ const en = {
     yesterday: 'yesterday',
   },
   pharmacy: pharmacyEn,
+  official: officialEn,
 }
 
 export type Dictionary = typeof en
@@ -2138,7 +2138,7 @@ const bn: Dictionary = {
       suspicious: 'সন্দেহজনক হতে পারে',
     },
     authExplain: {
-      verified: 'শুধু তখনই, যখন সরকারি যাচাই ঠিক এটাই নিশ্চিত করে। বিলুনা এখনো কোনো সরকারি ডেটাবেসের সাথে যুক্ত নয়, তাই এটি কখনো দেখায় না।',
+      verified: 'শুধু তখনই, যখন সরকারি যাচাই ঠিক এই প্যাকেটটি নিশ্চিত করে। বিলুনা ডিজিডিএ নিবন্ধনের একটি কপির সঙ্গে মেলায়, যা শুধু দেখাতে পারে কোনো নাম বা নম্বর নিবন্ধিত কি না, তাই এটি কখনো দেখায় না।',
       matched: 'তথ্য একটি রেকর্ডের সাথে মিলেছে, কিন্তু তথ্য মেলা মানেই ওষুধটি আসল তা প্রমাণ হয় না।',
       unavailable: 'বিলুনা নির্ভরযোগ্য নিশ্চয়তা পায়নি। আপনি যা লিখেছেন তাতে কোনো সমস্যা দেখা যাচ্ছে না, তবে এটি প্রমাণ নয়।',
       suspicious: 'খাওয়ার আগে একজন ফার্মাসিস্ট বা ডিজিডিএ-এর কাছ থেকে নিশ্চিত হয়ে নিন।',
@@ -2179,8 +2179,6 @@ const bn: Dictionary = {
     laterTitle: 'পরে আসছে',
     laterIntro: 'বিলুনা মেডিসিনের এই অংশগুলো রোডম্যাপে আছে। আগে সরকারি তথ্য বা যাচাই করা সহযোগী লাগবে।',
     laterItems: [
-      'ডিজিডিএ ডেটাবেসের সাথে ওষুধ যাচাই',
-      'সরকারি রিকল ও নিরাপত্তা সতর্কতা',
       'ফার্মেসিতে ওষুধের সরকারি দাম ও মজুদ',
       'হাসপাতালের সাথে ওষুধের তালিকা শেয়ার',
     ],
@@ -2421,6 +2419,7 @@ const bn: Dictionary = {
     yesterday: 'গতকাল',
   },
   pharmacy: pharmacyBn,
+  official: officialBn,
 }
 
 export const dictionaries: Record<Lang, Dictionary> = { en, bn }
