@@ -78,6 +78,14 @@ describe('the DGDA register copy', () => {
     expect(other.kind === 'found' && other.strengthMatched).toBe(false)
   })
 
+  it('prefers the product with exactly the same strength and ingredient', () => {
+    const rows = [row({ generic: 'Caffeine + Paracetamol 65 mg + 500 mg' }), row({ generic: 'Paracetamol 500 mg' })]
+    const s = registerStatus('Napa', '500 mg', rows, 'Paracetamol')
+    expect(s.kind === 'found' && s.best.generic).toBe('Paracetamol 500 mg')
+    const plus = registerStatus('Napa', '500/65 mg', rows, 'Paracetamol + Caffeine')
+    expect(plus.kind === 'found' && plus.best.generic).toBe('Caffeine + Paracetamol 65 mg + 500 mg')
+  })
+
   it('similar, not found, and too short', () => {
     expect(registerStatus('Napa Ex', '', [row({ tradeName: 'Napa Extend', exact: false })])).toEqual({ kind: 'similar', names: ['Napa Extend'] })
     expect(registerStatus('Xyzzyq', '', [])).toEqual({ kind: 'notFound' })

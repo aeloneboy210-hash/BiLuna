@@ -49,11 +49,28 @@ export type RegisterStatus =
   /** Too short to check. */
   | { kind: 'skip' }
 
-export function registerStatus(name: string, strength: string, rows: RegisterRow[]): RegisterStatus {
+/**
+ * How well a registered product fits what the patient wrote: the same strength numbers (exactly, not just among more),
+ * and the same ingredient words. "Napa 500 mg, Paracetamol" fits "Paracetamol 500 mg" better than "Caffeine +
+ * Paracetamol 65 mg + 500 mg".
+ */
+function fit(r: Pick<RegisterRow, 'generic'>, strength: string, ingredient: string): number {
+  if (!strengthMatches(r.generic, strength)) return 0
+  const mine = new Set(strengthNumbers(strength))
+  const theirs = new Set(r.generic?.match(/\d+(?:\.\d+)?/g) ?? [])
+  let score = 2 + (mine.size === theirs.size ? 2 : 0)
+  const words = ingredient.toLowerCase().match(/[a-z]{4,}/g) ?? []
+  const generic = (r.generic ?? '').toLowerCase()
+  if (words.length && words.every((w) => generic.includes(w))) score += 1
+  return score
+}
+
+export function registerStatus(name: string, strength: string, rows: RegisterRow[], ingredient = ''): RegisterStatus {
   if (dgdaKey(name).length < 3) return { kind: 'skip' }
   const exact = uniqueRows(rows.filter((r) => r.exact))
   if (exact.length) {
-    const same = exact.find((r) => strengthMatches(r.generic, strength))
+    const ranked = exact.map((r) => ({ r, score: fit(r, strength, ingredient) })).sort((a, b) => b.score - a.score)
+    const same = ranked[0].score > 0 ? ranked[0].r : undefined
     const best = same ?? exact[0]
     return { kind: 'found', best: { tradeName: best.tradeName, generic: best.generic, form: best.form, company: best.company, dar: best.dar }, strengthMatched: !!same, others: exact.length - 1 }
   }

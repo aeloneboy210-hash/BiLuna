@@ -10,7 +10,7 @@ export async function officialPart(t: Dictionary['official'], medicines: Medicin
   const [rows, alerts, copyList] = await Promise.all([lookupMany(current.map((m) => m.name)), listAlerts(), copies()])
   const register: Record<string, RegisterStatus> = {}
   current.forEach((m, i) => {
-    register[m.id] = registerStatus(m.name, m.strength, rows[i] ?? [])
+    register[m.id] = registerStatus(m.name, m.strength, rows[i] ?? [], m.ingredient)
   })
   return { t, register, alerts, copies: copyList }
 }
