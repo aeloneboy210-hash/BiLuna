@@ -2,6 +2,7 @@ import 'server-only'
 import { google } from '@ai-sdk/google'
 import { APICallError, generateText } from 'ai'
 import { BusyError, cloudflareGenerate, cloudflareReady } from '@/lib/ai/cloudflare'
+import { brandNote } from '@/lib/medicine/brands'
 import type { Lang } from '@/lib/i18n/lang'
 import { bodyTag, extractBodyTag, guessOrgan, POINT_MARK } from '@/lib/body/chat-body'
 import { buildInstructions } from './instructions'
@@ -176,7 +177,9 @@ export async function askBiLuna(
   const { cards, later, rude } = plan
   // After BiLuna's first reply, answers go straight to the point: no comforting opener (tester feedback).
   const instructions = buildInstructions(lang, profile, knowledgeBlock(cards), later)
-  const notes = planNotes(plan, lang)
+  // Checked ingredients for the Bangladeshi brands the patient named, so the AI never guesses them.
+  const patientText = history.filter((m) => m.author === 'patient').slice(-4).map((m) => m.body).join('\n')
+  const notes = planNotes(plan, lang) + brandNote(patientText)
 
   try {
     // A failed first draft is written again once, with a note saying what was wrong.

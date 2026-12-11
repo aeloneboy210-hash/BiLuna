@@ -865,8 +865,8 @@ const en = {
     safetyNone: 'No possible concerns found in your list.',
     safetyDuplicate: 'Possible double dose: {ing} is in {list}. Taking both could mean too much {ing}.',
     safetyAllergy: 'Possible allergy: your profile lists "{allergy}", and it matches {list}.',
-    safetySameGroup: 'Possibly two medicines from the same group ({group}): {list}. Ask whether you need both.',
-    safetyAllergyGroup: 'Possible allergy: your profile lists "{allergy}", and {list} belongs to the same group ({group}). People allergic to one can react to others in the group.',
+    safetySameGroup: 'Possibly two medicines from the same group, {group}: {list}. Ask your doctor or pharmacist whether you need both.',
+    safetyAllergyGroup: 'Possible allergy: your profile lists "{allergy}", and {list} is in the same group, {group}. People allergic to one can react to others in the group.',
     groups: {
       penicillins: 'penicillin antibiotics',
       cephalosporins: 'cephalosporin antibiotics',
@@ -1851,8 +1851,8 @@ const bn: Dictionary = {
     safetyNone: 'আপনার তালিকায় সম্ভাব্য কোনো সমস্যা পাওয়া যায়নি।',
     safetyDuplicate: 'সম্ভাব্য দ্বিগুণ ডোজ: {ing} আছে {list}-এ। দুটোই খেলে {ing} বেশি হয়ে যেতে পারে।',
     safetyAllergy: 'সম্ভাব্য অ্যালার্জি: আপনার প্রোফাইলে "{allergy}" লেখা আছে, আর এটি {list}-এর সাথে মেলে।',
-    safetySameGroup: 'হয়তো একই গ্রুপের দুটি ওষুধ ({group}): {list}। দুটোই লাগবে কি না জিজ্ঞেস করুন।',
-    safetyAllergyGroup: 'সম্ভাব্য অ্যালার্জি: আপনার প্রোফাইলে "{allergy}" লেখা আছে, আর {list} একই গ্রুপের ({group})। একটিতে অ্যালার্জি থাকলে গ্রুপের অন্যগুলোতেও প্রতিক্রিয়া হতে পারে।',
+    safetySameGroup: 'হয়তো একই গ্রুপের দুটি ওষুধ, {group}: {list}। দুটোই লাগবে কি না ডাক্তার বা ফার্মাসিস্টকে জিজ্ঞেস করুন।',
+    safetyAllergyGroup: 'সম্ভাব্য অ্যালার্জি: আপনার প্রোফাইলে "{allergy}" লেখা আছে, আর {list} একই গ্রুপের, {group}। একটিতে অ্যালার্জি থাকলে গ্রুপের অন্যগুলোতেও প্রতিক্রিয়া হতে পারে।',
     groups: {
       penicillins: 'পেনিসিলিন অ্যান্টিবায়োটিক',
       cephalosporins: 'সেফালোস্পোরিন অ্যান্টিবায়োটিক',
