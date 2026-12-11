@@ -20,7 +20,7 @@ const describe = (r: Pick<RegisterRow, 'generic' | 'form' | 'company' | 'dar'>) 
   [r.generic, r.form, r.company, r.dar ? `DAR ${r.dar}` : null].filter(Boolean).join(' · ')
 
 /** Under each medicine on the list: what the DGDA register copy says about its name. */
-export function RegisterBadge({ t, status }: { t: O['register']; status: RegisterStatus | undefined }) {
+export function RegisterBadge({ t, status, lang }: { t: O['register']; status: RegisterStatus | undefined; lang: Lang }) {
   if (!status || status.kind === 'skip') return null
   if (status.kind === 'found') {
     return (
@@ -31,7 +31,7 @@ export function RegisterBadge({ t, status }: { t: O['register']; status: Registe
         <span className="break-words text-body">
           {status.best.tradeName} · {describe(status.best)}
         </span>
-        {status.others > 0 ? <span className="text-muted">{t.more.replace('{n}', String(status.others))}</span> : null}
+        {status.others > 0 ? <span className="text-muted">{t.more.replace('{n}', status.others.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-US'))}</span> : null}
       </div>
     )
   }
@@ -202,7 +202,7 @@ export function OfficialAlerts({ t, alerts, matches, copied, lang }: { t: O['ale
       )}
       {alerts.length > 5 && !all ? (
         <button type="button" onClick={() => setAll(true)} className="self-start text-sm font-semibold text-brand underline underline-offset-4">
-          {t.showAll.replace('{n}', String(alerts.length))}
+          {t.showAll.replace('{n}', alerts.length.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-US'))}
         </button>
       ) : null}
       {copied ? <p className="text-xs text-muted">{copied}</p> : null}

@@ -289,7 +289,7 @@ export function MedicineView({
                     </span>
                     {m.ingredient ? <span className="text-sm text-body">{m.ingredient}</span> : null}
                   </div>
-                  <RegisterBadge t={official.t.register} status={official.register[m.id]} />
+                  <RegisterBadge t={official.t.register} status={official.register[m.id]} lang={lang} />
                   {m.instructions ? (
                     <div className="rounded-xl bg-soft px-3 py-2">
                       <span className="block text-xs font-semibold text-muted">{t.asWritten}</span>
