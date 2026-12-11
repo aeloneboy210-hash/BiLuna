@@ -6,7 +6,7 @@ import { ACADEMY_TABS, type AcademyTab } from '@/lib/academy/tabs'
 import type { Item, Project } from '@/lib/academy/workspace'
 import type { Lang } from '@/lib/i18n/lang'
 import { LevelPicker, type DangerT, type T } from './common'
-import { Explorer } from './Explorer'
+import { AcademyChat } from './AcademyChat'
 import { Learn } from './Learn'
 import { Research } from './Research'
 import { Workspace } from './Workspace'
@@ -65,9 +65,9 @@ export function AcademyView({
           </button>
         ))}
       </div>
-      {tab !== 'workspace' ? <LevelPicker t={t} level={level} onChange={setLevel} /> : null}
+      {tab === 'research' || tab === 'learn' ? <LevelPicker t={t} level={level} onChange={setLevel} /> : null}
       <div id="panel-explore" role="tabpanel" aria-labelledby="tab-explore" hidden={tab !== 'explore'}>
-        <Explorer t={t} danger={danger} lang={lang} level={level} onDiscoveries={setDiscoveries} />
+        <AcademyChat t={t} danger={danger} lang={lang} onDiscoveries={setDiscoveries} />
       </div>
       <div id="panel-research" role="tabpanel" aria-labelledby="tab-research" hidden={tab !== 'research'}>
         <Research

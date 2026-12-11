@@ -5,12 +5,13 @@ import {
   asksForGhostwriting,
   cleanAsk,
   keepCited,
-  exploreRequest,
+  chatRequest,
   ideasRequest,
   lessonRequest,
   paperRequest,
   parseAnswerCheck,
-  parseExplore,
+  parseChat,
+  parseLevelChoice,
   parseIdeas,
   parseLesson,
   parseLevel,
@@ -113,11 +114,14 @@ describe('finding encyclopedia pages', () => {
     expect(weave([page(1), page(2)], [page(2), page(3)], 4).map((p) => p.title)).toEqual(['P1', 'P2', 'P3'])
     expect(weave([page(1), page(2), page(4)], [page(3)], 2).map((p) => p.title)).toEqual(['P1', 'P3'])
   })
-  it('shows only the pages an explanation used, renumbered', () => {
-    const e = { title: 'T', parts: [{ text: 'a', kind: 'established' as const, sources: [3] }, { text: 'b', kind: 'theory' as const, sources: [] }], related: [], next: [], connections: [] }
-    const r = keepCited(e, [page(1), page(2), page(3)])
-    expect(r.sources.map((p) => p.title)).toEqual(['P3'])
-    expect(r.explore.parts[0].sources).toEqual([1])
+  it('shows only the sources an answer used, renumbered', () => {
+    const part = (n: number[]) => ({ text: 't', why: '', kind: 'established' as const, sources: n })
+    const a = { level: 'medium' as const, levelWhy: '', best: part([3]), others: [part([])], parts: [{ text: 'b', kind: 'theory' as const, sources: [3, 1] }], related: [], next: [] }
+    const src = [1, 2, 3].map((n) => ({ kind: 'wiki' as const, title: `P${n}`, url: `https://en.wikipedia.org/wiki/P${n}`, lang: 'en' as const, text: '' }))
+    const r = keepCited(a, src)
+    expect(r.sources.map((p) => p.title)).toEqual(['P1', 'P3'])
+    expect(r.answer.best.sources).toEqual([2])
+    expect(r.answer.parts[0].sources).toEqual([2, 1])
   })
 })
 
@@ -159,11 +163,19 @@ describe('what the AI is asked', () => {
     expect(sharedRules('bn')).toMatch(/Bangla/)
     expect(sharedRules('bn')).toContain('আপনি')
   })
-  it('gives the explorer only the encyclopedia extracts it found, numbered', () => {
-    const r = exploreRequest('Why is the sky blue?', 'simple', 'en', [{ title: 'Rayleigh scattering', extract: 'x'.repeat(50), url: 'https://en.wikipedia.org/wiki/R', lang: 'en' }], null)
-    expect(r.user).toContain('[1] Rayleigh scattering (Wikipedia)')
-    expect(r.system).toMatch(/12-year-old/)
-    expect(exploreRequest('x y', 'advanced', 'en', [], 'Space').user).toMatch(/No encyclopedia pages/)
+  const wiki = { kind: 'wiki' as const, title: 'Rayleigh scattering', url: 'https://en.wikipedia.org/wiki/R', lang: 'en' as const, text: 'x'.repeat(50) }
+  const pap = { kind: 'paper' as const, title: 'Sky colour', url: 'https://doi.org/10.1/x', year: 2020, venue: 'J', authors: 'A B', text: 'Abstract text.' }
+  it('the chat works out the level itself unless the learner chose one', () => {
+    const auto = chatRequest('Why is the sky blue?', 'auto', 'en', [wiki, pap], [])
+    expect(auto.system).toMatch(/Decide the level from how the question is asked/)
+    expect(auto.system).toMatch(/Recommended answer first/)
+    expect(auto.system).toMatch(/Never invent a disagreement/)
+    expect(auto.user).toContain('[1] (Encyclopedia) Rayleigh scattering')
+    expect(auto.user).toContain('[2] (Research paper, 2020) Sky colour. Abstract: Abstract text.')
+    const chosen = chatRequest('x y', 'advanced', 'en', [], [{ q: 'What is light?', a: 'A wave.' }])
+    expect(chosen.system).toContain('The learner chose the level "advanced"')
+    expect(chosen.user).toContain('Earlier in this chat:\nQ: What is light?\nA: A wave.')
+    expect(chosen.user).toMatch(/No sources were found/)
   })
   it('explains a paper from its abstract only', () => {
     const r = paperRequest(paper, 'medium', 'en')
@@ -185,15 +197,28 @@ describe('checking what the AI gives back', () => {
   it('removes any link, web address or DOI the AI writes', () => {
     expect(aiText('See https://fake.org/paper and www.x.com or fake.org/a for 10.1234/abc more.')).toBe('See and or for more.')
   })
-  it('explorer: unknown kinds become speculation, bad source numbers are dropped', () => {
-    const e = parseExplore(
-      JSON.stringify({ title: 'Sky', parts: [{ text: 'Light scatters.', kind: 'established', sources: [1, 7, 1] }, { text: 'Guess.', kind: 'certain', sources: [] }], related: ['Light', ''], next: ['Why red sunsets?'] }),
+  it('chat: recommended answer required; bad kinds, levels and source numbers are fixed', () => {
+    const a = parseChat(
+      JSON.stringify({
+        level: 'genius',
+        levelWhy: 'school words',
+        best: { text: 'Blue light scatters most. https://made.up', why: 'Physics agrees.', kind: 'established', sources: [1, 9, 1] },
+        others: [{ text: 'It reflects the sea.', why: 'Myth.', kind: 'myth', sources: [] }, { text: '' }, { text: 'b' }, { text: 'c' }],
+        parts: [{ text: 'More.', kind: 'theory', sources: [2] }],
+        related: ['Light', ''],
+        next: ['Why are sunsets red?'],
+      }),
       2,
     )
-    expect(e?.parts[0]).toEqual({ text: 'Light scatters.', kind: 'established', sources: [1] })
-    expect(e?.parts[1].kind).toBe('speculation')
-    expect(e?.related).toEqual(['Light'])
-    expect(parseExplore('{"parts": []}', 1)).toBeNull()
+    expect(a?.level).toBe('medium')
+    expect(a?.best).toEqual({ text: 'Blue light scatters most.', why: 'Physics agrees.', kind: 'established', sources: [1] })
+    expect(a?.others).toHaveLength(2)
+    expect(a?.others[0].kind).toBe('speculation')
+    expect(a?.parts[0]).toEqual({ text: 'More.', kind: 'theory', sources: [2] })
+    expect(a?.related).toEqual(['Light'])
+    expect(parseChat('{"best": {"text": ""}}', 1)).toBeNull()
+    expect(parseLevelChoice('auto')).toBe('auto')
+    expect(parseLevelChoice('x')).toBe('medium')
   })
   it('paper explanation needs a summary', () => {
     expect(parsePaperExplain('{"summary": ""}')).toBeNull()

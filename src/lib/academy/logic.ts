@@ -11,7 +11,6 @@ export const KINDS = ['established', 'theory', 'debated', 'speculation'] as cons
 export type KnowledgeKind = (typeof KINDS)[number]
 
 export type ExplorePart = { text: string; kind: KnowledgeKind; sources: number[] }
-export type Explore = { title: string; parts: ExplorePart[]; related: string[]; next: string[]; connections: string[] }
 export type PaperExplain = { summary: string; question: string; method: string; findings: string; limits: string; terms: { term: string; meaning: string }[] }
 export type Idea = { text: string; why: string; papers: number[] }
 export type Ideas = { questions: Idea[]; gaps: Idea[]; conflicts: Idea[] }
@@ -51,22 +50,107 @@ Rules:
 - Reply with one JSON object only, exactly in the shape asked. No text before or after it.`
 }
 
-export function exploreRequest(topic: string, level: Level, lang: Lang, pages: WikiPage[], context: string | null) {
-  const extracts = pages.length
-    ? pages.map((p, i) => `[${i + 1}] ${p.title} (Wikipedia): ${p.extract}`).join('\n')
-    : '(No encyclopedia pages were found for this topic.)'
+/** A source the chat may cite: an encyclopedia page or a research paper, fetched by BiLuna, never by the AI. */
+export type ChatSource =
+  | { kind: 'wiki'; title: string; url: string; lang: Lang; text: string }
+  | { kind: 'paper'; title: string; url: string; year: number | null; venue: string | null; authors: string; text: string }
+
+export type ChatTurn = { q: string; a: string }
+export type LevelChoice = Level | 'auto'
+export const parseLevelChoice = (v: unknown): LevelChoice => (v === 'auto' ? 'auto' : parseLevel(v))
+
+export type ChatAnswer = {
+  level: Level
+  levelWhy: string
+  best: ExplorePart & { why: string }
+  others: (ExplorePart & { why: string })[]
+  parts: ExplorePart[]
+  related: string[]
+  next: string[]
+}
+
+export function chatRequest(question: string, choice: LevelChoice, lang: Lang, sources: ChatSource[], history: ChatTurn[]) {
+  const list = sources.length
+    ? sources
+        .map((s, i) =>
+          s.kind === 'wiki'
+            ? `[${i + 1}] (Encyclopedia) ${s.title}: ${s.text}`
+            : `[${i + 1}] (Research paper${s.year ? `, ${s.year}` : ''}) ${s.title}. Abstract: ${s.text}`,
+        )
+        .join('\n')
+    : '(No sources were found for this question.)'
+  const before = history.length
+    ? `Earlier in this chat:\n${history.map((h) => `Q: ${h.q}\nA: ${h.a}`).join('\n')}\n\n`
+    : ''
   return {
     system: `${sharedRules(lang)}
-Task: help someone explore a topic out of curiosity. ${LEVEL_TEXT[level]}
-Encyclopedia extracts are given, numbered. Base factual statements on them where they cover the point, and list their numbers in "sources". A part they do not cover gets "sources": [].
+Task: answer a learner's question in a chat.
+1. Level. ${
+      choice === 'auto'
+        ? 'Decide the level from how the question is asked: "simple" for everyday words or a beginner or child; "medium" for school or first-year university wording; "advanced" for technical terms, equations or research-level questions.'
+        : `The learner chose the level "${choice}". Use it.`
+    } Then answer at that level.
+   ${LEVEL_TEXT.simple}
+   ${LEVEL_TEXT.medium}
+   ${LEVEL_TEXT.advanced}
+2. Recommended answer first: the answer best supported by the sources and by established knowledge, in 1 to 3 sentences, and why it is the best-supported one.
+3. Other answers: if people commonly give a different answer (a myth, an older idea, a competing view), give up to 2, each with why it is less supported. If there are none, give an empty list. Never invent a disagreement.
+4. Then 2 to 5 short paragraphs of detail.
+Numbered sources are given (encyclopedia extracts and research-paper abstracts). In "sources", list the numbers that support that part. A part the sources do not support gets []. Never cite a source for something it does not say.
+"kind" is "established" (well-established knowledge), "theory" (an accepted theory or model), "debated" (experts disagree) or "speculation" (little evidence).
 Shape:
-{"title": "the topic's name, short",
- "parts": [{"text": "one short paragraph", "kind": "established" | "theory" | "debated" | "speculation", "sources": [1]}],
- "related": ["up to 5 related topics worth exploring next, a few words each"],
- "next": ["up to 3 follow-up questions the person might ask"],
- "connections": ["up to 2 sentences, each linking this topic to a different field"]}
-Use 3 to 6 parts. "established" only for well-established knowledge; "theory" for an accepted model or theory; "debated" where experts disagree; "speculation" for ideas without good evidence. Do not overwhelm: keep it short.`,
-    user: `${context ? `They were exploring "${context}" and now ask: ` : 'Topic: '}${topic}\n\nEncyclopedia extracts:\n${extracts}`,
+{"level": "simple" | "medium" | "advanced",
+ "levelWhy": "a few words on why this level",
+ "best": {"text": "...", "why": "...", "kind": "...", "sources": [1]},
+ "others": [{"text": "...", "why": "...", "kind": "...", "sources": []}],
+ "parts": [{"text": "...", "kind": "...", "sources": [2]}],
+ "related": ["up to 5 related topics, a few words each"],
+ "next": ["up to 3 follow-up questions"]}`,
+    user: `${before}Question: ${question}\n\nSources:\n${list}`,
+  }
+}
+
+function readPart(v: unknown, count: number, max = 1200): ExplorePart & { why: string } {
+  const p = (v ?? {}) as Record<string, unknown>
+  return {
+    text: aiText(p.text, max),
+    why: aiText(p.why, 500),
+    kind: (KINDS as readonly string[]).includes(String(p.kind)) ? (p.kind as KnowledgeKind) : 'speculation',
+    sources: refs(p.sources, count),
+  }
+}
+
+export function parseChat(text: string, sourceCount: number): ChatAnswer | null {
+  const j = readJson(text)
+  if (!j) return null
+  const best = readPart(j.best, sourceCount, 800)
+  if (!best.text) return null
+  const others = (Array.isArray(j.others) ? j.others : []).map((o) => readPart(o, sourceCount, 600)).filter((o) => o.text).slice(0, 2)
+  const parts = (Array.isArray(j.parts) ? j.parts : [])
+    .map((p) => readPart(p, sourceCount))
+    .filter((p) => p.text)
+    .slice(0, 6)
+    .map(({ text: t, kind, sources }) => ({ text: t, kind, sources }))
+  return {
+    level: (LEVELS as readonly string[]).includes(String(j.level)) ? (j.level as Level) : 'medium',
+    levelWhy: aiText(j.levelWhy, 200),
+    best,
+    others,
+    parts,
+    related: list(j.related, 5, 80),
+    next: list(j.next, 3, 200),
+  }
+}
+
+/** Only the sources the answer actually used are shown, numbered again from 1. */
+export function keepCited(a: ChatAnswer, sources: ChatSource[]): { answer: ChatAnswer; sources: ChatSource[] } {
+  const all = [a.best, ...a.others, ...a.parts]
+  const used = [...new Set(all.flatMap((p) => p.sources))].sort((x, y) => x - y)
+  const renumber = new Map(used.map((n, i) => [n, i + 1]))
+  const re = <P extends { sources: number[] }>(p: P): P => ({ ...p, sources: p.sources.map((n) => renumber.get(n) as number) })
+  return {
+    answer: { ...a, best: re(a.best), others: a.others.map(re), parts: a.parts.map(re) },
+    sources: used.map((n) => sources[n - 1]),
   }
 }
 
@@ -159,38 +243,6 @@ const list = (v: unknown, max: number, len = 200): string[] =>
 
 const refs = (v: unknown, count: number): number[] =>
   [...new Set((Array.isArray(v) ? v : []).filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= count))].sort((a, b) => a - b)
-
-export function parseExplore(text: string, sourceCount: number): Explore | null {
-  const j = readJson(text)
-  if (!j) return null
-  const parts = (Array.isArray(j.parts) ? j.parts : [])
-    .map((p) => p as Record<string, unknown>)
-    .map((p) => ({
-      text: aiText(p?.text, 1200),
-      kind: (KINDS as readonly string[]).includes(String(p?.kind)) ? (p.kind as KnowledgeKind) : 'speculation',
-      sources: refs(p?.sources, sourceCount),
-    }))
-    .filter((p) => p.text)
-    .slice(0, 8)
-  if (parts.length === 0) return null
-  return {
-    title: aiText(j.title, 120),
-    parts,
-    related: list(j.related, 5, 80),
-    next: list(j.next, 3, 200),
-    connections: list(j.connections, 2, 300),
-  }
-}
-
-/** Only the encyclopedia pages the explanation actually used are shown, numbered again from 1. */
-export function keepCited(e: Explore, pages: WikiPage[]): { explore: Explore; sources: WikiPage[] } {
-  const used = [...new Set(e.parts.flatMap((p) => p.sources))].sort((a, b) => a - b)
-  const renumber = new Map(used.map((n, i) => [n, i + 1]))
-  return {
-    explore: { ...e, parts: e.parts.map((p) => ({ ...p, sources: p.sources.map((n) => renumber.get(n) as number) })) },
-    sources: used.map((n) => pages[n - 1]),
-  }
-}
 
 export function parsePaperExplain(text: string): PaperExplain | null {
   const j = readJson(text)

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { labAllowed } from '@/lib/ai/lab-allowed'
-import { runCheck, runExplain, runExplore, runIdeas, runLesson, runSearch } from '@/lib/academy/core'
+import { runChat, runCheck, runExplain, runIdeas, runLesson, runSearch } from '@/lib/academy/core'
 
 /**
  * Preview links only (404 on the live site): the no-sign-in Academy test page uses the real search and the real AI
@@ -14,8 +14,8 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as { op?: string; a?: unknown[] } | null
   const a = Array.isArray(body?.a) ? body.a : []
   switch (body?.op) {
-    case 'explore':
-      return NextResponse.json(await runExplore(s(a[0]), s(a[1]), a[2] ? s(a[2]) : null, s(a[3]), allow))
+    case 'chat':
+      return NextResponse.json(await runChat(s(a[0]), s(a[1]), a[2], s(a[3]), allow))
     case 'lesson':
       return NextResponse.json(await runLesson(s(a[0]), s(a[1]), s(a[2]), allow))
     case 'check':

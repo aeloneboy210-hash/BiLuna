@@ -1,5 +1,5 @@
 import type { AcademyHandlers, NoteInput } from './handlers'
-import type { CheckResult, ExploreResult, IdeasResult, LessonResult, PaperResult, SearchResult } from '@/lib/academy/core'
+import type { ChatResult, CheckResult, IdeasResult, LessonResult, PaperResult, SearchResult } from '@/lib/academy/core'
 import type { Paper } from '@/lib/academy/sources'
 import type { Item, Project } from '@/lib/academy/workspace'
 
@@ -28,7 +28,7 @@ export function makeLabAcademy(seedProjects: Project[] = [], seedItems: Item[] =
   }
 
   return {
-    explore: (...a) => call<ExploreResult>('explore', ...a),
+    chat: (...a) => call<ChatResult>('chat', ...a),
     lesson: (...a) => call<LessonResult>('lesson', ...a),
     check: (...a) => call<CheckResult>('check', ...a),
     search: async (...a) => {

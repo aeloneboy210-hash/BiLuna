@@ -3,8 +3,8 @@
 import { requirePortal } from '@/lib/auth/require-portal'
 import { spendAiQuota } from '@/lib/health/chat-store'
 import type { SaveError } from './logic'
-import { runCheck, runExplain, runExplore, runIdeas, runLesson, runSearch } from './core'
-import type { CheckResult, ExploreResult, IdeasResult, LessonResult, PaperResult, SearchResult } from './core'
+import { runChat, runCheck, runExplain, runIdeas, runLesson, runSearch } from './core'
+import type { ChatResult, CheckResult, IdeasResult, LessonResult, PaperResult, SearchResult } from './core'
 import { getPaper } from './fetch'
 import { safeUrl, workId } from './sources'
 import { deleteItem, deleteProject, listItems, listProjects, saveItem, saveProject } from './store'
@@ -12,9 +12,9 @@ import type { Item, Project } from './workspace'
 
 /** BiLuna Academy's server actions. Each needs a signed-in person; AI requests count in their daily allowance. */
 
-export async function exploreAction(topic: string, level: string, context: string | null, site: string): Promise<ExploreResult> {
+export async function chatAction(question: string, level: string, history: { q: string; a: string }[], site: string): Promise<ChatResult> {
   await requirePortal('patient')
-  return runExplore(topic, level, context, site, spendAiQuota)
+  return runChat(question, level, history, site, spendAiQuota)
 }
 
 export async function lessonAction(concept: string, level: string, site: string): Promise<LessonResult> {

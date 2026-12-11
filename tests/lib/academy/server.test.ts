@@ -84,28 +84,42 @@ beforeEach(() => {
   aiReply = { ok: true, text: '{}' }
 })
 
-const EXPLORE = JSON.stringify({ title: 'Sky', parts: [{ text: 'Light scatters. See https://made.up/link', kind: 'established', sources: [1] }], related: ['Light'], next: [], connections: [] })
+const CHAT = JSON.stringify({ level: 'simple', levelWhy: 'everyday words', best: { text: 'Light scatters. See https://made.up/link', why: 'w', kind: 'established', sources: [1] }, others: [], parts: [{ text: 'Paper says so.', kind: 'theory', sources: [2] }], related: ['Light'], next: [] })
 
 describe('AI requests', () => {
-  it('explores with the encyclopedia pages it found and spends one AI use', async () => {
-    aiReply = { ok: true, text: EXPLORE }
-    const r = await A.exploreAction('Why is the sky blue?', 'simple', null, 'en')
+  it('answers with encyclopedia pages and research papers it fetched, showing only those used', async () => {
+    aiReply = { ok: true, text: CHAT }
+    const r = await A.chatAction('Why is the sky blue?', 'auto', [], 'en')
     expect(r.ok).toBe(true)
     if (!r.ok) return
-    expect(r.sources[0].url).toBe('https://en.wikipedia.org/wiki/Sky')
-    expect(r.explore.parts[0].text).toBe('Light scatters. See')
-    expect(asked[0].user).toContain('[1] Sky (Wikipedia)')
+    expect(asked[0].user).toContain('[1] (Encyclopedia) Sky')
+    expect(asked[0].user).toContain('(Research paper, 2022) Paper W1. Abstract: Real abstract.')
+    expect(r.sources.map((s) => s.url)).toEqual(['https://en.wikipedia.org/wiki/Sky', 'https://doi.org/10.1000/W1'])
+    expect(r.answer.best.text).toBe('Light scatters. See')
+    expect(r.answer.level).toBe('simple')
+    expect(r.chosen).toBe(false)
     expect(spent).toBe(1)
   })
+  it('a level the learner chose wins, and earlier turns go along (at most 3)', async () => {
+    aiReply = { ok: true, text: CHAT }
+    const history = [1, 2, 3, 4].map((n) => ({ q: `Question ${n}`, a: `Answer ${n}` }))
+    const r = await A.chatAction('and why?', 'advanced', history, 'en')
+    expect(r.ok && r.answer.level).toBe('advanced')
+    expect(r.ok && r.chosen).toBe(true)
+    expect(asked[0].user).not.toContain('Question 1')
+    expect(asked[0].user).toContain('Q: Question 4')
+    expect(fetched.some((f) => f.includes('Question+4'))).toBe(true)
+  })
   it('answers Bangla (and Banglish) in Bangla from Bangla Wikipedia', async () => {
-    aiReply = { ok: true, text: EXPLORE }
-    const r = await A.exploreAction('আকাশ নীল কেন?', 'medium', null, 'en')
+    aiReply = { ok: true, text: CHAT }
+    const r = await A.chatAction('আকাশ নীল কেন?', 'auto', [], 'en')
     expect(r.ok && r.lang).toBe('bn')
     expect(fetched.some((f) => f.includes('bn.wikipedia.org'))).toBe(true)
     expect(asked[0].system).toMatch(/Bangla/)
+    expect(fetched.some((f) => f.includes('api.openalex.org'))).toBe(false)
   })
   it('a danger message shows the emergency card, with no AI and nothing spent', async () => {
-    const r = await A.exploreAction('I want to kill myself', 'medium', null, 'en')
+    const r = await A.chatAction('I want to kill myself', 'auto', [], 'en')
     expect(r).toMatchObject({ ok: false, error: 'danger' })
     expect(asked).toHaveLength(0)
     expect(spent).toBe(0)
@@ -117,7 +131,7 @@ describe('AI requests', () => {
   })
   it('stops at the daily limit before asking the AI', async () => {
     quota = 'limit'
-    expect(await A.exploreAction('volcanoes', 'medium', null, 'en')).toEqual({ ok: false, error: 'limit' })
+    expect(await A.chatAction('volcanoes', 'auto', [], 'en')).toEqual({ ok: false, error: 'limit' })
     expect(asked).toHaveLength(0)
   })
   it('reports busy and broken answers plainly', async () => {
@@ -125,7 +139,7 @@ describe('AI requests', () => {
     expect(await A.lessonAction('osmosis', 'medium', 'en')).toEqual({ ok: false, error: 'busy' })
     aiReply = { ok: true, text: 'not json' }
     expect(await A.lessonAction('osmosis', 'medium', 'en')).toEqual({ ok: false, error: 'error' })
-    expect(await A.exploreAction('x', 'medium', null, 'en')).toEqual({ ok: false, error: 'invalid' })
+    expect(await A.chatAction('x', 'auto', [], 'en')).toEqual({ ok: false, error: 'invalid' })
   })
 })
 

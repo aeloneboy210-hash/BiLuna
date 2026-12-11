@@ -6,7 +6,7 @@ import {
   deleteItemAction,
   deleteProjectAction,
   explainPaperAction,
-  exploreAction,
+  chatAction,
   ideasAction,
   itemsAction,
   lessonAction,
@@ -16,7 +16,7 @@ import {
   saveProjectAction,
   searchPapersAction,
 } from '@/lib/academy/actions'
-import type { CheckResult, ExploreResult, IdeasResult, LessonResult, PaperResult, SearchResult } from '@/lib/academy/core'
+import type { ChatResult, CheckResult, IdeasResult, LessonResult, PaperResult, SearchResult } from '@/lib/academy/core'
 import type { SaveError } from '@/lib/academy/logic'
 import type { Item, Project } from '@/lib/academy/workspace'
 
@@ -38,7 +38,7 @@ export type ItemsSave = { ok: true; items: Item[] } | { ok: false; error: SaveEr
  * that use the real search and AI through a preview-only route and keep the workspace in the browser.
  */
 export type AcademyHandlers = {
-  explore: (topic: string, level: string, context: string | null, site: string) => Promise<ExploreResult>
+  chat: (question: string, level: string, history: { q: string; a: string }[], site: string) => Promise<ChatResult>
   lesson: (concept: string, level: string, site: string) => Promise<LessonResult>
   check: (concept: string, question: string, answer: string, attempt: string, site: string) => Promise<CheckResult>
   search: (q: string, sort: string, fromYear: string | null) => Promise<SearchResult>
@@ -54,7 +54,7 @@ export type AcademyHandlers = {
 }
 
 export const AcademyHandlersContext = createContext<AcademyHandlers>({
-  explore: exploreAction,
+  chat: chatAction,
   lesson: lessonAction,
   check: checkAnswerAction,
   search: searchPapersAction,

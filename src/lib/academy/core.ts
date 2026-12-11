@@ -8,24 +8,27 @@ import {
   asksForGhostwriting,
   checkRequest,
   cleanAsk,
-  exploreRequest,
+  chatRequest,
   ideasRequest,
   lessonRequest,
   paperRequest,
   parseAnswerCheck,
-  parseExplore,
+  parseChat,
+  parseLevelChoice,
   parseIdeas,
   parseLesson,
   parseLevel,
   parsePaperExplain,
   type AnswerCheck,
-  type Explore,
+  type ChatAnswer,
+  type ChatSource,
+  type ChatTurn,
   type Ideas,
   type Lesson,
   type PaperExplain,
   keepCited,
 } from './logic'
-import { cleanQuery, workId, type Paper, type PaperSort, type WikiPage } from './sources'
+import { cleanQuery, keywordQuery, workId, type Paper, type PaperSort, type WikiPage } from './sources'
 
 /**
  * BiLuna Academy's AI and search requests. `spend` counts one AI use in the person's daily allowance; the preview-only
@@ -48,23 +51,53 @@ async function before(text: string, spend: Spend): Promise<AiFail | null> {
   return null
 }
 
-export type ExploreResult = { ok: true; explore: Explore; sources: WikiPage[]; lang: Lang } | AiFail
+export type ChatResult = { ok: true; answer: ChatAnswer; sources: ChatSource[]; lang: Lang; chosen: boolean } | AiFail
 
-export async function runExplore(topic: string, level: string, context: string | null, site: string, spend: Spend): Promise<ExploreResult> {
-  const ask = cleanAsk(topic)
-  const ctx = context ? cleanAsk(context, 120) : null
+const authorsShort = (p: Paper) => (p.authors.length > 2 ? `${p.authors[0]} et al.` : p.authors.join(', '))
+
+/** The earlier turns the browser sends back: at most 3, each cut short. They only give the AI context. */
+function cleanHistory(v: unknown): ChatTurn[] {
+  return (Array.isArray(v) ? v : [])
+    .map((t) => t as Record<string, unknown>)
+    .map((t) => ({ q: cleanAsk(t?.q, 300) ?? '', a: typeof t?.a === 'string' ? t.a.replace(/\s+/g, ' ').trim().slice(0, 600) : '' }))
+    .filter((t) => t.q && t.a)
+    .slice(-3)
+}
+
+/**
+ * Academy chat: BiLuna works out the question's level (unless the learner chose one), gives the best-supported answer
+ * first, other answers people give, and detail. Its sources are encyclopedia pages and research papers BiLuna fetched;
+ * only those the answer used are shown.
+ */
+export async function runChat(question: string, level: string, history: unknown, site: string, spend: Spend): Promise<ChatResult> {
+  const ask = cleanAsk(question, 500)
   if (!ask) return { ok: false, error: 'invalid' }
   const stop = await before(ask, spend)
   if (stop) return stop
   const lang = answerLang(ask, site)
-  const found = ((await wikiPages(ctx ? `${ctx} ${ask}`.slice(0, 200) : ask, lang)) ?? []).slice(0, 4)
-  const req = exploreRequest(ask, parseLevel(level), lang, found, ctx)
+  const turns = cleanHistory(history)
+  const choice = parseLevelChoice(level)
+  // A follow-up such as "why?" needs the earlier question to find sources.
+  const topic = ask.length < 25 && turns.length ? `${turns[turns.length - 1].q} ${ask}` : ask
+  const keys = keywordQuery(topic)
+  const [pages, papers] = await Promise.all([
+    wikiPages(topic, lang),
+    /[a-z]{3}/i.test(keys) ? searchPapers(keys) : Promise.resolve(null),
+  ])
+  const sources: ChatSource[] = [
+    ...((pages ?? []) as WikiPage[]).slice(0, 4).map((p): ChatSource => ({ kind: 'wiki', title: p.title, url: p.url, lang: p.lang, text: p.extract })),
+    ...(papers ?? [])
+      .filter((p) => p.abstract)
+      .slice(0, 3)
+      .map((p): ChatSource => ({ kind: 'paper', title: p.title, url: p.url, year: p.year, venue: p.venue, authors: authorsShort(p), text: (p.abstract ?? '').slice(0, 700) })),
+  ]
+  const req = chatRequest(ask, choice, lang, sources, turns)
   const r = await askAi(req.system, req.user)
   if (!r.ok) return { ok: false, error: r.error }
-  const parsed = parseExplore(r.text, found.length)
+  const parsed = parseChat(r.text, sources.length)
   if (!parsed) return { ok: false, error: 'error' }
-  const { explore, sources } = keepCited(parsed, found)
-  return { ok: true, explore, sources, lang }
+  const { answer, sources: used } = keepCited(choice === 'auto' ? parsed : { ...parsed, level: choice }, sources)
+  return { ok: true, answer, sources: used.map((s) => ({ ...s, text: '' })), lang, chosen: choice !== 'auto' }
 }
 
 export type LessonResult = { ok: true; lesson: Lesson; sources: WikiPage[]; lang: Lang } | AiFail
