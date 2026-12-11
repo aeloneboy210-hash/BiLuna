@@ -161,14 +161,14 @@ export function PharmacyDesk({ t, status, lang, initial }: { t: T; status: Dicti
       {error?.id === '' ? <p className="text-sm font-semibold text-danger">{error.text}</p> : null}
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">
-          {t.open} <span className="text-muted">({open.length})</span>
+          {t.open} <span className="text-muted">({open.length.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-US')})</span>
         </h2>
         {open.length ? <ul className="flex flex-col gap-4">{open.map(card)}</ul> : <p className="text-sm text-muted">{t.none}</p>}
       </section>
       {done.length ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold">
-            {t.done} <span className="text-muted">({done.length})</span>
+            {t.done} <span className="text-muted">({done.length.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-US')})</span>
           </h2>
           <ul className="flex flex-col gap-4">{done.map(card)}</ul>
         </section>

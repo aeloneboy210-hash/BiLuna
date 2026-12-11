@@ -80,7 +80,7 @@ export function PharmacistDesk({
   const group = (title: string, items: DeskQuestion[], canReply: boolean) => (
     <section className="flex flex-col gap-3">
       <h2 className="text-xl font-semibold">
-        {title} <span className="text-muted">({items.length})</span>
+        {title} <span className="text-muted">({items.length.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-US')})</span>
       </h2>
       {items.length ? <ul className="flex flex-col gap-4">{items.map((q) => card(q, canReply))}</ul> : <p className="text-sm text-muted">{t.none}</p>}
     </section>
