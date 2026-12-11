@@ -117,6 +117,21 @@ describe('drafts the patient only has to check and save', () => {
   })
 })
 
+test('a name with unread letters is unreadable, never a guess', () => {
+  const r = parseRx(
+    JSON.stringify({
+      isPrescription: true,
+      medicines: [
+        { name: 'Azithr???in 5?? mg', strength: '5?? mg', pattern: '1+0+0', days: 7, clarity: 'unsure', alternative: 'Azithromycin 500 mg' },
+        { name: 'unclear', clarity: 'unsure' },
+        { name: 'Sec...', clarity: 'unsure' },
+      ],
+    }),
+  )!
+  expect(r.items.map((i) => i.clarity)).toEqual(['unreadable', 'unreadable', 'unreadable'])
+  expect(toDrafts(r, '2026-12-11')).toEqual([])
+})
+
 test('adding days to a date', () => {
   expect(addDays('2026-12-11', 5)).toBe('2026-12-16')
   expect(addDays('2026-12-30', 3)).toBe('2027-01-02')

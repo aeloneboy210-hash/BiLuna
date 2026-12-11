@@ -22,6 +22,9 @@ export type RxItem = {
 }
 export type Rx = { isPrescription: boolean; doctor: string; items: RxItem[] }
 
+/** Signs that part of a name could not be read. */
+const GUESSED = /\?|\bunclear\b|অস্পষ্ট|…|\.\.\./i
+
 const s = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '')
 
 /** Reads the AI's JSON answer (it may be wrapped in text or a code block). Null if there is no usable JSON. */
@@ -52,8 +55,9 @@ export function parseRx(text: string): Rx | null {
         instructions: s(x.instructions, 120),
         days: Number.isInteger(d) && d > 0 && d <= 365 ? d : null,
         genericWritten: s(x.genericWritten, 80),
-        // A line with no name cannot be anything but unreadable.
-        clarity: s(x.name, 80) ? clarity : 'unreadable',
+        // A line with no name, or with letters the AI could not make out ("Azithr???in"), is unreadable: a name
+        // pieced together from a blurred line is a guess, and a guessed medicine must never become a reminder.
+        clarity: s(x.name, 80) && !GUESSED.test(s(x.name, 80)) ? clarity : 'unreadable',
         alternative: s(x.alternative, 80),
       }
     })
