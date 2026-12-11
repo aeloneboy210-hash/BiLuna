@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import { requireSignedIn } from '@/lib/auth/require-portal'
 import { getDict } from '@/lib/i18n/server'
 import { CATALOG, type CardId } from './catalog'
@@ -8,7 +9,7 @@ import { saveCardReview } from './reviews'
 
 export type CardReviewState = { error: string | null; saved: boolean }
 
-/** A checked doctor marks a guideline card "Looks right" or "Needs a change" (with a note). The database checks it again. */
+/** A checked doctor marks a guideline card "Looks right" or "Needs a change" (with a note), then sees the next card. */
 export async function reviewCard(_prev: CardReviewState, formData: FormData): Promise<CardReviewState> {
   const { dict } = await getDict()
   const t = dict.doctor.cards
@@ -24,5 +25,6 @@ export async function reviewCard(_prev: CardReviewState, formData: FormData): Pr
   if (!ok) return { error: t.failed, saved: false }
   revalidatePath('/doctor/knowledge')
   revalidatePath('/doctor')
-  return { error: null, saved: true }
+  // On to the next card that is waiting (the page picks it).
+  redirect('/doctor/knowledge')
 }

@@ -28,3 +28,27 @@ export function reviewState(mine: { version: string; verdict: 'ok' | 'change' } 
   if (mine.version !== current) return 'updated'
   return mine.verdict
 }
+
+/**
+ * The order a doctor sees the cards in, one at a time: the ones waiting for this doctor (never checked by them, or
+ * changed since) first, and among those the ones no doctor has checked yet. Cards this doctor already answered come
+ * last, so they can still be opened again.
+ */
+export function cardOrder<T extends string>(ids: readonly T[], state: (id: T) => ReviewState, checkedByAnyone: (id: T) => boolean): T[] {
+  const rank = (id: T) => {
+    const s = state(id)
+    const waiting = s === 'todo' || s === 'updated'
+    return waiting ? (checkedByAnyone(id) ? 1 : 0) : 2
+  }
+  return ids
+    .map((id, i) => ({ id, i, r: rank(id) }))
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map((x) => x.id)
+}
+
+/** The card to show: the one asked for if it exists, else the first card waiting for this doctor, else null (all done). */
+export function pickCard<T extends string>(order: readonly T[], asked: string | undefined, waiting: (id: T) => boolean): T | null {
+  const found = order.find((id) => id === asked)
+  if (found) return found
+  return order.find(waiting) ?? null
+}
