@@ -1,13 +1,13 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { MedicineView } from '@/components/medicine/MedicineView'
 import { labAllowed } from '@/lib/ai/lab-allowed'
 import { getDict } from '@/lib/i18n/server'
-import { dayBefore, dhakaDay, dhakaTime, type DoseLog, type Medicine } from '@/lib/medicine/logic'
+import { dayBefore, dhakaDay, type DoseLog, type Medicine } from '@/lib/medicine/logic'
+import { LabMedicineDemo } from './LabMedicineDemo'
 
 export const metadata: Metadata = { title: 'Test medicine page', robots: { index: false } }
 
-/** Preview links only (404 on the live site): the Medicine page with made-up medicines. Buttons here save nothing. */
+/** Preview links only (404 on the live site): the Medicine page with made-up medicines, no sign-in, nothing saved. */
 export default async function LabMedicinePage() {
   if (!labAllowed()) notFound()
   const { dict, lang } = await getDict()
@@ -28,8 +28,11 @@ export default async function LabMedicinePage() {
   ]
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
-      <p className="rounded-xl bg-soft px-4 py-2 text-sm text-body">Test page: made-up medicines. The buttons here save nothing.</p>
-      <MedicineView t={dict.medicine} lang={lang} medicines={medicines} logs={logs} allergies="dust, amoxicillin" today={today} nowHm={dhakaTime()} />
+      <p className="rounded-xl bg-soft px-4 py-2 text-sm text-body">
+        Demo without sign-in: every button works, but only in this browser tab. Nothing is saved, and reloading the page starts
+        again. The made-up health profile lists allergies to dust and amoxicillin. The Ask BiLuna buttons open the test chat.
+      </p>
+      <LabMedicineDemo t={dict.medicine} lang={lang} initialMedicines={medicines} initialLogs={logs} allergies="dust, amoxicillin" />
     </main>
   )
 }

@@ -6,7 +6,7 @@ import { getDict } from '@/lib/i18n/server'
 import { getProfile } from '@/lib/intelligence/store'
 import { adherence, dayBefore, dhakaDay, safetyFindings } from '@/lib/medicine/logic'
 import { listMedicines, recentDoseLogs } from '@/lib/medicine/store'
-import { findingText } from '@/lib/medicine/text'
+import { findingKey, findingText } from '@/lib/medicine/text'
 
 export const metadata: Metadata = { title: 'Medication report · BiLuna' }
 
@@ -112,7 +112,7 @@ export default async function MedicineReportPage() {
         {findings.length ? (
           <ul className="list-disc pl-5 text-sm">
             {findings.map((f) => (
-              <li key={`${f.kind}-${'ingredient' in f ? f.ingredient : f.allergy}`}>{findingText(f, t)}</li>
+              <li key={findingKey(f)}>{findingText(f, t)}</li>
             ))}
           </ul>
         ) : (

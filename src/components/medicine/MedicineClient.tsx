@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useActionState, useOptimistic, useState, useTransition } from 'react'
+import { createContext, useActionState, useContext, useOptimistic, useState, useTransition } from 'react'
 import {
   deleteMedicineAction,
   recordDoseAction,
@@ -15,6 +15,23 @@ import { authenticityCheck, DOSE_STATUSES, PACK_CONCERNS, type AuthStatus, type 
 
 type T = Dictionary['medicine']
 
+/** What the buttons do. Signed in: the server actions (real database). The no-sign-in demo swaps in browser-only versions. */
+export type MedicineHandlers = {
+  save: (prev: MedicineFormState, fd: FormData) => Promise<MedicineFormState>
+  recordDose: (medicineId: string, day: string, slot: string, status: DoseStatus) => Promise<boolean>
+  stop: (id: string, stopped: boolean) => Promise<boolean>
+  del: (id: string) => Promise<boolean>
+  /** Where "Ask BiLuna" questions open. */
+  chat: string
+}
+export const MedicineHandlersContext = createContext<MedicineHandlers>({
+  save: saveMedicineAction,
+  recordDose: recordDoseAction,
+  stop: stopMedicineAction,
+  del: deleteMedicineAction,
+  chat: '/patient',
+})
+
 export const inputClass =
   'min-h-11 w-full rounded-xl border border-field bg-surface px-3.5 text-[0.95rem] text-ink placeholder:text-muted'
 const labelClass = 'flex flex-col gap-1.5 text-sm font-semibold text-ink'
@@ -25,8 +42,9 @@ const PATTERNS: Record<'morning' | 'noon' | 'night', string> = { morning: '08:00
 
 /** Add a medicine, or edit one when `medicine` is given. The doctor's instruction is kept exactly as typed. */
 export function MedicineForm({ t, medicine, onDone }: { t: T; medicine?: Medicine; onDone?: () => void }) {
+  const h = useContext(MedicineHandlersContext)
   const [state, formAction, saving] = useActionState<MedicineFormState, FormData>(async (prev, fd) => {
-    const next = await saveMedicineAction(prev, fd)
+    const next = await h.save(prev, fd)
     if (next.status === 'saved') onDone?.()
     return next
   }, { status: 'idle', key: 0 })
@@ -199,6 +217,7 @@ export function DoseButtons({
   status: DoseStatus | null
   label: string
 }) {
+  const h = useContext(MedicineHandlersContext)
   const [shown, setShown] = useOptimistic<DoseStatus | null>(status)
   const [failed, setFailed] = useState(false)
   const [, startTransition] = useTransition()
@@ -207,7 +226,7 @@ export function DoseButtons({
     setFailed(false)
     startTransition(async () => {
       setShown(s)
-      if (!(await recordDoseAction(medicineId, day, slot, s))) setFailed(true)
+      if (!(await h.recordDose(medicineId, day, slot, s))) setFailed(true)
     })
   }
 
@@ -236,7 +255,9 @@ export function DoseButtons({
 }
 
 /** Edit, stop or delete one medicine. */
-export function MedicineActions({ t, medicine, askHref }: { t: T; medicine: Medicine; askHref: string }) {
+export function MedicineActions({ t, medicine, askQuestion }: { t: T; medicine: Medicine; askQuestion: string }) {
+  const h = useContext(MedicineHandlersContext)
+  const askHref = `${h.chat}?q=${encodeURIComponent(askQuestion)}`
   const [editing, setEditing] = useState(false)
   const [pending, startTransition] = useTransition()
   const [failed, setFailed] = useState(false)
@@ -267,7 +288,7 @@ export function MedicineActions({ t, medicine, askHref }: { t: T; medicine: Medi
             <button
               type="button"
               disabled={pending}
-              onClick={() => run(t.confirmStop, () => stopMedicineAction(medicine.id, true))}
+              onClick={() => run(t.confirmStop, () => h.stop(medicine.id, true))}
               className={`${smallButton} border-line bg-surface text-body hover:border-brand`}
             >
               {t.stop}
@@ -277,7 +298,7 @@ export function MedicineActions({ t, medicine, askHref }: { t: T; medicine: Medi
           <button
             type="button"
             disabled={pending}
-            onClick={() => run(null, () => stopMedicineAction(medicine.id, false))}
+            onClick={() => run(null, () => h.stop(medicine.id, false))}
             className={`${smallButton} border-line bg-surface text-body hover:border-brand`}
           >
             {t.restart}
@@ -286,7 +307,7 @@ export function MedicineActions({ t, medicine, askHref }: { t: T; medicine: Medi
         <button
           type="button"
           disabled={pending}
-          onClick={() => run(t.confirmDelete, () => deleteMedicineAction(medicine.id))}
+          onClick={() => run(t.confirmDelete, () => h.del(medicine.id))}
           className={`${smallButton} border-line bg-surface text-danger hover:border-danger`}
         >
           <Icon name="trash" className="h-4 w-4" />
@@ -383,6 +404,7 @@ export function AuthenticityCheck({ t, today }: { t: T; today: string }) {
 
 /** Type a medicine name and pick a question; it opens in the BiLuna chat. */
 export function AskMedicine({ t }: { t: T }) {
+  const h = useContext(MedicineHandlersContext)
   const [name, setName] = useState('')
   const m = name.trim().slice(0, 80)
   return (
@@ -396,7 +418,7 @@ export function AskMedicine({ t }: { t: T }) {
           m ? (
             <Link
               key={k}
-              href={`/patient?q=${encodeURIComponent(t.askQuestions[k].replaceAll('{m}', m))}`}
+              href={`${h.chat}?q=${encodeURIComponent(t.askQuestions[k].replaceAll('{m}', m))}`}
               className={`${smallButton} border-brand bg-surface text-brand hover:bg-soft`}
             >
               {t.askLabels[k]}
@@ -421,5 +443,19 @@ export function PrintButton({ label }: { label: string }) {
     >
       {label}
     </button>
+  )
+}
+
+/** "Ask BiLuna if these can be taken together", opening wherever this page's chat is. */
+export function AskLink({ question, label }: { question: string; label: string }) {
+  const h = useContext(MedicineHandlersContext)
+  return (
+    <Link
+      href={`${h.chat}?q=${encodeURIComponent(question)}`}
+      className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-brand bg-surface px-4 text-sm font-semibold text-brand hover:bg-soft"
+    >
+      <Icon name="chat" className="h-4 w-4" />
+      {label}
+    </Link>
   )
 }

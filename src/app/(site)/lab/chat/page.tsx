@@ -53,11 +53,11 @@ export default async function LabChatPage({ searchParams }: { searchParams: Prom
         ))}
       </nav>
       <ChatPanel
-        key={`${profile}-${tool ?? ''}`}
+        key={`${profile}-${tool ?? ''}-${typeof params.q === 'string' ? params.q.slice(0, 40) : ''}`}
         conversationId={null}
         initial={[]}
         feedback={{}}
-        firstQuestion=""
+        firstQuestion={typeof params.q === 'string' ? params.q.slice(0, 2000) : ''}
         startPanel={tool ? featurePanel(tool) : null}
         t={dict.health}
         lang={lang}

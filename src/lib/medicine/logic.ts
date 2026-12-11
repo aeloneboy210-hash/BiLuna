@@ -129,7 +129,42 @@ export function adherence(logs: DoseLog[]): Adherence {
 
 export type Finding =
   | { kind: 'duplicate'; ingredient: string; medicines: string[] }
+  | { kind: 'sameGroup'; group: MedicineGroup; medicines: string[] }
   | { kind: 'allergy'; allergy: string; medicines: string[] }
+  | { kind: 'allergyGroup'; allergy: string; group: MedicineGroup; medicines: string[] }
+
+/**
+ * Medicine groups for two checks: two different medicines from one group (often one too many), and an allergy to
+ * one medicine or a whole group (others in the group can cause the same reaction). Matched on the active
+ * ingredient's English generic name. A short, well-known list, not a full drug database.
+ */
+export const MEDICINE_GROUPS = {
+  penicillins: { member: /cillin\b|penicillin/, allergyWords: ['penicillin'] },
+  cephalosporins: { member: /^(cef|ceph)/, allergyWords: ['cephalosporin'] },
+  sulfonamides: { member: /sulfa(?!te)|sulpha(?!te)|co-?trimoxazole/, allergyWords: ['sulfa', 'sulpha', 'sulfonamide', 'sulphonamide'] },
+  quinolones: { member: /floxacin\b/, allergyWords: ['quinolone'] },
+  macrolides: { member: /thromycin\b/, allergyWords: ['macrolide'] },
+  tetracyclines: { member: /cycline\b/, allergyWords: [] },
+  nsaids: {
+    member: /^(aspirin|acetylsalicylic acid|ibuprofen|naproxen|diclofenac|aceclofenac|ketorolac|mefenamic acid|indomethacin|etoricoxib|celecoxib|piroxicam|meloxicam|ketoprofen|flurbiprofen|nimesulide|dexketoprofen)\b/,
+    allergyWords: ['nsaid'],
+  },
+  ppis: { member: /prazole\b/, allergyWords: [] },
+  h2blockers: { member: /^(ranitidine|famotidine|cimetidine|nizatidine)\b/, allergyWords: [] },
+  antihistamines: {
+    member: /^(cetirizine|levocetirizine|loratadine|desloratadine|fexofenadine|rupatadine|bilastine|chlorpheniramine|chlorphenamine|promethazine|diphenhydramine|ketotifen|cyclizine)\b/,
+    allergyWords: [],
+  },
+  statins: { member: /^(?!ny)\w*statin\b/, allergyWords: [] },
+  arbs: { member: /sartan\b/, allergyWords: [] },
+  aceInhibitors: { member: /pril\b/, allergyWords: [] },
+  betaBlockers: { member: /olol\b|carvedilol|labetalol/, allergyWords: [] },
+  benzodiazepines: { member: /azepam\b|azolam\b|chlordiazepoxide/, allergyWords: [] },
+  ssris: { member: /^(fluoxetine|sertraline|escitalopram|citalopram|paroxetine|fluvoxamine)\b/, allergyWords: [] },
+  sulfonylureas: { member: /^(gliclazide|glimepiride|glibenclamide|glipizide)\b/, allergyWords: [] },
+  opioids: { member: /^(tramadol|codeine|morphine|pethidine|fentanyl|methadone|buprenorphine|tapentadol|oxycodone)\b/, allergyWords: ['opioid'] },
+} as const
+export type MedicineGroup = keyof typeof MEDICINE_GROUPS
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
 
@@ -138,26 +173,57 @@ function ingredientsOf(m: Medicine): string[] {
   return m.ingredient.split(/[+,/&]|\band\b/i).map(norm).filter((s) => s.length >= 3)
 }
 
+const groupsOf = (ingredient: string): MedicineGroup[] =>
+  (Object.keys(MEDICINE_GROUPS) as MedicineGroup[]).filter((g) => MEDICINE_GROUPS[g].member.test(ingredient))
+
+const unique = <T,>(xs: T[]) => [...new Set(xs)]
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /**
- * Possible concerns to raise with a doctor or pharmacist: the same active ingredient in two medicines, and
- * medicines whose name or ingredient matches an allergy in the health profile. Only current medicines.
+ * An allergy word matches a medicine when it starts a word of the name or ingredient, and either ends there or is
+ * long enough to be a medicine name (so "dog" never matches clopidogrel, nor "sulfa" zinc sulfate). Works for Bangla.
+ */
+function allergyMatches(allergy: string, text: string): boolean {
+  const start = `(?:^|[^\\p{L}\\p{M}])${escape(allergy)}`
+  return new RegExp(`${start}(?![\\p{L}\\p{M}])`, 'u').test(norm(text)) || (allergy.length >= 6 && new RegExp(start, 'u').test(norm(text)))
+}
+
+/**
+ * Possible concerns to raise with a doctor or pharmacist: the same active ingredient in two medicines, two
+ * medicines from one group, and medicines that match an allergy in the health profile, directly or through
+ * their group. Only current medicines.
  */
 export function safetyFindings(medicines: Medicine[], allergies: string | null, day: string = dhakaDay()): Finding[] {
   const current = medicines.filter((m) => m.stoppedOn === null || m.stoppedOn > day)
   const findings: Finding[] = []
 
   const byIngredient = new Map<string, string[]>()
+  const byGroup = new Map<MedicineGroup, { ingredient: string; name: string }[]>()
   for (const m of current) {
-    for (const ing of new Set(ingredientsOf(m))) byIngredient.set(ing, [...(byIngredient.get(ing) ?? []), m.name])
+    for (const ing of new Set(ingredientsOf(m))) {
+      byIngredient.set(ing, [...(byIngredient.get(ing) ?? []), m.name])
+      for (const g of groupsOf(ing)) byGroup.set(g, [...(byGroup.get(g) ?? []), { ingredient: ing, name: m.name }])
+    }
   }
   for (const [ingredient, names] of byIngredient) {
     if (names.length > 1) findings.push({ kind: 'duplicate', ingredient, medicines: names })
   }
+  for (const [group, items] of byGroup) {
+    if (unique(items.map((i) => i.ingredient)).length > 1) findings.push({ kind: 'sameGroup', group, medicines: unique(items.map((i) => i.name)) })
+  }
 
   const terms = (allergies ?? '').split(/[,;/\n]|\band\b/i).map(norm).filter((s) => s.length >= 3)
   for (const allergy of new Set(terms)) {
-    const hit = current.filter((m) => norm(`${m.name} ${m.ingredient}`).includes(allergy)).map((m) => m.name)
-    if (hit.length) findings.push({ kind: 'allergy', allergy, medicines: hit })
+    const direct = current.filter((m) => allergyMatches(allergy, `${m.name} ${m.ingredient}`)).map((m) => m.name)
+    if (direct.length) findings.push({ kind: 'allergy', allergy, medicines: direct })
+    // The groups this allergy points to: by a group word ("penicillin", "sulfa"), or by being a member itself.
+    const groups = (Object.keys(MEDICINE_GROUPS) as MedicineGroup[]).filter(
+      (g) => MEDICINE_GROUPS[g].allergyWords.some((w) => allergy.includes(w)) || MEDICINE_GROUPS[g].member.test(allergy),
+    )
+    for (const group of groups) {
+      const related = unique((byGroup.get(group) ?? []).map((i) => i.name)).filter((n) => !direct.includes(n))
+      if (related.length) findings.push({ kind: 'allergyGroup', allergy, group, medicines: related })
+    }
   }
   return findings
 }

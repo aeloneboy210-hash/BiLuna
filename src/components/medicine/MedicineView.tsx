@@ -1,10 +1,10 @@
 import Link from 'next/link'
-import { AskMedicine, AuthenticityCheck, DoseButtons, MedicineActions, MedicineForm } from './MedicineClient'
+import { AskLink, AskMedicine, AuthenticityCheck, DoseButtons, MedicineActions, MedicineForm } from './MedicineClient'
 import { Icon } from '@/components/ui/Icon'
 import { IconTile } from '@/components/ui/IconTile'
 import { Notice } from '@/components/ui/Notice'
 import { adherence, dayBefore, nextDose, safetyFindings, scheduleForDay, supplyEstimate, type DoseLog, type Medicine } from '@/lib/medicine/logic'
-import { findingText } from '@/lib/medicine/text'
+import { findingKey, findingText } from '@/lib/medicine/text'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 import type { Lang } from '@/lib/i18n/lang'
 import type { IconName } from '@/lib/ui/icons'
@@ -27,8 +27,7 @@ function Section({ id, title, intro, icon, children }: { id: string; title: stri
   )
 }
 
-const askAbout = (m: Medicine, t: Dictionary['medicine']) =>
-  `/patient?q=${encodeURIComponent(t.askQuestions.what.replaceAll('{m}', [m.name, m.strength].filter(Boolean).join(' ')))}`
+const askAbout = (m: Medicine, t: Dictionary['medicine']) => t.askQuestions.what.replaceAll('{m}', [m.name, m.strength].filter(Boolean).join(' '))
 
 /** The whole Medicine page from plain data, so a preview page can show it with made-up medicines. */
 export function MedicineView({
@@ -67,10 +66,8 @@ export function MedicineView({
     [t.dash.low, num(lowCount), 'bell', lowCount > 0],
   ]
 
-  const togetherHref =
-    current.length > 1
-      ? `/patient?q=${encodeURIComponent(t.togetherQ.replace('{list}', current.map((m) => [m.name, m.strength].filter(Boolean).join(' ')).join(', ')))}`
-      : null
+  const togetherQuestion =
+    current.length > 1 ? t.togetherQ.replace('{list}', current.map((m) => [m.name, m.strength].filter(Boolean).join(' ')).join(', ')) : null
 
   return (
     <div className="flex flex-col gap-6">
@@ -173,7 +170,7 @@ export function MedicineView({
                       </div>
                     ) : null}
                   </dl>
-                  <MedicineActions t={t} medicine={m} askHref={askAbout(m, t)} />
+                  <MedicineActions t={t} medicine={m} askQuestion={askAbout(m, t)} />
                 </li>
               )
             })}
@@ -193,7 +190,7 @@ export function MedicineView({
         {findings.length ? (
           <ul className="flex flex-col gap-2">
             {findings.map((f) => (
-              <li key={`${f.kind}-${'ingredient' in f ? f.ingredient : f.allergy}`} className="flex gap-3 rounded-2xl border border-danger/30 bg-danger/5 p-4">
+              <li key={findingKey(f)} className="flex gap-3 rounded-2xl border border-danger/30 bg-danger/5 p-4">
                 <Icon name="alert" className="mt-0.5 h-5 w-5 shrink-0 text-danger" />
                 <div className="flex flex-col gap-1">
                   <span className="text-sm font-semibold text-ink">{findingText(f, t)}</span>
@@ -217,12 +214,7 @@ export function MedicineView({
             </Link>
           </p>
         ) : null}
-        {togetherHref ? (
-          <Link href={togetherHref} className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-brand bg-surface px-4 text-sm font-semibold text-brand hover:bg-soft">
-            <Icon name="chat" className="h-4 w-4" />
-            {t.askTogether}
-          </Link>
-        ) : null}
+        {togetherQuestion ? <AskLink question={togetherQuestion} label={t.askTogether} /> : null}
       </Section>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
@@ -256,7 +248,7 @@ export function MedicineView({
                   {t.since}: {m.startedOn} · {t.stoppedOn}: {m.stoppedOn}
                 </span>
                 {m.instructions ? <span className="text-sm text-body">{m.instructions}</span> : null}
-                <MedicineActions t={t} medicine={m} askHref={askAbout(m, t)} />
+                <MedicineActions t={t} medicine={m} askQuestion={askAbout(m, t)} />
               </li>
             ))}
           </ul>
