@@ -12,6 +12,7 @@ import {
   type ProfileState,
 } from '@/lib/doctor/actions'
 import { BIO_MAX } from '@/lib/doctor/profile'
+import { reviewCard, type CardReviewState } from '@/lib/knowledge/review-actions'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 
 const field = 'min-h-12 w-full rounded-xl border border-field bg-ground px-3.5 text-base text-ink placeholder:text-muted'
@@ -209,6 +210,54 @@ export function DoctorProfileForm({
         {state.saved && !pending ? (
           <span role="status" className="text-sm font-semibold text-brand">
             ✓ {t.saved}
+          </span>
+        ) : null}
+      </div>
+    </form>
+  )
+}
+
+/** One guideline card: "Looks right" or "Needs a change" with a note. Saved for the card's current text. */
+export function CardReviewForm({ cardId, t, startNote }: { cardId: string; t: Dictionary['doctor']['cards']; startNote: string | null }) {
+  const [state, action, pending] = useActionState<CardReviewState, FormData>(reviewCard, { error: null, saved: false })
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      <input type="hidden" name="card" value={cardId} />
+      <label htmlFor={`note-${cardId}`} className="sr-only">
+        {t.notePlaceholder}
+      </label>
+      <textarea
+        id={`note-${cardId}`}
+        name="note"
+        rows={2}
+        maxLength={1000}
+        defaultValue={startNote ?? ''}
+        placeholder={t.notePlaceholder}
+        className={`${field} py-2.5`}
+      />
+      <Message text={state.error} />
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="submit"
+          name="verdict"
+          value="ok"
+          disabled={pending}
+          className="min-h-11 rounded-full bg-brand px-5 text-sm font-bold text-on-brand hover:bg-aqua disabled:opacity-60"
+        >
+          ✓ {t.looksRight}
+        </button>
+        <button
+          type="submit"
+          name="verdict"
+          value="change"
+          disabled={pending}
+          className="min-h-11 rounded-full border-2 border-warn px-5 text-sm font-bold text-warn hover:bg-warn/10 disabled:opacity-60"
+        >
+          ✎ {t.needsChange}
+        </button>
+        {state.saved && !pending ? (
+          <span role="status" className="text-sm font-semibold text-brand">
+            {t.saved}
           </span>
         ) : null}
       </div>

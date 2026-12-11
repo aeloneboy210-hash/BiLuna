@@ -22,7 +22,7 @@ import { CONFIDENCE_PREFIX } from '@/lib/health/safety-filter'
 import { SureMeter } from './SureMeter'
 import { splitConfidence } from '@/lib/health/sure-meter'
 import { SourceList } from './SourceList'
-import { extractChecked, extractSources } from '@/lib/knowledge/catalog'
+import { extractChecked, extractSources, type CardId } from '@/lib/knowledge/catalog'
 import { extractTrace, showsHow } from '@/lib/health/trace'
 import { HowPanel } from '@/components/health/HowPanel'
 import type { SendError, SendResult } from '@/lib/health/send'
@@ -35,7 +35,10 @@ const hasKeyboard = () => typeof window !== 'undefined' && window.matchMedia('(p
 type Bubble = { id: string; author: 'patient' | 'biluna'; body: string }
 
 /** The words under a reply (sources, ✔ line, How panel), in both languages: they follow the reply's language. */
-export type ReplyLabels = Pick<Dictionary['health'], 'sources' | 'sourcesNote' | 'sourcesChecked' | 'how'>
+export type ReplyLabels = Pick<
+  Dictionary['health'],
+  'sources' | 'sourcesNote' | 'sourcesChecked' | 'sourcesDoctor' | 'sourcesNoteSome' | 'sourcesNoteAll' | 'how'
+>
 
 /** The test page's send: nothing is saved, so the chat so far goes with each message. */
 export type LabSend = (input: {
@@ -127,6 +130,7 @@ export function ChatPanel({
   tReview,
   tThread,
   tSpecialties,
+  cardChecks = {},
   lab,
   replyLabels,
 }: {
@@ -148,6 +152,8 @@ export function ChatPanel({
   tReview: Dictionary['review']
   tThread: Dictionary['thread']
   tSpecialties: Dictionary['joinDoctor']['specialties']
+  /** Guideline cards a checked doctor has read at their current text, with the doctor's name. */
+  cardChecks?: Partial<Record<CardId, { doctorName: string }>>
   /** Preview-only test page: replies come from this, nothing is saved, no summary or 👍/👎. */
   lab?: LabSend
   /** English and Bangla words for under a reply; without them, the site's language is used. */
@@ -375,6 +381,10 @@ export function ChatPanel({
                       title={r.sources}
                       note={r.sourcesNote}
                       checkedText={r.sourcesChecked}
+                      doctorChecks={cardChecks}
+                      doctorText={r.sourcesDoctor}
+                      noteSome={r.sourcesNoteSome}
+                      noteAll={r.sourcesNoteAll}
                     />
                   ) : null}
                   {opts.options.length && isLatest ? (

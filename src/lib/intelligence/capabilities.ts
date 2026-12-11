@@ -43,7 +43,7 @@ export const CAPABILITY_GROUPS: CapabilityGroup[] = [
       c('accessibility', 'Accessibility Intelligence', 'সহজলভ্যতা ইন্টেলিজেন্স', 'working', 'Large text, high contrast, less motion and simple words, under Settings', 'সেটিংসে বড় লেখা, বেশি কনট্রাস্ট, কম নড়াচড়া ও সহজ ভাষা'),
       c('emergency', 'Emergency Intelligence', 'জরুরি ইন্টেলিজেন্স', 'working', 'Emergency card for danger words', 'বিপদের শব্দে জরুরি কার্ড'),
       c('feedback', 'Feedback & Improvement Engine', 'মতামত ও উন্নয়ন ইঞ্জিন', 'working', '👍 / 👎 on replies, never training data', 'উত্তরে 👍 / 👎, কখনো ট্রেনিং ডেটা নয়'),
-      c('knowledgeUpdates', 'Continuous Knowledge Updates', 'নিয়মিত জ্ঞান হালনাগাদ', 'roadmap', 'Reviewed updates to medical knowledge', 'যাচাই করা চিকিৎসা জ্ঞান হালনাগাদ'),
+      c('knowledgeUpdates', 'Continuous Knowledge Updates', 'নিয়মিত জ্ঞান হালনাগাদ', 'working', 'Checked doctors check each guideline card; an edited card needs a new check, and answers show 🩺 for checked cards', 'অনুমোদিত ডাক্তাররা প্রতিটি নির্দেশিকা কার্ড যাচাই করেন; কার্ড বদলালে আবার যাচাই লাগে, আর উত্তরে যাচাই করা কার্ডে 🩺 থাকে'),
     ],
   },
   {

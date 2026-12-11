@@ -8,6 +8,11 @@ import { requirePortal } from '@/lib/auth/require-portal'
 import Link from 'next/link'
 import { parseTab, splitShared } from '@/lib/consult/doctors'
 import { sharedWithMe } from '@/lib/consult/store'
+import type { Dictionary } from '@/lib/i18n/dictionaries'
+import { localDigits, type Lang } from '@/lib/i18n/lang'
+import { CATALOG } from '@/lib/knowledge/catalog'
+import { myCardReviews } from '@/lib/knowledge/reviews'
+import { cardVersions, reviewState } from '@/lib/knowledge/version'
 import { CheckedBadge } from '@/components/consult/SummaryPanel'
 import { DoctorTabs } from '@/components/doctor/DoctorTabs'
 import { DoctorWaiting } from '@/components/doctor/DoctorWaiting'
@@ -146,9 +151,31 @@ export default async function DoctorPortal({ searchParams }: { searchParams: Pro
               {dict.doctor.profile.edit} →
             </Link>
           </Card>
+          <GuidelineCardsTile lang={lang} t={dict.doctor.cards} />
           <Notice>{dict.doctor.rule}</Notice>
         </aside>
       </div>
     </PortalShell>
+  )
+}
+
+/** How many guideline cards this doctor still has to check (Continuous Knowledge Updates). */
+async function GuidelineCardsTile({ lang, t }: { lang: Lang; t: Dictionary['doctor']['cards'] }) {
+  const versions = cardVersions()
+  const mine = await myCardReviews().catch(() => ({}) as Awaited<ReturnType<typeof myCardReviews>>)
+  const left = CATALOG.filter((c) => {
+    const s = reviewState(mine[c.id], versions[c.id])
+    return s === 'todo' || s === 'updated'
+  }).length
+  return (
+    <Card className="flex flex-col gap-2 p-5">
+      <h2 className="text-lg font-semibold">📚 {t.homeTitle}</h2>
+      <p className="text-sm text-body">
+        {left === 0 ? t.homeDone : localDigits(t.homeLeft.replace('{n}', String(left)).replace('{m}', String(CATALOG.length)), lang)}
+      </p>
+      <Link href="/doctor/knowledge" className="self-start text-sm font-semibold text-brand hover:underline">
+        {t.homeOpen} →
+      </Link>
+    </Card>
   )
 }

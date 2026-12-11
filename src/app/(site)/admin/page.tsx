@@ -8,6 +8,9 @@ import type { Specialty } from '@/lib/doctor/apply'
 import { BMDC_SEARCH_URL } from '@/lib/doctor/review'
 import { doctorApplications, type DoctorApplication } from '@/lib/doctor/store'
 import { getDict } from '@/lib/i18n/server'
+import { localDigits } from '@/lib/i18n/lang'
+import { CATALOG, cardMeta } from '@/lib/knowledge/catalog'
+import { adminCardReviews, cardChecks } from '@/lib/knowledge/reviews'
 import { formatDhaka } from '@/lib/ui/dhaka-time'
 
 export const metadata: Metadata = { title: 'Doctor checks', robots: { index: false } }
@@ -26,6 +29,9 @@ export default async function AdminPage() {
     { key: 'rejected', title: t.rejected },
   ]
   const when = (iso: string) => formatDhaka(iso, lang)
+  const [checks, reviews] = await Promise.all([cardChecks(), adminCardReviews()])
+  const changes = reviews.filter((r) => r.verdict === 'change')
+  const c = t.cards
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -54,6 +60,38 @@ export default async function AdminPage() {
           </section>
         )
       })}
+      <section aria-labelledby="g-cards" className="flex flex-col gap-3">
+        <h2 id="g-cards" className="text-xl font-semibold">
+          📚 {c.title}
+        </h2>
+        <p className="text-sm text-body">{c.intro}</p>
+        <p className="text-sm font-semibold text-ink">
+          {localDigits(c.checked.replace('{n}', String(Object.keys(checks).length)).replace('{m}', String(CATALOG.length)), lang)}
+        </p>
+        <h3 className="text-base font-semibold">
+          {c.changes} <span className="text-muted">({changes.length})</span>
+        </h3>
+        {changes.length === 0 ? (
+          <Card className="p-5 text-body">{c.none}</Card>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {changes.map((r, i) => (
+              <li key={`${r.cardId}-${i}`}>
+                <Card className="flex flex-col gap-1.5 p-4">
+                  <p className="font-semibold text-ink">
+                    {cardMeta(r.cardId)?.title[lang]}{' '}
+                    <span className="text-sm font-normal text-muted">
+                      · {c.from.replace('{name}', r.doctorName)} · {when(r.at)}
+                    </span>
+                  </p>
+                  <p className="text-sm whitespace-pre-wrap text-body">{r.note}</p>
+                  {r.current ? null : <p className="text-xs text-muted">{c.older}</p>}
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   )
 }
