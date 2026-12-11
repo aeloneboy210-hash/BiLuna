@@ -1,4 +1,5 @@
 import type { Lang } from './lang'
+import { pharmacyBn, pharmacyEn } from './pharmacy-dict'
 
 const en = {
   banner: 'Demo — fictional data — not medical advice',
@@ -971,7 +972,6 @@ const en = {
       'Checking medicines against the DGDA database',
       'Official recall and safety warnings',
       'Official medicine prices and stock at pharmacies',
-      'Talking to a qualified pharmacist',
       'Sharing your medicine list with a hospital',
     ],
     rx: {
@@ -1210,6 +1210,7 @@ const en = {
     today: 'today',
     yesterday: 'yesterday',
   },
+  pharmacy: pharmacyEn,
 }
 
 export type Dictionary = typeof en
@@ -2181,7 +2182,6 @@ const bn: Dictionary = {
       'ডিজিডিএ ডেটাবেসের সাথে ওষুধ যাচাই',
       'সরকারি রিকল ও নিরাপত্তা সতর্কতা',
       'ফার্মেসিতে ওষুধের সরকারি দাম ও মজুদ',
-      'যোগ্য ফার্মাসিস্টের সাথে কথা বলা',
       'হাসপাতালের সাথে ওষুধের তালিকা শেয়ার',
     ],
     rx: {
@@ -2420,6 +2420,7 @@ const bn: Dictionary = {
     today: 'আজ',
     yesterday: 'গতকাল',
   },
+  pharmacy: pharmacyBn,
 }
 
 export const dictionaries: Record<Lang, Dictionary> = { en, bn }

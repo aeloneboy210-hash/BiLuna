@@ -12,6 +12,7 @@ import {
   type ProfileState,
 } from '@/lib/doctor/actions'
 import { BIO_MAX } from '@/lib/doctor/profile'
+import { decidePharmacistAction, decidePharmacyAction } from '@/lib/pharmacy/actions'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 
 const field = 'min-h-12 w-full rounded-xl border border-field bg-ground px-3.5 text-base text-ink placeholder:text-muted'
@@ -109,17 +110,22 @@ export function DoctorJoinForm({ t, start = {} }: { t: Dictionary['joinDoctor'];
   )
 }
 
-/** Approve, or Reject with a reason the doctor will see. */
+const DECIDE = { doctor: decideDoctor, pharmacist: decidePharmacistAction, pharmacy: decidePharmacyAction }
+
+/** Approve, or Reject with a reason the doctor (or pharmacist, or pharmacy) will see. */
 export function DecisionForm({
   t,
   doctorId,
   current,
+  kind = 'doctor',
 }: {
   t: Dictionary['admin']
+  /** The id of whoever is being decided on: a doctor's or pharmacist's account, or a pharmacy. */
   doctorId: string
   current: 'pending' | 'approved' | 'rejected'
+  kind?: keyof typeof DECIDE
 }) {
-  const [state, action, pending] = useActionState<DecisionState, FormData>(decideDoctor, { error: null })
+  const [state, action, pending] = useActionState<DecisionState, FormData>(DECIDE[kind], { error: null })
   const [open, setOpen] = useState(current === 'pending')
   if (!open) {
     return (

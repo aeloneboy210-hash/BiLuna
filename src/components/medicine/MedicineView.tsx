@@ -3,6 +3,9 @@ import { AskLink, AskMedicine, AuthenticityCheck, DoseButtons, MedicineActions, 
 import { FamilyHelper, type Family } from './FamilyHelper'
 import { OfflineSupport } from './OfflineSupport'
 import { PharmacyFinder } from './PharmacyFinder'
+import { AskPharmacist } from '@/components/pharmacy/AskPharmacist'
+import { SendToPharmacy } from '@/components/pharmacy/SendToPharmacy'
+import { medicineLines, type MyQuestion, type MyRequest, type PharmacyChoice } from '@/lib/pharmacy/logic'
 import { PrescriptionImport } from './PrescriptionImport'
 import { BackupTools, BrowserReminders, CompareLists, DeletePurchase, PhoneAlarms, PriceLookup, PurchaseForm } from './MedicineExtras'
 import { Icon } from '@/components/ui/Icon'
@@ -36,6 +39,19 @@ function Section({ id, title, intro, icon, children }: { id: string; title: stri
 
 const askAbout = (m: Medicine, t: Dictionary['medicine']) => t.askQuestions.what.replaceAll('{m}', [m.name, m.strength].filter(Boolean).join(' '))
 
+/** The pharmacy connection on the Medicine page: questions to pharmacists, lists sent to pharmacies. */
+export type PharmacyPart = {
+  t: Dictionary['pharmacy']
+  danger: Dictionary['health']['danger']
+  questions: MyQuestion[]
+  requests: MyRequest[]
+  pharmacies: PharmacyChoice[]
+  /** Whether this account has joined as a pharmacist or a pharmacy (any status), for the desk links. */
+  joined: { pharmacist: boolean; pharmacy: boolean }
+  /** Where the desk links go (the preview page has its own). */
+  deskLinks: { pharmacist: string; pharmacy: string }
+}
+
 /** The whole Medicine page from plain data, so a preview page can show it with made-up medicines. */
 export function MedicineView({
   t,
@@ -47,6 +63,7 @@ export function MedicineView({
   today,
   nowHm,
   family,
+  pharmacy,
   offline = false,
 }: {
   t: Dictionary['medicine']
@@ -55,6 +72,7 @@ export function MedicineView({
   logs: DoseLog[]
   purchases: Purchase[]
   family: Family
+  pharmacy: PharmacyPart
   /** Turn on offline use (the real page only). */
   offline?: boolean
   allergies: string | null
@@ -108,6 +126,8 @@ export function MedicineView({
     ['costs', t.costs.title],
     ['prices', t.prices.title],
     ['pharmacies', t.pharmacies.title],
+    ['pharmacist', pharmacy.t.ask.title],
+    ['order', pharmacy.t.send.title],
     ['compare', t.compare.title],
     ['genuine', t.authTitle],
     ['ask', t.askTitle],
@@ -394,6 +414,26 @@ export function MedicineView({
 
       <Section id="pharmacies" title={t.pharmacies.title} intro={t.pharmacies.intro} icon="mapPin">
         <PharmacyFinder t={t.pharmacies} lang={lang} />
+      </Section>
+
+      <Section id="pharmacist" title={pharmacy.t.ask.title} intro={pharmacy.t.ask.intro} icon="chat">
+        <AskPharmacist t={pharmacy.t.ask} danger={pharmacy.danger} lang={lang} initial={pharmacy.questions} medicineLines={medicineLines(medicines, today)} />
+        <Link href={pharmacy.deskLinks.pharmacist} className="self-start text-sm font-semibold text-brand underline underline-offset-4">
+          {pharmacy.joined.pharmacist ? pharmacy.t.join.links.pharmacistDesk : pharmacy.t.join.links.pharmacist} →
+        </Link>
+      </Section>
+
+      <Section id="order" title={pharmacy.t.send.title} intro={pharmacy.t.send.intro} icon="send">
+        <SendToPharmacy
+          t={pharmacy.t.send}
+          lang={lang}
+          pharmacies={pharmacy.pharmacies}
+          medicines={current.map((m) => ({ id: m.id, label: [m.name, m.strength].filter(Boolean).join(' ') }))}
+          initial={pharmacy.requests}
+        />
+        <Link href={pharmacy.deskLinks.pharmacy} className="self-start text-sm font-semibold text-brand underline underline-offset-4">
+          {pharmacy.joined.pharmacy ? pharmacy.t.join.links.pharmacyDesk : pharmacy.t.join.links.pharmacy} →
+        </Link>
       </Section>
 
       <Section id="compare" title={t.compare.title} intro={t.compare.intro} icon="search">

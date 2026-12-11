@@ -9,6 +9,10 @@ import { BMDC_SEARCH_URL } from '@/lib/doctor/review'
 import { doctorApplications, type DoctorApplication } from '@/lib/doctor/store'
 import { getDict } from '@/lib/i18n/server'
 import { formatDhaka } from '@/lib/ui/dhaka-time'
+import { pharmacistApplications, pharmacyApplications, type PharmacistApplicant, type PharmacyApplicant } from '@/lib/pharmacy/store'
+
+const PCB_URL = 'https://pcb.portal.gov.bd'
+const DGDA_URL = 'https://dgda.gov.bd'
 
 export const metadata: Metadata = { title: 'Doctor checks', robots: { index: false } }
 export const dynamic = 'force-dynamic'
@@ -18,7 +22,9 @@ export default async function AdminPage() {
   await requireSignedIn()
   const list = await doctorApplications()
   if (!list) notFound()
+  const [pharmacists, pharmacies] = await Promise.all([pharmacistApplications(), pharmacyApplications()])
   const { dict, lang } = await getDict()
+  const tp = dict.pharmacy.admin
   const t = dict.admin
   const groups: { key: 'pending' | 'approved' | 'rejected'; title: string }[] = [
     { key: 'pending', title: t.waiting },
@@ -54,7 +60,147 @@ export default async function AdminPage() {
           </section>
         )
       })}
+
+      <section aria-labelledby="g-pharmacists" className="flex flex-col gap-3 border-t border-line pt-6">
+        <h2 id="g-pharmacists" className="text-2xl font-bold">
+          💊 {tp.pharmacistsTitle} <span className="text-muted">({(pharmacists ?? []).length})</span>
+        </h2>
+        <p className="text-sm text-body">{tp.pharmacistsIntro}</p>
+        {(pharmacists ?? []).length === 0 ? (
+          <Card className="p-5 text-body">{t.none}</Card>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {(pharmacists ?? []).map((d) => (
+              <li key={d.id}>
+                <PharmacistCard d={d} t={t} tp={tp} statusText={statusText(t)} when={when} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="g-pharmacies" className="flex flex-col gap-3 border-t border-line pt-6">
+        <h2 id="g-pharmacies" className="text-2xl font-bold">
+          🏪 {tp.pharmaciesTitle} <span className="text-muted">({(pharmacies ?? []).length})</span>
+        </h2>
+        <p className="text-sm text-body">{tp.pharmaciesIntro}</p>
+        {(pharmacies ?? []).length === 0 ? (
+          <Card className="p-5 text-body">{t.none}</Card>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {(pharmacies ?? []).map((p) => (
+              <li key={p.id}>
+                <PharmacyCard p={p} t={t} tp={tp} statusText={statusText(t)} when={when} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
+  )
+}
+
+type AdminT = Awaited<ReturnType<typeof getDict>>['dict']['admin']
+type PharmacyAdminT = Awaited<ReturnType<typeof getDict>>['dict']['pharmacy']['admin']
+const statusText = (t: AdminT) => ({ pending: t.waiting, approved: t.approved, rejected: t.rejected })
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <>
+      <dt className="font-semibold text-muted">{label}</dt>
+      <dd className="break-words text-ink">{children}</dd>
+    </>
+  )
+}
+
+function PharmacistCard({
+  d,
+  t,
+  tp,
+  statusText,
+  when,
+}: {
+  d: PharmacistApplicant
+  t: AdminT
+  tp: PharmacyAdminT
+  statusText: Record<PharmacistApplicant['status'], string>
+  when: (iso: string) => string
+}) {
+  return (
+    <Card className={`flex flex-col gap-4 p-5 ${d.status === 'pending' ? 'border-brand/40' : ''}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="font-display text-lg font-semibold">{d.name}</span>
+        <span className="text-sm font-semibold text-muted">{statusText[d.status]}</span>
+      </div>
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+        <Row label={tp.regLabel}>
+          <span className="flex flex-wrap items-center gap-3">
+            <span className="font-mono text-base font-semibold">{d.number}</span>
+            <a href={PCB_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline underline-offset-4">
+              {tp.regCheck} ↗
+            </a>
+          </span>
+        </Row>
+        <Row label={t.email}>{d.email}</Row>
+        <Row label={t.workplace}>{d.workplace}</Row>
+        <Row label={t.languages}>{d.languages.map((l) => (l === 'bn' ? 'বাংলা' : 'English')).join(', ')}</Row>
+        <Row label={t.sent}>{when(d.submittedAt)}</Row>
+        {d.reviewedAt ? (
+          <Row label={t.decided}>
+            {when(d.reviewedAt)}
+            {d.reason ? ` · ${d.reason}` : ''}
+          </Row>
+        ) : null}
+      </dl>
+      <DecisionForm t={t} doctorId={d.id} current={d.status} kind="pharmacist" />
+    </Card>
+  )
+}
+
+function PharmacyCard({
+  p,
+  t,
+  tp,
+  statusText,
+  when,
+}: {
+  p: PharmacyApplicant
+  t: AdminT
+  tp: PharmacyAdminT
+  statusText: Record<PharmacyApplicant['status'], string>
+  when: (iso: string) => string
+}) {
+  return (
+    <Card className={`flex flex-col gap-4 p-5 ${p.status === 'pending' ? 'border-brand/40' : ''}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="font-display text-lg font-semibold">{p.name}</span>
+        <span className="text-sm font-semibold text-muted">{statusText[p.status]}</span>
+      </div>
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+        <Row label={tp.licenceLabel}>
+          <span className="flex flex-wrap items-center gap-3">
+            <span className="font-mono text-base font-semibold">{p.licence}</span>
+            <a href={DGDA_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline underline-offset-4">
+              {tp.licenceCheck} ↗
+            </a>
+          </span>
+        </Row>
+        <Row label={tp.area}>{p.area}</Row>
+        <Row label={tp.address}>{p.address}</Row>
+        {p.phone ? <Row label={tp.phone}>{p.phone}</Row> : null}
+        <Row label={tp.account}>
+          {p.ownerName} · {p.email}
+        </Row>
+        <Row label={t.sent}>{when(p.submittedAt)}</Row>
+        {p.reviewedAt ? (
+          <Row label={t.decided}>
+            {when(p.reviewedAt)}
+            {p.reason ? ` · ${p.reason}` : ''}
+          </Row>
+        ) : null}
+      </dl>
+      <DecisionForm t={t} doctorId={p.id} current={p.status} kind="pharmacy" />
+    </Card>
   )
 }
 

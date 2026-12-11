@@ -37,9 +37,9 @@ export default async function LabMedicinePage() {
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
       <p className="rounded-xl bg-soft px-4 py-2 text-sm text-body">
         Demo without sign-in: every button works, but only in this browser tab. Nothing is saved, and reloading the page starts
-        again. The made-up health profile lists allergies to dust and amoxicillin. The Ask BiLuna buttons open the test chat.
+        again. The made-up health profile lists allergies to dust and amoxicillin. The Ask BiLuna buttons open the test chat. Ask a pharmacist and Send a list to a pharmacy use a made-up pharmacist and made-up pharmacies: press “Check for replies” or “Check for answers” a few seconds after sending.
       </p>
-      <LabMedicineDemo t={dict.medicine} lang={lang} initialMedicines={medicines} initialLogs={logs} initialPurchases={purchases} allergies="dust, amoxicillin" />
+      <LabMedicineDemo t={dict.medicine} pt={dict.pharmacy} danger={dict.health.danger} lang={lang} initialMedicines={medicines} initialLogs={logs} initialPurchases={purchases} allergies="dust, amoxicillin" />
     </main>
   )
 }

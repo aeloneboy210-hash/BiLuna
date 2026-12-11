@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { MedicineHandlersContext, type MedicineHandlers } from '@/components/medicine/MedicineClient'
 import { MedicineView } from '@/components/medicine/MedicineView'
+import { PharmacyHandlersContext } from '@/components/pharmacy/handlers'
+import { LAB_PHARMACIES, makeLabPharmacy } from '@/components/pharmacy/lab-pharmacy'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 import type { Lang } from '@/lib/i18n/lang'
 import { newFromBackup } from '@/lib/medicine/backup'
@@ -16,6 +18,8 @@ import type { Helper, Invite } from '@/lib/medicine/store'
  */
 export function LabMedicineDemo({
   t,
+  pt,
+  danger,
   lang,
   initialMedicines,
   initialLogs,
@@ -23,6 +27,8 @@ export function LabMedicineDemo({
   allergies,
 }: {
   t: Dictionary['medicine']
+  pt: Dictionary['pharmacy']
+  danger: Dictionary['health']['danger']
   lang: Lang
   initialMedicines: Medicine[]
   initialLogs: DoseLog[]
@@ -30,6 +36,7 @@ export function LabMedicineDemo({
   allergies: string
 }) {
   const [medicines, setMedicines] = useState(initialMedicines)
+  const [pharmacyHandlers] = useState(() => makeLabPharmacy(lang))
   const [logs, setLogs] = useState(initialLogs)
   const [purchases, setPurchases] = useState(initialPurchases)
   const today = dhakaDay()
@@ -236,7 +243,28 @@ export function LabMedicineDemo({
 
   return (
     <MedicineHandlersContext.Provider value={handlers}>
-      <MedicineView t={t} lang={lang} medicines={medicines} logs={logs} purchases={purchases} family={family} allergies={allergies} today={today} nowHm={dhakaTime()} />
+      <PharmacyHandlersContext.Provider value={pharmacyHandlers}>
+        <MedicineView
+          t={t}
+          lang={lang}
+          medicines={medicines}
+          logs={logs}
+          purchases={purchases}
+          family={family}
+          pharmacy={{
+            t: pt,
+            danger,
+            questions: [],
+            requests: [],
+            pharmacies: LAB_PHARMACIES,
+            joined: { pharmacist: true, pharmacy: true },
+            deskLinks: { pharmacist: '/lab/pharmacist-desk', pharmacy: '/lab/pharmacy-desk' },
+          }}
+          allergies={allergies}
+          today={today}
+          nowHm={dhakaTime()}
+        />
+      </PharmacyHandlersContext.Provider>
     </MedicineHandlersContext.Provider>
   )
 }

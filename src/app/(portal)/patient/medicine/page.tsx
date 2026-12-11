@@ -5,6 +5,7 @@ import { getDict } from '@/lib/i18n/server'
 import { getProfile } from '@/lib/intelligence/store'
 import { dhakaDay, dhakaTime, scheduleForDay } from '@/lib/medicine/logic'
 import { listHelpers, listMedicines, listPurchases, myInvites, myUsername, peopleIHelp, recentDoseLogs } from '@/lib/medicine/store'
+import { listPharmacies, myPharmacistStatus, myPharmacy, myQuestions, myRequests } from '@/lib/pharmacy/store'
 
 export const metadata: Metadata = { title: 'BiLuna Medicine' }
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: 'BiLuna Medicine' }
 export default async function MedicinePage() {
   await requirePortal('patient')
   const { dict, lang } = await getDict()
-  const [medicines, logs, purchases, profile, helpers, invites, helped, username] = await Promise.all([
+  const [medicines, logs, purchases, profile, helpers, invites, helped, username, questions, requests, pharmacies, asPharmacist, asPharmacy] = await Promise.all([
     listMedicines(),
     recentDoseLogs(8),
     listPurchases(),
@@ -21,6 +22,11 @@ export default async function MedicinePage() {
     myInvites(),
     peopleIHelp(),
     myUsername(),
+    myQuestions(),
+    myRequests(),
+    listPharmacies(),
+    myPharmacistStatus(),
+    myPharmacy(),
   ])
   const today = dhakaDay()
   // The people this person helps: their medicines and today's doses (the database allows only this).
@@ -38,6 +44,15 @@ export default async function MedicinePage() {
       logs={logs}
       purchases={purchases}
       family={{ username, helpers, invites, helping }}
+      pharmacy={{
+        t: dict.pharmacy,
+        danger: dict.health.danger,
+        questions,
+        requests,
+        pharmacies,
+        joined: { pharmacist: asPharmacist !== null, pharmacy: asPharmacy !== null },
+        deskLinks: { pharmacist: '/patient/pharmacist-desk', pharmacy: '/patient/pharmacy-desk' },
+      }}
       offline
       allergies={profile?.allergies ?? null}
       today={today}
