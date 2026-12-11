@@ -69,7 +69,10 @@ export default async function IntelligencePage() {
               <span className="font-semibold text-ink">{step.title}</span>
               <span className="text-sm text-body">{step.body}</span>
               {i < t.flow.length - 1 ? (
-                <span aria-hidden="true" className="absolute top-1/2 -right-2.5 z-10 hidden h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-brand text-on-brand lg:flex">
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1/2 -right-2.5 z-10 hidden h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-brand text-on-brand lg:flex"
+                >
                   <Icon name="arrowRight" className="h-3 w-3" />
                 </span>
               ) : null}
@@ -114,11 +117,14 @@ export default async function IntelligencePage() {
 
       <Section title={t.mapTitle} intro={t.mapIntro}>
         <div className="flex flex-wrap gap-2 text-xs font-semibold">
-          {(['working', 'demo', 'roadmap'] as const).map((st) => (
-            <span key={st} className={`rounded-full border px-3 py-1 ${STATUS_STYLE[st]}`}>
-              {t.status[st]} · {num(CAPABILITY_GROUPS.flatMap((g) => g.items).filter((c) => c.status === st).length)}
-            </span>
-          ))}
+          {(['working', 'demo', 'roadmap'] as const)
+            .map((st) => [st, CAPABILITY_GROUPS.flatMap((g) => g.items).filter((c) => c.status === st).length] as const)
+            .filter(([, n]) => n > 0)
+            .map(([st, n]) => (
+              <span key={st} className={`rounded-full border px-3 py-1 ${STATUS_STYLE[st]}`}>
+                {t.status[st]} · {num(n)}
+              </span>
+            ))}
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {CAPABILITY_GROUPS.map((g) => (

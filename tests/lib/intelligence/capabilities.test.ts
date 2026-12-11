@@ -41,6 +41,9 @@ test('statuses match what is really built', () => {
   expect(status.translation).toBe('working')
   expect(status.accessibility).toBe('working')
   expect(status.knowledgeUpdates).toBe('working')
+  expect(status.oversight).toBe('working')
+  expect(status.handoff).toBe('working')
+  expect(status.offline).toBe('roadmap')
 })
 
 test('summarizeToday counts events and what is left of the daily limit', () => {
