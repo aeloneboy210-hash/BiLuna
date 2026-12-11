@@ -1,4 +1,4 @@
-import { BRAND_FACTS, brandNote, brandsIn } from '@/lib/medicine/brands'
+import { BRAND_FACTS, brandNote, brandsIn, unknownNames } from '@/lib/medicine/brands'
 
 test('finds brands in English, Bangla and Banglish questions', () => {
   expect(brandsIn('What is Comet 500 for?')).toEqual([{ brand: 'Comet', ingredient: 'metformin' }])
@@ -28,5 +28,40 @@ test('every brand in the list has a Bangla spelling and a generic name', () => {
   for (const [brand, others, ingredient] of BRAND_FACTS) {
     expect(others.some((o) => /[ঀ-৿]/.test(o)), brand).toBe(true)
     expect(ingredient, brand).toMatch(/^[a-z0-9 +-]+$/)
+  }
+})
+
+describe('names BiLuna cannot identify', () => {
+  test.each([
+    ['What is Zorvanex 40 mg used for?', ['Zorvanex']],
+    ['ক্লোরিভাক্স ট্যাবলেট কিসের জন্য?', ['ক্লোরিভাক্স']],
+    ['জিফ ক্যাপসুল কিসের জন্য?', ['জিফ']],
+    ['zorvanex ki kaje lage', ['zorvanex']],
+    ['what does Plutorin do', ['Plutorin']],
+  ])('%s', (text, names) => expect(unknownNames(text)).toEqual(names))
+
+  test.each([
+    'What is Napa used for?',
+    'Fexo 120 tablet is for what?',
+    'সেকলো ২০ মি.গ্রা. কিসের জন্য?',
+    'Is omeprazole 20 mg safe?',
+    'What is the difference between a generic and a brand medicine?',
+    'Should Entacyd Plus be taken with other tablets at the same time?',
+    'জ্বরের ট্যাবলেট কোনটা ভালো?',
+    'What are the side effects of metformin?',
+    'my fever is 102, I took two tablets',
+    'I have a headache',
+  ])('nothing unknown in: %s', (text) => expect(unknownNames(text)).toEqual([]))
+
+  test('the AI is told not to guess an unknown name', () => {
+    expect(brandNote('What is Zorvanex 40 mg used for?')).toMatch(/cannot identify this medicine name: "Zorvanex"[\s\S]*Do not say what it contains/)
+  })
+})
+
+test('no generic in the big list and no listed brand is ever called unknown', async () => {
+  const { GENERICS } = await import('@/lib/medicine/generics')
+  for (const g of GENERICS) expect(unknownNames(`What is ${g} used for? ${g} 500 mg tablet`), g).toEqual([])
+  for (const [b, others] of BRAND_FACTS) {
+    for (const name of [b, ...others]) expect(unknownNames(`${name} ট্যাবলেট কিসের জন্য? What is ${name} 20 mg for?`), name).toEqual([])
   }
 })

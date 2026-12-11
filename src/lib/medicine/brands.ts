@@ -1,3 +1,5 @@
+import { GENERICS } from './generics'
+
 /**
  * Common Bangladeshi medicine brands and their active ingredients, for BiLuna's answers about medicines. Only
  * brands whose ingredient is well established (several checked against MedEx and the makers' own pages on
@@ -79,11 +81,64 @@ export function brandsIn(text: string): { brand: string; ingredient: string }[] 
   return found
 }
 
-/** A note for the AI with the checked ingredients of the brands the patient named. Empty when none. */
+// Words that come right before "tablet", "syrup", "mg" and the like but are not medicine names.
+const NOT_NAMES = new Set(
+  `the this that these those my your his her our their a an one two three some any other another each every which what
+  same new old sleeping sleep pain painkiller fever headache gas gastric acidity vitamin vitamins iron calcium zinc
+  birth control allergy pressure bp blood sugar diabetes heart antibiotic antibiotics medicine medicines generic brand
+  expired chewable effervescent dispersible extended release coated film soluble oral eye ear nasal cough cold
+  এই ওই সেই আমার তোমার আপনার কোন কোনো কয়টা কয়টি একটা একটি দুটো দুইটা দুটি তিনটা জ্বরের ব্যথার মাথাব্যথার ঘুমের গ্যাসের
+  গ্যাস্ট্রিকের প্রেসারের ডায়াবেটিসের অ্যালার্জির এলার্জির ভিটামিন আয়রন ক্যালসিয়াম জিংক অ্যান্টিবায়োটিক ওষুধ ওষুধের
+  কাশির সর্দির চোখের কানের পেটের বাচ্চার মেয়াদোত্তীর্ণ পুরোনো নতুন
+  tablet tablets tab tabs capsule capsules cap caps syrup syrups syp suspension drop drops injection injections inj gel
+  cream ointment inhaler ট্যাবলেট ট্যাবলেটের ক্যাপসুল সিরাপ ড্রপ ইনজেকশন মলম`
+    .split(/\s+/)
+    .filter(Boolean),
+)
+const FORMS =
+  '(?:tablets?|tabs?|capsules?|caps?|syrups?|syp|suspension|drops?|injections?|inj|gel|cream|ointment|inhaler|mg|mcg|ml|ট্যাবলেট|ট্যাবলেটের|ক্যাপসুল|সিরাপ|ড্রপ|ইনজেকশন|মলম|মি\\.?গ্রা\\.?)'
+const WORD = '([\\p{L}\\p{M}][\\p{L}\\p{M}\\p{N}-]{2,})'
+const ASKS = [
+  // "Zorvanex 40 mg", "ক্লোরিভাক্স ট্যাবলেট"
+  new RegExp(`${WORD}(?:\\s+[\\d০-৯.,/]+)?\\s*${FORMS}(?![\\p{L}\\p{M}])`, 'giu'),
+  // "what is Zorvanex", "what does Zorvanex do"
+  new RegExp(`what(?:'s| is| are| does)\\s+${WORD}`, 'giu'),
+  // "zorvanex ki kaje lage", "zorvanex kisher jonno", "ক্লোরিভাক্স কিসের জন্য"
+  new RegExp(`${WORD}(?:\\s+[\\d০-৯.,/]+)?\\s+(?:ki kaje|kisher|kiser|keno dey|কিসের|কী কাজে|কি কাজে|কেন দেয়|কেন খায়)`, 'giu'),
+]
+const KNOWN = new Set([
+  ...BRAND_FACTS.flatMap(([b, others]) => [b, ...others].flatMap((w) => [norm(w), ...norm(w).split(/[\s-]+/)])),
+  ...GENERICS.flatMap((g) => norm(g).split(/[\s+]+/)),
+])
+
+/** Names the patient asks about as medicines that are in neither BiLuna's brand list nor its generic list. */
+export function unknownNames(text: string): string[] {
+  const out = new Set<string>()
+  for (const re of ASKS) {
+    re.lastIndex = 0
+    for (let m = re.exec(text); m; m = re.exec(text)) {
+      const w = norm(m[1])
+      if (!KNOWN.has(w) && !NOT_NAMES.has(w) && !/^\d/.test(w)) out.add(m[1])
+    }
+  }
+  return [...out]
+}
+
+/**
+ * A note for the AI: the checked ingredients of the listed brands the patient named, and a firm "do not guess" for
+ * any name asked about as a medicine that BiLuna cannot identify. Empty when neither applies.
+ */
 export function brandNote(patientText: string): string {
   const found = brandsIn(patientText)
-  if (!found.length) return ''
-  return `\n\nBiLuna's checked brand list (Bangladesh) for the medicines named in this chat: ${found
-    .map((f) => `${f.brand} = ${f.ingredient}`)
-    .join('; ')}. Use exactly these generic names for these brands, even if you remember something else.`
+  const unknown = unknownNames(patientText)
+  let note = ''
+  if (found.length) {
+    note += `\n\nBiLuna's checked brand list (Bangladesh) for the medicines named in this chat: ${found
+      .map((f) => `${f.brand} = ${f.ingredient}`)
+      .join('; ')}. Use exactly these generic names for these brands, even if you remember something else.`
+  }
+  if (unknown.length) {
+    note += `\n\nBiLuna cannot identify this medicine name: ${unknown.map((u) => `"${u}"`).join(', ')}. It is in neither BiLuna's brand list nor its generic list. Do not say what it contains, what group it belongs to or what it is used for, even if the name reminds you of something. Say plainly that you are not sure which medicine this is, and ask them to read the generic name printed under the brand name on the strip or box (then you can explain it), or to ask their pharmacist.`
+  }
+  return note
 }
