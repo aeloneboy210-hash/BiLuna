@@ -19,6 +19,7 @@ test('the features ready today, in order', () => {
     'translate',
     'prep',
     'profile',
+    'medicine',
   ])
 })
 
@@ -30,9 +31,10 @@ test('a ready feature opens in the portal, never the roadmap', () => {
 })
 
 test('a coming-soon feature leads to its module on the roadmap', () => {
-  const medicine = FEATURES.find((f) => f.id === 'medicine')!
-  expect(medicine.ready).toBe(false)
-  expect(featureHref(medicine)).toBe('/roadmap#medicine')
+  const navigator = FEATURES.find((f) => f.id === 'navigator')!
+  expect(navigator.ready).toBe(false)
+  expect(featureHref(navigator)).toBe('/roadmap#navigator')
+  expect(featureHref(FEATURES.find((f) => f.id === 'medicine')!)).toBe('/patient/medicine')
 })
 
 test('which tool the chat opens for a feature', () => {

@@ -1,0 +1,100 @@
+import 'server-only'
+import { db } from '@/lib/health/chat-store'
+import { dayBefore, dhakaDay, type DoseLog, type DoseStatus, type Medicine, type MedicineInput } from './logic'
+
+/** Every query runs as the signed-in person, so the database's rules limit it to their own rows. */
+
+type Row = {
+  id: string
+  name: string
+  ingredient: string
+  strength: string
+  instructions: string
+  times: string[]
+  units_per_dose: number | string
+  quantity: number | string | null
+  quantity_at: string | null
+  prescribed_by: string
+  started_on: string
+  stopped_on: string | null
+}
+
+const COLUMNS = 'id, name, ingredient, strength, instructions, times, units_per_dose, quantity, quantity_at, prescribed_by, started_on, stopped_on'
+
+function toMedicine(r: Row): Medicine {
+  return {
+    id: r.id,
+    name: r.name,
+    ingredient: r.ingredient,
+    strength: r.strength,
+    instructions: r.instructions,
+    times: r.times ?? [],
+    unitsPerDose: Number(r.units_per_dose),
+    quantity: r.quantity === null ? null : Number(r.quantity),
+    quantityAt: r.quantity_at,
+    prescribedBy: r.prescribed_by,
+    startedOn: r.started_on,
+    stoppedOn: r.stopped_on,
+  }
+}
+
+export async function listMedicines(): Promise<Medicine[]> {
+  const { data } = await (await db()).from('medicines').select(COLUMNS).order('created_at', { ascending: true }).limit(30)
+  return ((data ?? []) as Row[]).map(toMedicine)
+}
+
+/** Dose records from the last `days` days, today included. */
+export async function recentDoseLogs(days = 8): Promise<DoseLog[]> {
+  const from = dayBefore(dhakaDay(), days - 1)
+  const { data } = await (await db())
+    .from('dose_logs')
+    .select('medicine_id, day, slot, status')
+    .gte('day', from)
+    .order('day', { ascending: false })
+    .limit(2000)
+  return (data ?? []).map((l) => ({ medicineId: l.medicine_id, day: l.day, slot: l.slot, status: l.status as DoseStatus }))
+}
+
+const toColumns = (m: MedicineInput) => ({
+  name: m.name,
+  ingredient: m.ingredient,
+  strength: m.strength,
+  instructions: m.instructions,
+  times: m.times,
+  units_per_dose: m.unitsPerDose,
+  quantity: m.quantity,
+  prescribed_by: m.prescribedBy,
+})
+
+export type SaveResult = 'ok' | 'limit' | 'failed'
+
+export async function addMedicine(m: MedicineInput): Promise<SaveResult> {
+  const { error } = await (await db()).from('medicines').insert(toColumns(m))
+  if (!error) return 'ok'
+  return error.message.includes('medicine_limit') ? 'limit' : 'failed'
+}
+
+export async function updateMedicine(id: string, m: MedicineInput): Promise<boolean> {
+  const { data, error } = await (await db()).from('medicines').update(toColumns(m)).eq('id', id).select('id')
+  return !error && (data?.length ?? 0) === 1
+}
+
+/** Stop today (moves it to history), or start again (clears the stop date). */
+export async function setStopped(id: string, stopped: boolean): Promise<boolean> {
+  const { data, error } = await (await db())
+    .from('medicines')
+    .update({ stopped_on: stopped ? dhakaDay() : null })
+    .eq('id', id)
+    .select('id')
+  return !error && (data?.length ?? 0) === 1
+}
+
+export async function deleteMedicine(id: string): Promise<boolean> {
+  const { data, error } = await (await db()).from('medicines').delete().eq('id', id).select('id')
+  return !error && (data?.length ?? 0) === 1
+}
+
+export async function recordDose(medicineId: string, day: string, slot: string, status: DoseStatus): Promise<boolean> {
+  const { error } = await (await db()).rpc('record_dose', { mid: medicineId, d: day, s: slot, st: status })
+  return !error
+}

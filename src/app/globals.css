@@ -543,3 +543,20 @@ html.a11y-calm *::after {
   transition: none !important;
   scroll-behavior: auto !important;
 }
+
+/* Printing a page (the medication report): only the page itself, no sidebar, top bar, banner or footer. */
+@media print {
+  aside,
+  body header,
+  body footer,
+  [role='banner'],
+  .print-hidden {
+    display: none !important;
+  }
+  body,
+  .glass {
+    background: #fff !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+}
