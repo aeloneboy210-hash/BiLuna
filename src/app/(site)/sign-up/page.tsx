@@ -32,7 +32,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
         {/* The third portal is not open yet: shown so people know it is coming, but it cannot be chosen. */}
         <div
           aria-disabled="true"
-          className="flex min-h-11 items-center justify-between gap-3 rounded-full border border-dashed border-line px-4 text-sm"
+          className="flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-dashed border-line px-4 py-2 text-sm"
         >
           <span className="font-semibold text-ink">🏥 {j.tabOrg}</span>
           <span className="shrink-0 rounded-full border border-warn/30 bg-[#fff4dc] px-2.5 py-0.5 text-xs font-bold text-warn">
