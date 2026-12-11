@@ -12,14 +12,19 @@ import { dayBefore, dhakaDay, DOSE_STATUSES, parseMedicineForm, supplyEstimate, 
 import {
   addMedicine,
   addPurchase,
+  answerInvite,
+  inviteHelper,
+  removeHelper,
   deleteMedicine,
   deletePurchase,
   listMedicines,
   recentDoseLogs,
   recordDose,
+  searchPrices,
   setQuantity,
   setStopped,
   updateMedicine,
+  type PriceRow,
 } from '@/lib/medicine/store'
 
 export type MedicineFormState = { status: 'idle' | 'saved' | 'invalid' | 'limit' | 'failed'; key: number }
@@ -176,4 +181,44 @@ export async function saveDraftsAction(drafts: Draft[]): Promise<number | null> 
   }
   if (saved) revalidatePath('/patient/medicine', 'layout')
   return saved
+}
+
+/** Prices other BiLuna users recorded for a medicine (only when at least 3 people did). */
+export async function searchPricesAction(q: string): Promise<PriceRow[] | null> {
+  await requirePortal('patient')
+  if (typeof q !== 'string') return null
+  const query = q.trim().slice(0, 80)
+  if (query.length < 2) return []
+  return searchPrices(query)
+}
+
+export type HelperFormState = { status: 'idle' | 'sent' | 'invalid' | 'self' | 'limit' | 'exists' | 'failed'; key: number }
+
+/** Invites a family member by email to help with medicines. They accept after signing in with that email. */
+export async function inviteHelperAction(prev: HelperFormState, formData: FormData): Promise<HelperFormState> {
+  await requirePortal('patient')
+  const email = String(formData.get('email') ?? '').trim().toLowerCase()
+  if (email.length < 3 || email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { status: 'invalid', key: prev.key }
+  const r = await inviteHelper(email)
+  if (r !== 'ok') return { status: r, key: prev.key }
+  revalidatePath('/patient/medicine', 'layout')
+  return { status: 'sent', key: prev.key + 1 }
+}
+
+/** The patient removes a helper, or a helper leaves. Access ends at once. */
+export async function removeHelperAction(id: string): Promise<boolean> {
+  await requirePortal('patient')
+  if (!UUID.test(id)) return false
+  const ok = await removeHelper(id)
+  if (ok) revalidatePath('/patient/medicine', 'layout')
+  return ok
+}
+
+/** Accepts or declines an invitation sent to the signed-in person's email. */
+export async function answerInviteAction(id: string, accept: boolean): Promise<boolean> {
+  await requirePortal('patient')
+  if (!UUID.test(id) || typeof accept !== 'boolean') return false
+  const ok = await answerInvite(id, accept)
+  if (ok) revalidatePath('/patient/medicine', 'layout')
+  return ok
 }

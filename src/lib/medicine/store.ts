@@ -39,21 +39,43 @@ function toMedicine(r: Row): Medicine {
   }
 }
 
-export async function listMedicines(): Promise<Medicine[]> {
-  const { data } = await (await db()).from('medicines').select(COLUMNS).order('created_at', { ascending: true }).limit(30)
+/** The signed-in person's id (helpers can also read the people they help, so "mine" must be asked for). */
+async function myId(supabase: Awaited<ReturnType<typeof db>>): Promise<string | null> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  return user?.id ?? null
+}
+
+/** The signed-in person's own medicines, or (for a helper) those of a person they help. */
+export async function listMedicines(patientId?: string): Promise<Medicine[]> {
+  const supabase = await db()
+  const owner = patientId ?? (await myId(supabase))
+  if (!owner) return []
+  const { data } = await supabase.from('medicines').select(COLUMNS).eq('patient_id', owner).order('created_at', { ascending: true }).limit(30)
   return ((data ?? []) as Row[]).map(toMedicine)
 }
 
 /** Dose records from the last `days` days, today included. */
-export async function recentDoseLogs(days = 8): Promise<DoseLog[]> {
+export async function recentDoseLogs(days = 8, patientId?: string): Promise<DoseLog[]> {
   const from = dayBefore(dhakaDay(), days - 1)
-  const { data } = await (await db())
+  const supabase = await db()
+  const owner = patientId ?? (await myId(supabase))
+  if (!owner) return []
+  const { data } = await supabase
     .from('dose_logs')
-    .select('medicine_id, day, slot, status')
+    .select('medicine_id, day, slot, status, recorded_by, patient_id')
+    .eq('patient_id', owner)
     .gte('day', from)
     .order('day', { ascending: false })
     .limit(2000)
-  return (data ?? []).map((l) => ({ medicineId: l.medicine_id, day: l.day, slot: l.slot, status: l.status as DoseStatus }))
+  return (data ?? []).map((l) => ({
+    medicineId: l.medicine_id,
+    day: l.day,
+    slot: l.slot,
+    status: l.status as DoseStatus,
+    byHelper: Boolean(l.recorded_by) && l.recorded_by !== l.patient_id,
+  }))
 }
 
 const toColumns = (m: MedicineInput) => ({
@@ -157,4 +179,77 @@ export async function setQuantity(id: string, quantity: number): Promise<boolean
     .eq('id', id)
     .select('id')
   return !error && (data?.length ?? 0) === 1
+}
+
+export type PriceRow = { item: string; people: number; purchases: number; typical: number; low: number; high: number }
+
+/** Typical prices per tablet or unit that at least 3 BiLuna users recorded (worked out by the database). */
+export async function searchPrices(q: string): Promise<PriceRow[] | null> {
+  const { data, error } = await (await db()).rpc('medicine_prices', { q })
+  if (error) return null
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    item: String(r.item),
+    people: Number(r.people),
+    purchases: Number(r.purchases),
+    typical: Number(r.typical),
+    low: Number(r.low),
+    high: Number(r.high),
+  }))
+}
+
+// Family helper.
+
+export type Helper = { id: string; email: string; status: 'invited' | 'active'; acceptedAt: string | null }
+
+/** The helpers the signed-in patient invited. */
+export async function listHelpers(): Promise<Helper[]> {
+  const supabase = await db()
+  const me = await myId(supabase)
+  if (!me) return []
+  const { data } = await supabase
+    .from('medicine_helpers')
+    .select('id, helper_email, status, accepted_at')
+    .eq('patient_id', me)
+    .order('created_at', { ascending: true })
+  return (data ?? []).map((h) => ({ id: h.id, email: h.helper_email, status: h.status, acceptedAt: h.accepted_at }))
+}
+
+export async function inviteHelper(email: string): Promise<'ok' | 'self' | 'limit' | 'exists' | 'failed'> {
+  const { error } = await (await db()).from('medicine_helpers').insert({ helper_email: email })
+  if (!error) return 'ok'
+  if (error.message.includes('not_yourself')) return 'self'
+  if (error.message.includes('helper_limit')) return 'limit'
+  if (error.code === '23505') return 'exists'
+  return 'failed'
+}
+
+/** Removes a helper (the patient) or leaves (the helper): the database allows only those two. */
+export async function removeHelper(id: string): Promise<boolean> {
+  const { data, error } = await (await db()).from('medicine_helpers').delete().eq('id', id).select('id')
+  return !error && (data?.length ?? 0) === 1
+}
+
+export type Invite = { id: string; patientName: string }
+
+export async function myInvites(): Promise<Invite[]> {
+  const { data } = await (await db()).rpc('my_helper_invites')
+  return ((data ?? []) as { id: string; patient_name: string }[]).map((i) => ({ id: i.id, patientName: i.patient_name }))
+}
+
+export async function answerInvite(id: string, accept: boolean): Promise<boolean> {
+  const { data, error } = await (await db()).rpc(accept ? 'accept_helper_invite' : 'decline_helper_invite', { p_id: id })
+  return !error && data === true
+}
+
+export type Helped = { patientId: string; name: string; helperRowId: string | null }
+
+/** The people the signed-in person helps (with the row they can delete to leave). */
+export async function peopleIHelp(): Promise<Helped[]> {
+  const supabase = await db()
+  const me = await myId(supabase)
+  const { data } = await supabase.rpc('people_i_help')
+  const people = ((data ?? []) as { patient_id: string; patient_name: string }[]).map((p) => ({ patientId: p.patient_id, name: p.patient_name, helperRowId: null as string | null }))
+  if (!me || !people.length) return people
+  const { data: rows } = await supabase.from('medicine_helpers').select('id, patient_id').eq('helper_id', me)
+  return people.map((p) => ({ ...p, helperRowId: rows?.find((r) => r.patient_id === p.patientId)?.id ?? null }))
 }

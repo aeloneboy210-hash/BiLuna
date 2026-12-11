@@ -7,7 +7,8 @@ import type { Dictionary } from '@/lib/i18n/dictionaries'
 import type { Lang } from '@/lib/i18n/lang'
 import { newFromBackup } from '@/lib/medicine/backup'
 import { parsePurchaseForm, type Purchase } from '@/lib/medicine/costs'
-import { dhakaDay, dhakaTime, parseMedicineForm, supplyEstimate, type DoseLog, type Medicine } from '@/lib/medicine/logic'
+import { dhakaDay, dhakaTime, parseMedicineForm, scheduleForDay, supplyEstimate, type DoseLog, type Medicine } from '@/lib/medicine/logic'
+import type { Helper, Invite } from '@/lib/medicine/store'
 
 /**
  * The Medicine page with every button working, but only in this browser tab: nothing is sent or saved, and a
@@ -32,6 +33,47 @@ export function LabMedicineDemo({
   const [logs, setLogs] = useState(initialLogs)
   const [purchases, setPurchases] = useState(initialPurchases)
   const today = dhakaDay()
+  // Family helper, made up: one invitation from a sample relative, whose medicines appear once it is accepted.
+  const [helpers, setHelpers] = useState<Helper[]>([])
+  const [invites, setInvites] = useState<Invite[]>([{ id: '00000000-0000-4000-8000-0000000000aa', patientName: 'Rahima (sample)' }])
+  const [helpingOn, setHelpingOn] = useState(false)
+  const relativeMeds: Medicine[] = [
+    {
+      id: '00000000-0000-4000-8000-0000000000b1',
+      name: 'Amdocal',
+      ingredient: 'Amlodipine',
+      strength: '5 mg',
+      instructions: '1+0+0',
+      times: ['09:00'],
+      unitsPerDose: 1,
+      quantity: null,
+      quantityAt: null,
+      prescribedBy: '',
+      startedOn: today,
+      stoppedOn: null,
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000000b2',
+      name: 'Comet',
+      ingredient: 'Metformin',
+      strength: '500 mg',
+      instructions: '1+0+1, after meals',
+      times: ['09:00', '21:00'],
+      unitsPerDose: 1,
+      quantity: null,
+      quantityAt: null,
+      prescribedBy: '',
+      startedOn: today,
+      stoppedOn: null,
+    },
+  ]
+  const family = {
+    helpers,
+    invites,
+    helping: helpingOn
+      ? [{ person: { patientId: 'sample-relative', name: 'Rahima (sample)', helperRowId: '00000000-0000-4000-8000-0000000000aa' }, schedule: scheduleForDay(relativeMeds, logs, today) }]
+      : [],
+  }
 
   const handlers: MedicineHandlers = {
     chat: '/lab/chat',
@@ -136,6 +178,34 @@ export function LabMedicineDemo({
       ])
       return toAdd.length
     },
+    // Made-up prices for the demo; the real page asks the database (at least 3 people, never who).
+    async prices(q) {
+      const sample = [
+        { item: 'napa 500mg', people: 12, purchases: 19, typical: 1.2, low: 1, high: 1.5 },
+        { item: 'seclo 20mg', people: 7, purchases: 9, typical: 5, low: 4.5, high: 6 },
+        { item: 'ace plus 500mg', people: 4, purchases: 4, typical: 2.5, low: 2.5, high: 3 },
+      ]
+      const k = q.toLowerCase().replace(/\s+/g, ' ').replace(/(\d)\s+(mg|mcg|g|ml)\b/g, '$1$2').trim()
+      return sample.filter((r) => r.item.startsWith(k) || k.startsWith(r.item.split(' ')[0]))
+    },
+    async inviteHelper(prev, fd) {
+      const email = String(fd.get('email') ?? '').trim().toLowerCase()
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { status: 'invalid', key: prev.key }
+      if (helpers.some((x) => x.email === email)) return { status: 'exists', key: prev.key }
+      if (helpers.length >= 3) return { status: 'limit', key: prev.key }
+      setHelpers((hs) => [...hs, { id: crypto.randomUUID(), email, status: 'invited', acceptedAt: null }])
+      return { status: 'sent', key: prev.key + 1 }
+    },
+    async removeHelper(id) {
+      if (id === '00000000-0000-4000-8000-0000000000aa') setHelpingOn(false)
+      setHelpers((hs) => hs.filter((x) => x.id !== id))
+      return true
+    },
+    async answerInvite(id, accept) {
+      setInvites((is) => is.filter((i) => i.id !== id))
+      if (accept) setHelpingOn(true)
+      return true
+    },
     async del(id) {
       setMedicines((ms) => ms.filter((m) => m.id !== id))
       setLogs((ls) => ls.filter((l) => l.medicineId !== id))
@@ -145,7 +215,7 @@ export function LabMedicineDemo({
 
   return (
     <MedicineHandlersContext.Provider value={handlers}>
-      <MedicineView t={t} lang={lang} medicines={medicines} logs={logs} purchases={purchases} allergies={allergies} today={today} nowHm={dhakaTime()} />
+      <MedicineView t={t} lang={lang} medicines={medicines} logs={logs} purchases={purchases} family={family} allergies={allergies} today={today} nowHm={dhakaTime()} />
     </MedicineHandlersContext.Provider>
   )
 }

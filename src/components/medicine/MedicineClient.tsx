@@ -4,20 +4,26 @@ import Link from 'next/link'
 import { createContext, useActionState, useContext, useOptimistic, useState, useTransition } from 'react'
 import {
   deleteMedicineAction,
+  answerInviteAction,
   deletePurchaseAction,
+  inviteHelperAction,
   recordDoseAction,
   readPrescriptionAction,
+  removeHelperAction,
   restoreMedicinesAction,
   saveDraftsAction,
+  searchPricesAction,
   saveMedicineAction,
   savePurchaseAction,
   stopMedicineAction,
   type MedicineFormState,
+  type HelperFormState,
   type PurchaseFormState,
   type ReadRxState,
 } from '@/app/(portal)/patient/medicine/actions'
 import type { Attachment } from '@/lib/health/attachment'
 import type { Draft } from '@/lib/medicine/prescription'
+import type { PriceRow } from '@/lib/medicine/store'
 import type { Restorable } from '@/lib/medicine/backup'
 import { Icon } from '@/components/ui/Icon'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
@@ -40,6 +46,11 @@ export type MedicineHandlers = {
   readRx: (file: Attachment) => Promise<ReadRxState>
   /** Saves the medicines the patient ticked; returns how many were saved. */
   saveDrafts: (drafts: Draft[]) => Promise<number | null>
+  /** Prices other BiLuna users recorded (at least 3 people), or null if the lookup failed. */
+  prices: (q: string) => Promise<PriceRow[] | null>
+  inviteHelper: (prev: HelperFormState, fd: FormData) => Promise<HelperFormState>
+  removeHelper: (id: string) => Promise<boolean>
+  answerInvite: (id: string, accept: boolean) => Promise<boolean>
   /** Where "Ask BiLuna" questions open. */
   chat: string
 }
@@ -53,6 +64,10 @@ export const MedicineHandlersContext = createContext<MedicineHandlers>({
   restore: restoreMedicinesAction,
   readRx: readPrescriptionAction,
   saveDrafts: saveDraftsAction,
+  prices: searchPricesAction,
+  inviteHelper: inviteHelperAction,
+  removeHelper: removeHelperAction,
+  answerInvite: answerInviteAction,
   chat: '/patient',
 })
 
@@ -447,6 +462,19 @@ export function AuthenticityCheck({ t, today }: { t: T; today: string }) {
         </div>
       ) : null}
       <p className="text-sm font-semibold text-ink">{t.authNever}</p>
+      <div className="flex flex-col gap-2 rounded-2xl border border-brand/30 bg-tint/40 p-4">
+        <p className="text-sm font-bold text-ink">{t.dgda.title}</p>
+        <p className="text-sm text-body">{t.dgda.text}</p>
+        <a
+          href="https://dgda.gov.bd"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-brand bg-surface px-4 text-sm font-semibold text-brand hover:bg-soft"
+        >
+          {t.dgda.open} ↗
+        </a>
+        <p className="text-sm text-body">{t.dgda.report}</p>
+      </div>
       <details className="rounded-2xl border border-line bg-surface p-4">
         <summary className="cursor-pointer text-sm font-semibold text-brand">{t.authStatuses}</summary>
         <dl className="mt-3 flex flex-col gap-2 text-sm">

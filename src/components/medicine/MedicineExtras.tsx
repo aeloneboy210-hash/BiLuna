@@ -5,9 +5,11 @@ import type { PurchaseFormState } from '@/app/(portal)/patient/medicine/actions'
 import { Icon } from '@/components/ui/Icon'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 import { makeBackup, newFromBackup, readBackup } from '@/lib/medicine/backup'
+import { alarmCount, medicineCalendar } from '@/lib/medicine/calendar'
 import { compareLists, type Comparison } from '@/lib/medicine/compare'
 import type { Purchase } from '@/lib/medicine/costs'
 import type { DoseLog, Medicine } from '@/lib/medicine/logic'
+import type { PriceRow } from '@/lib/medicine/store'
 import { findingKey, findingText } from '@/lib/medicine/text'
 import { inputClass, MedicineHandlersContext } from './MedicineClient'
 
@@ -381,6 +383,107 @@ export function BackupTools({ t, medicines, logs, purchases }: { t: T; medicines
           </p>
         ) : null}
       </div>
+    </div>
+  )
+}
+
+/** Downloads a calendar file with a daily alarm for every dose time; the phone's calendar rings them. */
+export function PhoneAlarms({ t, medicines, today }: { t: T; medicines: Medicine[]; today: string }) {
+  const a = t.alarms
+  const n = alarmCount(medicines, today)
+  function download() {
+    const ics = medicineCalendar(medicines, today, new Date(), { title: (name) => a.title.replace('{name}', name), note: a.fileNote })
+    const href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = href
+    link.download = 'biluna-medicine-alarms.ics'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(href), 1000)
+  }
+  return (
+    <div className="flex flex-col gap-1.5 rounded-2xl border border-line bg-surface p-4">
+      <button type="button" disabled={n === 0} onClick={download} className={`${primary} self-start`}>
+        <Icon name="calendar" className="h-5 w-5" />
+        {a.button}
+      </button>
+      <p className="text-xs font-semibold text-ink">{n ? a.count.replace('{n}', String(n)) : a.none}</p>
+      <p className="text-xs text-body">{a.note}</p>
+    </div>
+  )
+}
+
+/** What other BiLuna users paid for a medicine (at least 3 people; never who or where). */
+export function PriceLookup({ t, lang, mine }: { t: T; lang: 'en' | 'bn'; mine: string[] }) {
+  const { prices } = useContext(MedicineHandlersContext)
+  const p = t.prices
+  const [q, setQ] = useState('')
+  const [asked, setAsked] = useState('')
+  const [rows, setRows] = useState<PriceRow[] | null | undefined>(undefined)
+  const [pending, start] = useTransition()
+  const money = (n: number) => `৳${n.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-US', { maximumFractionDigits: 2 })}`
+
+  function look(query: string) {
+    const v = query.trim()
+    if (v.length < 2) return
+    setQ(v)
+    setAsked(v)
+    start(async () => setRows(await prices(v)))
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          look(q)
+        }}
+        className="flex flex-col gap-2 sm:flex-row sm:items-end"
+      >
+        <label className={`${labelClass} flex-1`}>
+          {p.search}
+          <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} placeholder={p.searchPh} className={inputClass} />
+        </label>
+        <button type="submit" disabled={pending || q.trim().length < 2} className={primary}>
+          {pending ? p.looking : p.button}
+        </button>
+      </form>
+      {mine.length ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-muted">{p.mine}:</span>
+          {mine.slice(0, 8).map((m) => (
+            <button key={m} type="button" onClick={() => look(m)} className={`${button} min-h-11 border-line bg-surface text-body hover:border-brand`}>
+              {m}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {rows === null ? (
+        <p role="alert" className="text-sm text-danger">
+          {p.failed}
+        </p>
+      ) : rows !== undefined && asked ? (
+        rows.length ? (
+          <ul role="status" className="flex flex-col gap-2">
+            {rows.map((r) => (
+              <li key={r.item} className="flex flex-col rounded-2xl border border-line bg-surface p-4">
+                <span className="font-semibold text-ink capitalize">{r.item}</span>
+                <span className="text-sm text-ink">{p.usually.replace('{p}', money(r.typical))}</span>
+                <span className="text-xs text-muted">
+                  {p.range.replace('{low}', money(r.low)).replace('{high}', money(r.high))} · {p.from.replace('{n}', String(r.people))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p role="status" className="text-sm text-body">
+            {p.none}
+          </p>
+        )
+      ) : null}
+      <p className="text-xs font-semibold text-ink">{p.notVerified}</p>
+      <p className="text-xs text-muted">{p.help}</p>
     </div>
   )
 }

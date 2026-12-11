@@ -22,7 +22,7 @@ export type Medicine = {
   stoppedOn: string | null
 }
 
-export type DoseLog = { medicineId: string; day: string; slot: string; status: DoseStatus }
+export type DoseLog = { medicineId: string; day: string; slot: string; status: DoseStatus; /** Recorded by a family helper, not the patient. */ byHelper?: boolean }
 
 export type MedicineInput = Omit<Medicine, 'id' | 'quantityAt' | 'stoppedOn' | 'startedOn'>
 
@@ -78,11 +78,20 @@ export function isActive(m: Pick<Medicine, 'startedOn' | 'stoppedOn'>, day: stri
   return m.startedOn <= day && (m.stoppedOn === null || m.stoppedOn > day)
 }
 
-export type ScheduleRow = { medicineId: string; name: string; strength: string; instructions: string; slot: string; status: DoseStatus | null }
+export type ScheduleRow = {
+  medicineId: string
+  name: string
+  strength: string
+  instructions: string
+  slot: string
+  status: DoseStatus | null
+  /** The dose was recorded by a family helper. */
+  byHelper?: boolean
+}
 
 /** Every dose of every active medicine on one day, in time order, with what the person recorded. */
 export function scheduleForDay(medicines: Medicine[], logs: DoseLog[], day: string): ScheduleRow[] {
-  const recorded = new Map(logs.filter((l) => l.day === day).map((l) => [`${l.medicineId}|${l.slot}`, l.status]))
+  const recorded = new Map(logs.filter((l) => l.day === day).map((l) => [`${l.medicineId}|${l.slot}`, l]))
   return medicines
     .filter((m) => isActive(m, day))
     .flatMap((m) =>
@@ -92,7 +101,8 @@ export function scheduleForDay(medicines: Medicine[], logs: DoseLog[], day: stri
         strength: m.strength,
         instructions: m.instructions,
         slot,
-        status: recorded.get(`${m.id}|${slot}`) ?? null,
+        status: recorded.get(`${m.id}|${slot}`)?.status ?? null,
+        ...(recorded.get(`${m.id}|${slot}`)?.byHelper ? { byHelper: true } : {}),
       })),
     )
     .sort((a, b) => a.slot.localeCompare(b.slot) || a.name.localeCompare(b.name))

@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import { AskLink, AskMedicine, AuthenticityCheck, DoseButtons, MedicineActions, MedicineForm } from './MedicineClient'
+import { FamilyHelper, type Family } from './FamilyHelper'
+import { PharmacyFinder } from './PharmacyFinder'
 import { PrescriptionImport } from './PrescriptionImport'
-import { BackupTools, BrowserReminders, CompareLists, DeletePurchase, PurchaseForm } from './MedicineExtras'
+import { BackupTools, BrowserReminders, CompareLists, DeletePurchase, PhoneAlarms, PriceLookup, PurchaseForm } from './MedicineExtras'
 import { Icon } from '@/components/ui/Icon'
 import { IconTile } from '@/components/ui/IconTile'
 import { Notice } from '@/components/ui/Notice'
@@ -43,12 +45,14 @@ export function MedicineView({
   allergies,
   today,
   nowHm,
+  family,
 }: {
   t: Dictionary['medicine']
   lang: Lang
   medicines: Medicine[]
   logs: DoseLog[]
   purchases: Purchase[]
+  family: Family
   allergies: string | null
   today: string
   nowHm: string
@@ -96,7 +100,10 @@ export function MedicineView({
     ['today', t.todayTitle],
     ['list', t.listTitle],
     ['safety', t.safetyTitle],
+    ['family', t.helpers.title],
     ['costs', t.costs.title],
+    ['prices', t.prices.title],
+    ['pharmacies', t.pharmacies.title],
     ['compare', t.compare.title],
     ['genuine', t.authTitle],
     ['ask', t.askTitle],
@@ -169,6 +176,7 @@ export function MedicineView({
         ) : (
           <p className="text-sm text-body">{t.notices.none}</p>
         )}
+        <PhoneAlarms t={t} medicines={medicines} today={today} />
         <BrowserReminders t={t} reminders={upcomingReminders(schedule, nowHm)} />
         {suggestions.length ? (
           <div className="flex flex-col gap-2 rounded-2xl border border-line bg-ground p-4">
@@ -199,7 +207,10 @@ export function MedicineView({
                       {r.name} {r.strength ? <span className="font-normal text-body">{r.strength}</span> : null}
                     </span>
                     {r.instructions ? <span className="text-sm text-body">{r.instructions}</span> : null}
-                    <span className="text-xs text-muted">{r.status ? t.statusHint[r.status] : t.notRecorded}</span>
+                    <span className="text-xs text-muted">
+                      {r.status ? t.statusHint[r.status] : t.notRecorded}
+                      {r.byHelper ? ` · ${t.helpers.byHelper}` : ''}
+                    </span>
                   </div>
                 </div>
                 <DoseButtons t={t} medicineId={r.medicineId} day={today} slot={r.slot} status={r.status} label={`${r.name} ${r.slot}`} />
@@ -308,6 +319,10 @@ export function MedicineView({
         {togetherQuestion ? <AskLink question={togetherQuestion} label={t.askTogether} /> : null}
       </Section>
 
+      <Section id="family" title={t.helpers.title} intro={t.helpers.intro} icon="users">
+        <FamilyHelper t={t} family={family} today={today} />
+      </Section>
+
       <Section id="costs" title={t.costs.title} intro={t.costs.intro} icon="activity">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4">
@@ -366,6 +381,14 @@ export function MedicineView({
             <p className="text-sm text-body">{t.costs.none}</p>
           )}
         </div>
+      </Section>
+
+      <Section id="prices" title={t.prices.title} intro={t.prices.intro} icon="coins">
+        <PriceLookup t={t} lang={lang} mine={current.map((m) => [m.name, m.strength].filter(Boolean).join(' '))} />
+      </Section>
+
+      <Section id="pharmacies" title={t.pharmacies.title} intro={t.pharmacies.intro} icon="mapPin">
+        <PharmacyFinder t={t.pharmacies} lang={lang} />
       </Section>
 
       <Section id="compare" title={t.compare.title} intro={t.compare.intro} icon="search">
