@@ -9,7 +9,7 @@ declare
   ma uuid; mb uuid; c uuid; n int; s text; q timestamptz; i int;
 begin
   create temp table r (step text, result text) on commit drop;
-  grant all on r to authenticated;
+  grant all on r to authenticated, anon;
   insert into auth.users (id, email) values (a, 'a.t22@example.com'), (b, 'b.t22@example.com');
   foreach c in array array[a, b] loop
     perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
@@ -69,7 +69,7 @@ begin
     insert into r values ('B cannot record a dose on A''s medicine', 'FAIL accepted');
   exception when others then insert into r values ('B cannot record a dose on A''s medicine', 'PASS'); end;
   begin
-    for i in 1..30 loop insert into public.medicines (name) values ('M' || i); end loop;
+    for i in 1..31 loop insert into public.medicines (name) values ('M' || i); end loop;
     insert into r values ('a 31st medicine is refused', 'FAIL accepted');
   exception when others then insert into r values ('a 31st medicine is refused', case when sqlerrm = 'medicine_limit' then 'PASS' else 'FAIL ' || sqlerrm end); end;
   reset role;
