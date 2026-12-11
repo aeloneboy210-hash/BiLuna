@@ -20,14 +20,26 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
     }`
   return (
     <Card className="mx-auto flex w-full max-w-md flex-col gap-5 p-6 sm:p-8">
-      <nav aria-label={dict.auth.signUpTitle} className="flex gap-1 rounded-full border border-line p-1">
-        <Link href="/sign-up" replace aria-current={doctor ? undefined : 'page'} className={tab(!doctor)}>
-          🙂 {j.tabPatient}
-        </Link>
-        <Link href="/sign-up?as=doctor" replace aria-current={doctor ? 'page' : undefined} className={tab(doctor)}>
-          🩺 {j.tabDoctor}
-        </Link>
-      </nav>
+      <div className="flex flex-col gap-2">
+        <nav aria-label={dict.auth.signUpTitle} className="flex gap-1 rounded-full border border-line p-1">
+          <Link href="/sign-up" replace aria-current={doctor ? undefined : 'page'} className={tab(!doctor)}>
+            🙂 {j.tabPatient}
+          </Link>
+          <Link href="/sign-up?as=doctor" replace aria-current={doctor ? 'page' : undefined} className={tab(doctor)}>
+            🩺 {j.tabDoctor}
+          </Link>
+        </nav>
+        {/* The third portal is not open yet: shown so people know it is coming, but it cannot be chosen. */}
+        <div
+          aria-disabled="true"
+          className="flex min-h-11 items-center justify-between gap-3 rounded-full border border-dashed border-line px-4 text-sm"
+        >
+          <span className="font-semibold text-ink">🏥 {j.tabOrg}</span>
+          <span className="shrink-0 rounded-full border border-warn/30 bg-[#fff4dc] px-2.5 py-0.5 text-xs font-bold text-warn">
+            🚧 {dict.welcome.developing}
+          </span>
+        </div>
+      </div>
       <div className="flex flex-col gap-1.5">
         <h1 className="text-3xl font-bold">{doctor ? j.signUpTitle : dict.auth.signUpTitle}</h1>
         <p className="text-sm text-body">{doctor ? j.signUpIntro : dict.auth.signUpIntro}</p>

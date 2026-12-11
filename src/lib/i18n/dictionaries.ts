@@ -563,6 +563,7 @@ const en = {
   joinDoctor: {
     tabPatient: "I'm a patient",
     tabDoctor: "I'm a healthcare professional",
+    tabOrg: 'Hospital or organization',
     signUpTitle: 'Join as a healthcare professional',
     signUpIntro:
       "Create your account first. Next you will enter your BMDC registration number, and BiLuna checks it by hand before you can see any patient's information.",
@@ -1364,6 +1365,7 @@ const bn: Dictionary = {
   joinDoctor: {
     tabPatient: 'আমি রোগী',
     tabDoctor: 'আমি স্বাস্থ্যসেবা পেশাজীবী',
+    tabOrg: 'হাসপাতাল বা প্রতিষ্ঠান',
     signUpTitle: 'স্বাস্থ্যসেবা পেশাজীবী হিসেবে যোগ দিন',
     signUpIntro:
       'আগে আপনার অ্যাকাউন্ট তৈরি করুন। তারপর আপনার বিএমডিসি রেজিস্ট্রেশন নম্বর দেবেন। কোনো রোগীর তথ্য দেখার আগে বিলুনা নিজে সেটি যাচাই করবে।',

@@ -131,10 +131,7 @@ export default async function WelcomePage() {
                     {inside}
                   </Link>
                 ) : (
-                  <div
-                    className="glass flex h-full w-full items-center gap-4 rounded-2xl p-5 pt-9 text-left"
-                    aria-disabled="true"
-                  >
+                  <div className="glass flex h-full w-full items-center gap-4 rounded-2xl p-5 pt-9 text-left" aria-disabled="true">
                     {inside}
                   </div>
                 )}
