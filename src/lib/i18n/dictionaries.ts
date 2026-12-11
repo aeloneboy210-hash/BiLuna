@@ -1,4 +1,5 @@
 import type { Lang } from './lang'
+import { academyBn, academyEn } from './academy-dict'
 import { officialBn, officialEn } from './official-dict'
 import { pharmacyBn, pharmacyEn } from './pharmacy-dict'
 
@@ -66,7 +67,7 @@ const en = {
       profile: { tag: 'Profile', title: 'My health profile', text: 'Allergies, conditions and what BiLuna may remember' },
       medicine: { tag: 'Medicine', title: 'My medicines', text: "Today's doses, safety checks and is-it-genuine checks" },
       navigator: { tag: 'Find', title: 'Find a doctor or hospital', text: 'Hospitals, doctors and tests near you' },
-      academy: { tag: 'Learn', title: 'Learn about the body', text: 'Short lessons on health and medicine' },
+      academy: { tag: 'Learn', title: 'Explore, learn & research', text: 'Any topic, real research papers and your own research notes' },
       economics: { tag: 'Cost', title: 'Cost help', text: 'Compare costs and find financial help' },
       wellness: { tag: 'Daily', title: 'Wellness', text: 'Everyday habits, sleep and calm' },
       careers: { tag: 'Careers', title: 'Careers', text: 'Learning and work in healthcare' },
@@ -1210,6 +1211,7 @@ const en = {
     yesterday: 'yesterday',
   },
   pharmacy: pharmacyEn,
+  academy: academyEn,
   official: officialEn,
 }
 
@@ -1279,7 +1281,7 @@ const bn: Dictionary = {
       profile: { tag: 'প্রোফাইল', title: 'আমার স্বাস্থ্য প্রোফাইল', text: 'অ্যালার্জি, রোগ, এবং বিলুনা কী মনে রাখতে পারবে' },
       medicine: { tag: 'ওষুধ', title: 'আমার ওষুধ', text: 'আজকের ডোজ, নিরাপত্তা যাচাই আর ওষুধ আসল কি না যাচাই' },
       navigator: { tag: 'খুঁজুন', title: 'ডাক্তার বা হাসপাতাল খুঁজুন', text: 'আপনার কাছের হাসপাতাল, ডাক্তার ও টেস্ট' },
-      academy: { tag: 'শিখুন', title: 'শরীর সম্পর্কে জানুন', text: 'স্বাস্থ্য ও ওষুধ নিয়ে ছোট পাঠ' },
+      academy: { tag: 'শিখুন', title: 'জানুন, শিখুন ও গবেষণা করুন', text: 'যেকোনো বিষয়, আসল গবেষণাপত্র আর আপনার গবেষণার নোট' },
       economics: { tag: 'খরচ', title: 'খরচে সাহায্য', text: 'খরচ তুলনা ও আর্থিক সাহায্য খুঁজুন' },
       wellness: { tag: 'প্রতিদিন', title: 'সুস্থতা', text: 'প্রতিদিনের অভ্যাস, ঘুম ও মানসিক শান্তি' },
       careers: { tag: 'ক্যারিয়ার', title: 'ক্যারিয়ার', text: 'স্বাস্থ্যসেবায় শেখা ও কাজের সুযোগ' },
@@ -2419,6 +2421,7 @@ const bn: Dictionary = {
     yesterday: 'গতকাল',
   },
   pharmacy: pharmacyBn,
+  academy: academyBn,
   official: officialBn,
 }
 

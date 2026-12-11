@@ -22,7 +22,7 @@ export const MODULES: readonly BiLunaModule[] = [
   { id: 'medicine', scope: 'demo', name: 'BiLuna Medicine', status: 'working' },
   { id: 'navigator', scope: 'demo', name: 'BiLuna Navigator', status: 'planned' },
   { id: 'wellness', scope: 'roadmap', name: 'BiLuna Wellness', status: 'planned' },
-  { id: 'academy', scope: 'demo', name: 'BiLuna Academy', status: 'planned' },
+  { id: 'academy', scope: 'demo', name: 'BiLuna Academy', status: 'working' },
   { id: 'careers', scope: 'roadmap', name: 'BiLuna Careers', status: 'planned' },
   { id: 'economics', scope: 'demo', name: 'BiLuna Economics', status: 'planned' },
 ]

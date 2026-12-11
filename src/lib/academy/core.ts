@@ -1,0 +1,159 @@
+import 'server-only'
+import { detectDanger, type DangerKind } from '@/lib/health/danger'
+import { typedLang } from '@/lib/health/lang-detect'
+import { parseLang, type Lang } from '@/lib/i18n/lang'
+import { askAi } from './ai'
+import { getPaper, searchPapers, wikiPages } from './fetch'
+import {
+  asksForGhostwriting,
+  checkRequest,
+  cleanAsk,
+  exploreRequest,
+  ideasRequest,
+  lessonRequest,
+  paperRequest,
+  parseAnswerCheck,
+  parseExplore,
+  parseIdeas,
+  parseLesson,
+  parseLevel,
+  parsePaperExplain,
+  type AnswerCheck,
+  type Explore,
+  type Ideas,
+  type Lesson,
+  type PaperExplain,
+} from './logic'
+import { cleanQuery, workId, type Paper, type PaperSort, type WikiPage } from './sources'
+
+/**
+ * BiLuna Academy's AI and search requests. `spend` counts one AI use in the person's daily allowance; the preview-only
+ * test page passes one that always allows.
+ */
+export type Spend = () => Promise<'ok' | 'limit' | 'error'>
+
+export type AiFail = { ok: false; error: 'invalid' | 'few' | 'ghost' | 'busy' | 'limit' | 'error' | 'noAbstract' } | { ok: false; error: 'danger'; danger: DangerKind }
+
+/** The answer's language: the one they typed in (Banglish counts as Bangla), else the site's. */
+const answerLang = (text: string, site: unknown): Lang => typedLang(text) ?? parseLang(String(site))
+
+/** Checks shared by every request that the AI answers. */
+async function before(text: string, spend: Spend): Promise<AiFail | null> {
+  const danger = detectDanger(text)
+  if (danger) return { ok: false, error: 'danger', danger }
+  if (asksForGhostwriting(text)) return { ok: false, error: 'ghost' }
+  const quota = await spend()
+  if (quota !== 'ok') return { ok: false, error: quota === 'limit' ? 'limit' : 'error' }
+  return null
+}
+
+export type ExploreResult = { ok: true; explore: Explore; sources: WikiPage[]; lang: Lang } | AiFail
+
+export async function runExplore(topic: string, level: string, context: string | null, site: string, spend: Spend): Promise<ExploreResult> {
+  const ask = cleanAsk(topic)
+  const ctx = context ? cleanAsk(context, 120) : null
+  if (!ask) return { ok: false, error: 'invalid' }
+  const stop = await before(ask, spend)
+  if (stop) return stop
+  const lang = answerLang(ask, site)
+  const sources = ((await wikiPages(ctx ? `${ctx} ${ask}`.slice(0, 200) : ask, lang)) ?? []).slice(0, 3)
+  const req = exploreRequest(ask, parseLevel(level), lang, sources, ctx)
+  const r = await askAi(req.system, req.user)
+  if (!r.ok) return { ok: false, error: r.error }
+  const explore = parseExplore(r.text, sources.length)
+  if (!explore) return { ok: false, error: 'error' }
+  return { ok: true, explore, sources, lang }
+}
+
+export type LessonResult = { ok: true; lesson: Lesson; sources: WikiPage[]; lang: Lang } | AiFail
+
+export async function runLesson(concept: string, level: string, site: string, spend: Spend): Promise<LessonResult> {
+  const ask = cleanAsk(concept, 200)
+  if (!ask) return { ok: false, error: 'invalid' }
+  const stop = await before(ask, spend)
+  if (stop) return stop
+  const lang = answerLang(ask, site)
+  const req = lessonRequest(ask, parseLevel(level), lang)
+  const [r, pages] = await Promise.all([askAi(req.system, req.user), wikiPages(ask, lang)])
+  if (!r.ok) return { ok: false, error: r.error }
+  const lesson = parseLesson(r.text)
+  if (!lesson) return { ok: false, error: 'error' }
+  return { ok: true, lesson, sources: (pages ?? []).slice(0, 2), lang }
+}
+
+export type CheckResult = { ok: true; check: AnswerCheck } | AiFail
+
+export async function runCheck(concept: string, question: string, answer: string, attempt: string, site: string, spend: Spend): Promise<CheckResult> {
+  const c = cleanAsk(concept, 200)
+  const q = cleanAsk(question, 400)
+  const a = cleanAsk(answer, 800)
+  const mine = cleanAsk(attempt, 1500)
+  if (!c || !q || !a || !mine) return { ok: false, error: 'invalid' }
+  const danger = detectDanger(mine)
+  if (danger) return { ok: false, error: 'danger', danger }
+  const quota = await spend()
+  if (quota !== 'ok') return { ok: false, error: quota === 'limit' ? 'limit' : 'error' }
+  const req = checkRequest(c, q, a, mine, answerLang(mine, site))
+  const r = await askAi(req.system, req.user)
+  if (!r.ok) return { ok: false, error: r.error }
+  const check = parseAnswerCheck(r.text)
+  return check ? { ok: true, check } : { ok: false, error: 'error' }
+}
+
+const SORTS: PaperSort[] = ['relevance', 'cited', 'newest']
+const sortOf = (v: unknown): PaperSort => (SORTS.includes(v as PaperSort) ? (v as PaperSort) : 'relevance')
+const yearOf = (v: unknown): number | null => {
+  const y = Number(v)
+  return Number.isInteger(y) && y >= 1900 && y <= 2100 ? y : null
+}
+
+export type SearchResult = { ok: true; papers: Paper[]; danger: DangerKind | null } | { ok: false; error: 'invalid' | 'error' }
+
+/** Searching papers asks no AI, so it does not count in the daily allowance. */
+export async function runSearch(q: string, sort: string, fromYear: string | number | null): Promise<SearchResult> {
+  const query = cleanQuery(q)
+  if (!query) return { ok: false, error: 'invalid' }
+  const papers = await searchPapers(query, sortOf(sort), yearOf(fromYear))
+  if (papers === null) return { ok: false, error: 'error' }
+  return { ok: true, papers, danger: detectDanger(query) }
+}
+
+export type PaperResult = { ok: true; explain: PaperExplain; lang: Lang } | AiFail
+
+/** The paper is fetched again here, so the AI reads the abstract OpenAlex holds, never text sent from the browser. */
+export async function runExplain(paperId: string, level: string, site: string, spend: Spend): Promise<PaperResult> {
+  const id = workId(paperId)
+  if (!id) return { ok: false, error: 'invalid' }
+  const paper = await getPaper(id)
+  if (!paper) return { ok: false, error: 'error' }
+  if (!paper.abstract) return { ok: false, error: 'noAbstract' }
+  const quota = await spend()
+  if (quota !== 'ok') return { ok: false, error: quota === 'limit' ? 'limit' : 'error' }
+  const lang = parseLang(site)
+  const req = paperRequest(paper, parseLevel(level), lang)
+  const r = await askAi(req.system, req.user)
+  if (!r.ok) return { ok: false, error: r.error }
+  const explain = parsePaperExplain(r.text)
+  return explain ? { ok: true, explain, lang } : { ok: false, error: 'error' }
+}
+
+export type IdeasResult = { ok: true; ideas: Ideas; papers: Paper[]; lang: Lang } | AiFail
+
+/** Research questions and gaps from the same search, run again here so every numbered paper is real. */
+export async function runIdeas(q: string, sort: string, fromYear: string | number | null, site: string, spend: Spend): Promise<IdeasResult> {
+  const query = cleanQuery(q)
+  if (!query) return { ok: false, error: 'invalid' }
+  const stop = await before(query, spend)
+  if (stop) return stop
+  const found = await searchPapers(query, sortOf(sort), yearOf(fromYear))
+  if (found === null) return { ok: false, error: 'error' }
+  const papers = found.slice(0, 8)
+  if (papers.length < 2) return { ok: false, error: 'few' }
+  const lang = answerLang(query, site)
+  const req = ideasRequest(query, papers, lang)
+  const r = await askAi(req.system, req.user)
+  if (!r.ok) return { ok: false, error: r.error }
+  const ideas = parseIdeas(r.text, papers.length)
+  return ideas ? { ok: true, ideas, papers, lang } : { ok: false, error: 'error' }
+}
+

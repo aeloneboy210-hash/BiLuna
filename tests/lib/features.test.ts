@@ -20,6 +20,7 @@ test('the features ready today, in order', () => {
     'prep',
     'profile',
     'medicine',
+    'academy',
   ])
 })
 

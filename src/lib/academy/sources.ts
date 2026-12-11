@@ -198,7 +198,9 @@ export function parseWiki(body: unknown, lang: Lang): WikiPage[] {
       const title = cleanText(p.title, 200)
       const extract = cleanText(p.extract, 1600)
       const url = safeUrl(p.fullurl)
-      return title && extract && extract.length >= 40 && url && new URL(url).hostname === `${lang}.wikipedia.org`
+      // Disambiguation pages ("… may refer to") list other pages; they explain nothing.
+      const listPage = !title || /\((disambiguation|দ্ব্যর্থতা নিরসন)\)/i.test(title) || /may refer to|দ্বারা বোঝানো হতে পারে/i.test(extract ?? '')
+      return title && extract && !listPage && extract.length >= 40 && url && new URL(url).hostname === `${lang}.wikipedia.org`
         ? { title, extract, url, lang }
         : null
     })
