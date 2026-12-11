@@ -11,3 +11,9 @@ export function formatDhaka(iso: string, lang: Lang): string {
     hour12: true,
   }).format(new Date(iso))
 }
+
+/** A day in Bangladesh time: "11 Dec 2026" / "১১ ডিসে, ২০২৬". Safe on the server and in the browser. */
+export function formatDay(iso: string | null, lang: Lang): string {
+  if (!iso) return '—'
+  return new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka' }).format(new Date(iso))
+}

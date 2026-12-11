@@ -1,8 +1,8 @@
 'use client'
 
+import { formatDay } from '@/lib/ui/dhaka-time'
 import { useContext, useState } from 'react'
 import { Icon } from '@/components/ui/Icon'
-import { formatDay } from '@/components/medicine/Official'
 import { taka } from '@/lib/medicine/costs'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 import type { Lang } from '@/lib/i18n/lang'

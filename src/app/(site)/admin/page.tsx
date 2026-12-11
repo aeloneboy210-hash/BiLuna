@@ -8,12 +8,11 @@ import type { Specialty } from '@/lib/doctor/apply'
 import { BMDC_SEARCH_URL } from '@/lib/doctor/review'
 import { doctorApplications, type DoctorApplication } from '@/lib/doctor/store'
 import { getDict } from '@/lib/i18n/server'
-import { formatDhaka } from '@/lib/ui/dhaka-time'
+import { formatDhaka, formatDay } from '@/lib/ui/dhaka-time'
 import { pharmacistApplications, pharmacyApplications, type PharmacistApplicant, type PharmacyApplicant } from '@/lib/pharmacy/store'
 
 import { OfficialDataCard } from '@/components/admin/OfficialDataCard'
 import { copies } from '@/lib/dgda/store'
-import { formatDay } from '@/components/medicine/Official'
 
 const PCB_URL = 'https://pcb.portal.gov.bd'
 const DGDA_URL = 'https://dgda.gov.bd'

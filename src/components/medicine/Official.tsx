@@ -6,15 +6,12 @@ import { dgdaDarAction, dgdaSearchAction } from '@/lib/dgda/actions'
 import { batchListed, dgdaKey, uniqueRows, type Alert, type AlertMatch, type RegisterRow, type RegisterStatus } from '@/lib/dgda/logic'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 import type { Lang } from '@/lib/i18n/lang'
+import { formatDay } from '@/lib/ui/dhaka-time'
 
 type O = Dictionary['official']
 const input = 'min-h-11 w-full rounded-xl border border-field bg-surface px-3.5 text-[0.95rem] text-ink placeholder:text-muted'
 const button = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-brand bg-brand px-5 text-sm font-semibold text-on-brand hover:bg-aqua disabled:opacity-60'
 
-export function formatDay(iso: string | null, lang: Lang): string {
-  if (!iso) return '—'
-  return new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka' }).format(new Date(iso))
-}
 
 const describe = (r: Pick<RegisterRow, 'generic' | 'form' | 'company' | 'dar'>) =>
   [r.generic, r.form, r.company, r.dar ? `DAR ${r.dar}` : null].filter(Boolean).join(' · ')
