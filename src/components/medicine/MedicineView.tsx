@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { AskLink, AskMedicine, AuthenticityCheck, DoseButtons, MedicineActions, MedicineForm } from './MedicineClient'
 import { FamilyHelper, type Family } from './FamilyHelper'
+import { OfflineSupport } from './OfflineSupport'
 import { PharmacyFinder } from './PharmacyFinder'
 import { PrescriptionImport } from './PrescriptionImport'
 import { BackupTools, BrowserReminders, CompareLists, DeletePurchase, PhoneAlarms, PriceLookup, PurchaseForm } from './MedicineExtras'
@@ -46,6 +47,7 @@ export function MedicineView({
   today,
   nowHm,
   family,
+  offline = false,
 }: {
   t: Dictionary['medicine']
   lang: Lang
@@ -53,6 +55,8 @@ export function MedicineView({
   logs: DoseLog[]
   purchases: Purchase[]
   family: Family
+  /** Turn on offline use (the real page only). */
+  offline?: boolean
   allergies: string | null
   today: string
   nowHm: string
@@ -129,6 +133,7 @@ export function MedicineView({
         <h1 className="text-3xl font-bold">{t.title}</h1>
         <p className="max-w-3xl text-body">{t.intro}</p>
       </div>
+      <OfflineSupport t={t.offline} pageDay={today} savedAt={`${today} ${nowHm}`} register={offline} />
       <Notice>{t.aiNote}</Notice>
 
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

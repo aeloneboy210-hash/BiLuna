@@ -28,7 +28,8 @@ import type { Restorable } from '@/lib/medicine/backup'
 import { Icon } from '@/components/ui/Icon'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 import { brandsIn } from '@/lib/medicine/brands'
-import { authenticityCheck, DOSE_STATUSES, PACK_CONCERNS, type AuthStatus, type DoseStatus, type Medicine } from '@/lib/medicine/logic'
+import { canQueue, enqueue, parseQueue, QUEUE_KEY } from '@/lib/medicine/offline'
+import { authenticityCheck, dhakaDay, DOSE_STATUSES, PACK_CONCERNS, type AuthStatus, type DoseStatus, type Medicine } from '@/lib/medicine/logic'
 
 type T = Dictionary['medicine']
 
@@ -276,6 +277,19 @@ const STATUS_STYLE: Record<DoseStatus, string> = {
   later: 'border-brand bg-brand text-on-brand',
 }
 
+/** Keeps a dose tap on this phone to send when back online (only for today's page). */
+function queueDose(medicineId: string, day: string, slot: string, status: DoseStatus): boolean {
+  if (!canQueue(day, dhakaDay())) return false
+  try {
+    const q = enqueue(parseQueue(window.localStorage.getItem(QUEUE_KEY)), { medicineId, day, slot, status, at: Date.now() })
+    window.localStorage.setItem(QUEUE_KEY, JSON.stringify(q))
+    window.dispatchEvent(new Event('biluna-dose-queued'))
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** The four buttons under one dose. The choice shows at once and is saved in the background. */
 export function DoseButtons({
   t,
@@ -293,15 +307,34 @@ export function DoseButtons({
   label: string
 }) {
   const h = useContext(MedicineHandlersContext)
-  const [shown, setShown] = useOptimistic<DoseStatus | null>(status)
+  const [optimistic, setShown] = useOptimistic<DoseStatus | null>(status)
   const [failed, setFailed] = useState(false)
+  // A tap made offline: kept on this phone and shown here until it is sent.
+  const [queued, setQueued] = useState<DoseStatus | null>(null)
   const [, startTransition] = useTransition()
+  const shown = queued ?? optimistic
+
+  function keepOffline(s: DoseStatus): boolean {
+    const ok = queueDose(medicineId, day, slot, s)
+    if (ok) setQueued(s)
+    return ok
+  }
 
   function choose(s: DoseStatus) {
     setFailed(false)
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      if (!keepOffline(s)) setFailed(true)
+      return
+    }
     startTransition(async () => {
       setShown(s)
-      if (!(await h.recordDose(medicineId, day, slot, s))) setFailed(true)
+      try {
+        if (!(await h.recordDose(medicineId, day, slot, s))) setFailed(true)
+        else setQueued(null)
+      } catch {
+        // The connection dropped while sending: keep the tap on this phone.
+        if (!keepOffline(s)) setFailed(true)
+      }
     })
   }
 

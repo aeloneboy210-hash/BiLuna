@@ -973,7 +973,6 @@ const en = {
       'Official medicine prices and stock at pharmacies',
       'Talking to a qualified pharmacist',
       'Sharing your medicine list with a hospital',
-      'Using your medicine list without internet',
     ],
     rx: {
       button: 'Add from prescription photo',
@@ -1083,6 +1082,13 @@ const en = {
       confirmLeave: 'Stop helping this person? You will no longer see their medicines.',
       byHelper: 'marked by your helper',
       noMedicines: 'No medicines with dose times yet.',
+    },
+    offline: {
+      offline: 'You are offline. This is your Medicine page as last saved on this phone ({time}).',
+      taps: 'Doses you mark now are kept on this phone and sent when you are back online.',
+      stale: 'This copy is from {date}. Connect to the internet to record today\'s doses.',
+      waiting: '{n} dose(s) waiting to be sent.',
+      sent: '{n} dose(s) marked offline were sent.',
     },
     jump: 'Go to',
     notices: {
@@ -2163,7 +2169,6 @@ const bn: Dictionary = {
       'ফার্মেসিতে ওষুধের সরকারি দাম ও মজুদ',
       'যোগ্য ফার্মাসিস্টের সাথে কথা বলা',
       'হাসপাতালের সাথে ওষুধের তালিকা শেয়ার',
-      'ইন্টারনেট ছাড়া ওষুধের তালিকা ব্যবহার',
     ],
     rx: {
       button: 'প্রেসক্রিপশনের ছবি থেকে যোগ করুন',
@@ -2273,6 +2278,13 @@ const bn: Dictionary = {
       confirmLeave: 'এই ব্যক্তিকে সাহায্য করা বন্ধ করবেন? এরপর আপনি তাঁর ওষুধ দেখতে পারবেন না।',
       byHelper: 'আপনার সাহায্যকারী লিখেছেন',
       noMedicines: 'এখনো ডোজের সময়সহ কোনো ওষুধ নেই।',
+    },
+    offline: {
+      offline: 'আপনি অফলাইনে আছেন। এটি এই ফোনে সর্বশেষ সংরক্ষিত আপনার মেডিসিন পাতা ({time})।',
+      taps: 'এখন যে ডোজ লিখবেন তা এই ফোনে থাকবে এবং আবার অনলাইনে এলে পাঠানো হবে।',
+      stale: 'এই কপিটি {date} তারিখের। আজকের ডোজ লিখতে ইন্টারনেটে যুক্ত হন।',
+      waiting: '{n}টি ডোজ পাঠানোর অপেক্ষায়।',
+      sent: 'অফলাইনে লেখা {n}টি ডোজ পাঠানো হয়েছে।',
     },
     jump: 'সরাসরি যান',
     notices: {

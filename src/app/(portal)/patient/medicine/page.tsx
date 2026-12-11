@@ -37,6 +37,7 @@ export default async function MedicinePage() {
       logs={logs}
       purchases={purchases}
       family={{ helpers, invites, helping }}
+      offline
       allergies={profile?.allergies ?? null}
       today={today}
       nowHm={dhakaTime()}

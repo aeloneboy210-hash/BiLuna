@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { GoogleButton } from '@/components/auth/GoogleButton'
 import { Card } from '@/components/ui/Card'
 import { getDict } from '@/lib/i18n/server'
+import { ForgetOfflineCopy } from '@/components/medicine/ForgetOfflineCopy'
 import { SignInForm } from './SignInForm'
 
 export const metadata: Metadata = { title: 'Sign in' }
@@ -25,6 +26,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+      <ForgetOfflineCopy />
       <Card className="flex flex-col gap-5 p-6 sm:p-8">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-3xl font-bold">{dict.signIn.title}</h1>
