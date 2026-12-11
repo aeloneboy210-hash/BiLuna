@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { ProfileForm } from '@/components/intelligence/ProfileForm'
 import { Icon } from '@/components/ui/Icon'
 import { requirePortal } from '@/lib/auth/require-portal'
+import { isAdmin } from '@/lib/doctor/store'
 import { getDict } from '@/lib/i18n/server'
 import { formatDhaka } from '@/lib/ui/dhaka-time'
 import { CAPABILITY_GROUPS, type CapabilityStatus } from '@/lib/intelligence/capabilities'
@@ -32,7 +33,9 @@ function Section({ title, intro, children }: { title: string; intro?: string; ch
 }
 
 export default async function IntelligencePage() {
-  await requirePortal('patient')
+  const session = await requirePortal('patient')
+  // The build-progress map is for the owner only; patients and doctors never see it.
+  const owner = !session.isDemo && (await isAdmin())
   const { dict, lang } = await getDict()
   const t = dict.intelligence
 
@@ -115,38 +118,40 @@ export default async function IntelligencePage() {
         </Section>
       </div>
 
-      <Section title={t.mapTitle} intro={t.mapIntro}>
-        <div className="flex flex-wrap gap-2 text-xs font-semibold">
-          {(['working', 'demo', 'roadmap'] as const)
-            .map((st) => [st, CAPABILITY_GROUPS.flatMap((g) => g.items).filter((c) => c.status === st).length] as const)
-            .filter(([, n]) => n > 0)
-            .map(([st, n]) => (
-              <span key={st} className={`rounded-full border px-3 py-1 ${STATUS_STYLE[st]}`}>
-                {t.status[st]} · {num(n)}
-              </span>
+      {owner ? (
+        <Section title={t.mapTitle} intro={t.mapIntro}>
+          <div className="flex flex-wrap gap-2 text-xs font-semibold">
+            {(['working', 'demo', 'roadmap'] as const)
+              .map((st) => [st, CAPABILITY_GROUPS.flatMap((g) => g.items).filter((c) => c.status === st).length] as const)
+              .filter(([, n]) => n > 0)
+              .map(([st, n]) => (
+                <span key={st} className={`rounded-full border px-3 py-1 ${STATUS_STYLE[st]}`}>
+                  {t.status[st]} · {num(n)}
+                </span>
+              ))}
+          </div>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {CAPABILITY_GROUPS.map((g) => (
+              <div key={g.id} className="flex flex-col gap-2 rounded-2xl border border-line p-4">
+                <h3 className="font-bold text-ink">{g.name[lang]}</h3>
+                <ul className="flex flex-col divide-y divide-line">
+                  {g.items.map((c) => (
+                    <li key={c.id} className="flex items-start justify-between gap-3 py-2">
+                      <div className="flex min-w-0 flex-col">
+                        <span className="text-sm font-semibold text-ink">{c.name[lang]}</span>
+                        <span className="text-xs text-muted">{c.where[lang]}</span>
+                      </div>
+                      <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[c.status]}`}>
+                        {t.status[c.status]}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-        </div>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {CAPABILITY_GROUPS.map((g) => (
-            <div key={g.id} className="flex flex-col gap-2 rounded-2xl border border-line p-4">
-              <h3 className="font-bold text-ink">{g.name[lang]}</h3>
-              <ul className="flex flex-col divide-y divide-line">
-                {g.items.map((c) => (
-                  <li key={c.id} className="flex items-start justify-between gap-3 py-2">
-                    <div className="flex min-w-0 flex-col">
-                      <span className="text-sm font-semibold text-ink">{c.name[lang]}</span>
-                      <span className="text-xs text-muted">{c.where[lang]}</span>
-                    </div>
-                    <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[c.status]}`}>
-                      {t.status[c.status]}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </Section>
+          </div>
+        </Section>
+      ) : null}
 
       <Section title={t.rulesTitle}>
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
