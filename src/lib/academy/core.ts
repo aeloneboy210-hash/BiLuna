@@ -14,6 +14,8 @@ import {
   paperRequest,
   parseAnswerCheck,
   parseChat,
+  parseSearchWords,
+  searchWordsRequest,
   parseLevelChoice,
   parseIdeas,
   parseLesson,
@@ -80,12 +82,28 @@ export async function runChat(question: string, level: string, history: unknown,
   // A follow-up such as "why?" needs the earlier question to find sources.
   const topic = ask.length < 25 && turns.length ? `${turns[turns.length - 1].q} ${ask}` : ask
   const keys = keywordQuery(topic)
-  const [pages, papers] = await Promise.all([
-    wikiPages(topic, lang),
-    /[a-z]{3}/i.test(keys) ? searchPapers(keys) : Promise.resolve(null),
-  ])
+  let pages: WikiPage[] = []
+  let papers: Paper[] | null = null
+  if (/[a-z]{3}/i.test(keys)) {
+    const [found, research] = await Promise.all([wikiPages(topic, lang), searchPapers(keys)])
+    pages = (found ?? []).slice(0, 4)
+    papers = research
+  } else {
+    // No English words (a Bangla question): Bangla Wikipedia search is weak, so BiLuna first names the topic in English
+    // and Bangla, then searches both Wikipedias and the research index. This counts as part of the same answer.
+    const ask2 = searchWordsRequest(topic)
+    const w = await askAi(ask2.system, ask2.user)
+    const words = w.ok ? parseSearchWords(w.text) : null
+    const [bn, en, research] = await Promise.all([
+      wikiPages(words?.bn || keys, 'bn'),
+      words?.en ? wikiPages(words.en, 'en') : Promise.resolve(null),
+      words?.en ? searchPapers(words.en) : Promise.resolve(null),
+    ])
+    pages = [...(bn ?? []).filter((p) => p.lang === 'bn').slice(0, 2), ...(en ?? []).slice(0, 2)]
+    papers = research
+  }
   const sources: ChatSource[] = [
-    ...((pages ?? []) as WikiPage[]).slice(0, 4).map((p): ChatSource => ({ kind: 'wiki', title: p.title, url: p.url, lang: p.lang, text: p.extract })),
+    ...pages.map((p): ChatSource => ({ kind: 'wiki', title: p.title, url: p.url, lang: p.lang, text: p.extract })),
     ...(papers ?? [])
       .filter((p) => p.abstract)
       .slice(0, 3)

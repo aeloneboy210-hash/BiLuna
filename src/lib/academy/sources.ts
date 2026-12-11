@@ -211,7 +211,7 @@ const STOP_EN = new Set(
   'what why how who when where which whose is are was were be been do does did done the a an of to in on at for and or but can could would should will it its this that these those me my i you your we our they their explain tell about please work works happen happens mean means made make'.split(' '),
 )
 const STOP_BN = new Set(
-  'কী কি কেন কীভাবে কিভাবে কোথায় কখন কে কারা কোন কোনো হয় হয় হলো হল হয়েছে করে করা তৈরি বলো বলুন বলেন বুঝিয়ে বুঝাও দাও দিন সম্পর্কে নিয়ে আমাকে আমায় এর এটা এটি এই সেই কাজ ও এবং বা মানে আসলে'.split(' '),
+  'কী কি কেন কীভাবে কিভাবে কোথায় কখন কে কারা কোন কোনো হয় হয় হলো হল হয়েছে করে করা তৈরি বলো বলুন বলেন বুঝিয়ে বুঝাও দাও দিন সম্পর্কে নিয়ে আমাকে আমায় এর এটা এটি এই সেই কাজ ও এবং বা মানে আসলে দেখায় দেখা যায় লাগে থাকে'.split(' '),
 )
 
 // Banglish question words: "photosynthesis ki vabe kaj kore" → "photosynthesis".

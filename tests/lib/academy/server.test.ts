@@ -35,10 +35,12 @@ vi.mock('@/lib/health/chat-store', () => ({
 vi.mock('@/lib/auth/require-portal', () => ({ requirePortal: async () => ({ role: 'patient', isDemo: false, consented: true }) }))
 const asked: { system: string; user: string }[] = []
 let aiReply: { ok: true; text: string } | { ok: false; error: 'busy' | 'error' } = { ok: true, text: '{}' }
+let aiQueue: string[] = []
 vi.mock('@/lib/academy/ai', () => ({
   askAi: async (system: string, user: string) => {
     asked.push({ system, user })
-    return aiReply
+    const next = aiQueue.shift()
+    return next ? { ok: true, text: next } : aiReply
   },
 }))
 
@@ -82,6 +84,7 @@ beforeEach(() => {
   spent = 0
   openalexDown = false
   aiReply = { ok: true, text: '{}' }
+  aiQueue = []
 })
 
 const CHAT = JSON.stringify({ level: 'simple', levelWhy: 'everyday words', best: { text: 'Light scatters. See https://made.up/link', why: 'w', kind: 'established', sources: [1] }, others: [], parts: [{ text: 'Paper says so.', kind: 'theory', sources: [2] }], related: ['Light'], next: [] })
@@ -117,6 +120,18 @@ describe('AI requests', () => {
     expect(fetched.some((f) => f.includes('bn.wikipedia.org'))).toBe(true)
     expect(asked[0].system).toMatch(/Bangla/)
     expect(fetched.some((f) => f.includes('api.openalex.org'))).toBe(false)
+  })
+  it('a Bangla question is named in English and Bangla first, so English sources and papers are found too', async () => {
+    aiQueue = ['{"en": "sky colour scattering", "bn": "আকাশের রং"}', CHAT]
+    const r = await A.chatAction('আকাশ নীল কেন দেখায়?', 'auto', [], 'en')
+    expect(r.ok).toBe(true)
+    expect(asked).toHaveLength(2)
+    expect(asked[0].system).toMatch(/search words/)
+    expect(fetched.some((f) => f.includes('en.wikipedia.org') && f.includes('sky+colour+scattering'))).toBe(true)
+    expect(fetched.some((f) => f.includes('api.openalex.org') && f.includes('sky+colour+scattering'))).toBe(true)
+    expect(asked[1].user).toContain('(Encyclopedia) আকাশ')
+    expect(asked[1].user).toContain('(Encyclopedia) Sky')
+    expect(spent).toBe(1)
   })
   it('a danger message shows the emergency card, with no AI and nothing spent', async () => {
     const r = await A.chatAction('I want to kill myself', 'auto', [], 'en')

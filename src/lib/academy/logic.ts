@@ -1,5 +1,5 @@
 import type { Lang } from '@/lib/i18n/lang'
-import type { Paper, WikiPage } from './sources'
+import type { Paper } from './sources'
 
 /** BiLuna Academy: what the AI is asked, and checks on what it gives back. Pure, so it can be tested. */
 
@@ -84,7 +84,7 @@ export function chatRequest(question: string, choice: LevelChoice, lang: Lang, s
     : ''
   return {
     system: `${sharedRules(lang)}
-Task: answer a learner's question in a chat.
+Task: answer a learner's question in a chat.${lang === 'bn' ? ' Every text value, including "levelWhy", "why", "related" and "next", must be in Bangla.' : ''}
 1. Level. ${
       choice === 'auto'
         ? 'Decide the level from how the question is asked: "simple" for everyday words or a beginner or child; "medium" for school or first-year university wording; "advanced" for technical terms, equations or research-level questions.'
@@ -100,7 +100,7 @@ Numbered sources are given (encyclopedia extracts and research-paper abstracts).
 "kind" is "established" (well-established knowledge), "theory" (an accepted theory or model), "debated" (experts disagree) or "speculation" (little evidence).
 Shape:
 {"level": "simple" | "medium" | "advanced",
- "levelWhy": "a few words on why this level",
+ "levelWhy": "a few words to the learner on why this level, e.g. everyday words, school science or technical terms",
  "best": {"text": "...", "why": "...", "kind": "...", "sources": [1]},
  "others": [{"text": "...", "why": "...", "kind": "...", "sources": []}],
  "parts": [{"text": "...", "kind": "...", "sources": [2]}],
@@ -108,6 +108,24 @@ Shape:
  "next": ["up to 3 follow-up questions"]}`,
     user: `${before}Question: ${question}\n\nSources:\n${list}`,
   }
+}
+
+/** For a question with no English words: the topic's search words in English and Bangla, so real sources can be found. */
+export function searchWordsRequest(question: string) {
+  return {
+    system:
+      'You turn a learner\'s question into encyclopedia search words. Reply with JSON only: {"en": "2 to 5 English words naming the topic, such as Rayleigh scattering sky colour", "bn": "2 to 5 Bangla words naming the topic"}. Name the topic only; no question words.',
+    user: question,
+  }
+}
+
+export function parseSearchWords(text: string): { en: string; bn: string } | null {
+  const j = readJson(text)
+  if (!j) return null
+  const clean = (v: unknown) => (typeof v === 'string' ? v.replace(/[^\p{L}\p{M}\p{N}\s-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) : '')
+  const en = clean(j.en)
+  const bn = clean(j.bn)
+  return en.length >= 2 || bn.length >= 2 ? { en, bn } : null
 }
 
 function readPart(v: unknown, count: number, max = 1200): ExplorePart & { why: string } {
