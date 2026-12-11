@@ -108,7 +108,7 @@ export default async function WelcomePage() {
                   <Icon name={ROLE_ICONS[role]} className="h-8 w-8" />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-display text-lg font-semibold">{dict.portals[role].name}</span>
+                  <span className="font-display text-lg font-semibold text-ink">{dict.portals[role].name}</span>
                   <span className="text-sm text-body">{dict.portals[role].blurb}</span>
                   {ready ? (
                     <span className="mt-1 text-sm font-semibold text-brand">{role === 'doctor' ? w.portalJoin : w.portalStart}</span>
@@ -132,7 +132,7 @@ export default async function WelcomePage() {
                   </Link>
                 ) : (
                   <div
-                    className="glass flex h-full w-full items-center gap-4 rounded-2xl p-5 pt-9 text-left opacity-75"
+                    className="glass flex h-full w-full items-center gap-4 rounded-2xl p-5 pt-9 text-left"
                     aria-disabled="true"
                   >
                     {inside}
