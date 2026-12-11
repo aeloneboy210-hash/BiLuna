@@ -35,7 +35,7 @@ const LEVEL_TEXT: Record<Level, string> = {
 
 function langRule(lang: Lang) {
   return lang === 'bn'
-    ? 'Write every text value in clear, everyday Bangla (বাংলা script). Keep a scientific or technical name in English in brackets after the Bangla word when it helps, e.g. সালোকসংশ্লেষণ (photosynthesis).'
+    ? 'Write every text value in clear, everyday Bangla (বাংলা script). Keep a scientific or technical name in English in brackets after the Bangla word when it helps, e.g. সালোকসংশ্লেষণ (photosynthesis). Address the reader politely as আপনি, never তুমি or তুই.'
     : 'Write every text value in clear, plain English.'
 }
 

@@ -157,6 +157,7 @@ describe('what the AI is asked', () => {
       expect(r).toMatch(/JSON/)
     }
     expect(sharedRules('bn')).toMatch(/Bangla/)
+    expect(sharedRules('bn')).toContain('আপনি')
   })
   it('gives the explorer only the encyclopedia extracts it found, numbered', () => {
     const r = exploreRequest('Why is the sky blue?', 'simple', 'en', [{ title: 'Rayleigh scattering', extract: 'x'.repeat(50), url: 'https://en.wikipedia.org/wiki/R', lang: 'en' }], null)
