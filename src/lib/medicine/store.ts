@@ -197,30 +197,46 @@ export async function searchPrices(q: string): Promise<PriceRow[] | null> {
   }))
 }
 
-// Family helper.
+// Family helper, invited by username and delivered inside BiLuna.
 
-export type Helper = { id: string; email: string; status: 'invited' | 'active'; acceptedAt: string | null }
+export type Helper = { id: string; username: string | null; email: string | null; status: 'invited' | 'active'; acceptedAt: string | null }
 
-/** The helpers the signed-in patient invited. */
-export async function listHelpers(): Promise<Helper[]> {
+/** The signed-in person's username, or null if they have not set one. */
+export async function myUsername(): Promise<string | null> {
   const supabase = await db()
   const me = await myId(supabase)
-  if (!me) return []
-  const { data } = await supabase
-    .from('medicine_helpers')
-    .select('id, helper_email, status, accepted_at')
-    .eq('patient_id', me)
-    .order('created_at', { ascending: true })
-  return (data ?? []).map((h) => ({ id: h.id, email: h.helper_email, status: h.status, acceptedAt: h.accepted_at }))
+  if (!me) return null
+  const { data } = await supabase.from('usernames').select('username').eq('id', me).maybeSingle()
+  return data?.username ?? null
 }
 
-export async function inviteHelper(email: string): Promise<'ok' | 'self' | 'limit' | 'exists' | 'failed'> {
-  const { error } = await (await db()).from('medicine_helpers').insert({ helper_email: email })
-  if (!error) return 'ok'
-  if (error.message.includes('not_yourself')) return 'self'
-  if (error.message.includes('helper_limit')) return 'limit'
-  if (error.code === '23505') return 'exists'
-  return 'failed'
+export type UsernameResult = 'ok' | 'invalid' | 'taken' | 'reserved' | 'failed'
+
+export async function setUsername(u: string): Promise<UsernameResult> {
+  const { data, error } = await (await db()).rpc('set_my_username', { u })
+  if (error) return 'failed'
+  return ['ok', 'invalid', 'taken', 'reserved'].includes(data as string) ? (data as UsernameResult) : 'failed'
+}
+
+/** The helpers the signed-in patient invited, by username. */
+export async function listHelpers(): Promise<Helper[]> {
+  const { data } = await (await db()).rpc('my_helpers')
+  return ((data ?? []) as { id: string; status: 'invited' | 'active'; accepted_at: string | null; username: string | null; email: string | null }[]).map((h) => ({
+    id: h.id,
+    username: h.username,
+    email: h.email,
+    status: h.status,
+    acceptedAt: h.accepted_at,
+  }))
+}
+
+export type InviteResult = 'ok' | 'notFound' | 'self' | 'limit' | 'exists' | 'notAllowed' | 'failed'
+
+/** Delivers an invitation to the account with this username (inside BiLuna; no email). */
+export async function inviteHelper(username: string): Promise<InviteResult> {
+  const { data, error } = await (await db()).rpc('invite_helper', { u: username })
+  if (error) return 'failed'
+  return ['ok', 'notFound', 'self', 'limit', 'exists', 'notAllowed'].includes(data as string) ? (data as InviteResult) : 'failed'
 }
 
 /** Removes a helper (the patient) or leaves (the helper): the database allows only those two. */
@@ -229,11 +245,15 @@ export async function removeHelper(id: string): Promise<boolean> {
   return !error && (data?.length ?? 0) === 1
 }
 
-export type Invite = { id: string; patientName: string }
+export type Invite = { id: string; patientName: string; patientUsername: string | null }
 
 export async function myInvites(): Promise<Invite[]> {
   const { data } = await (await db()).rpc('my_helper_invites')
-  return ((data ?? []) as { id: string; patient_name: string }[]).map((i) => ({ id: i.id, patientName: i.patient_name }))
+  return ((data ?? []) as { id: string; patient_name: string; patient_username: string | null }[]).map((i) => ({
+    id: i.id,
+    patientName: i.patient_name,
+    patientUsername: i.patient_username,
+  }))
 }
 
 export async function answerInvite(id: string, accept: boolean): Promise<boolean> {
@@ -241,14 +261,19 @@ export async function answerInvite(id: string, accept: boolean): Promise<boolean
   return !error && data === true
 }
 
-export type Helped = { patientId: string; name: string; helperRowId: string | null }
+export type Helped = { patientId: string; name: string; username: string | null; helperRowId: string | null }
 
 /** The people the signed-in person helps (with the row they can delete to leave). */
 export async function peopleIHelp(): Promise<Helped[]> {
   const supabase = await db()
   const me = await myId(supabase)
   const { data } = await supabase.rpc('people_i_help')
-  const people = ((data ?? []) as { patient_id: string; patient_name: string }[]).map((p) => ({ patientId: p.patient_id, name: p.patient_name, helperRowId: null as string | null }))
+  const people = ((data ?? []) as { patient_id: string; patient_name: string; patient_username: string | null }[]).map((p) => ({
+    patientId: p.patient_id,
+    name: p.patient_name,
+    username: p.patient_username,
+    helperRowId: null as string | null,
+  }))
   if (!me || !people.length) return people
   const { data: rows } = await supabase.from('medicine_helpers').select('id, patient_id').eq('helper_id', me)
   return people.map((p) => ({ ...p, helperRowId: rows?.find((r) => r.patient_id === p.patientId)?.id ?? null }))

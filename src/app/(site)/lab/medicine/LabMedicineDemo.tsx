@@ -35,8 +35,9 @@ export function LabMedicineDemo({
   const today = dhakaDay()
   // Family helper, made up: one invitation from a sample relative, whose medicines appear once it is accepted.
   const [helpers, setHelpers] = useState<Helper[]>([])
-  const [invites, setInvites] = useState<Invite[]>([{ id: '00000000-0000-4000-8000-0000000000aa', patientName: 'Rahima (sample)' }])
+  const [invites, setInvites] = useState<Invite[]>([{ id: '00000000-0000-4000-8000-0000000000aa', patientName: 'Rahima (sample)', patientUsername: 'rahima_sample' }])
   const [helpingOn, setHelpingOn] = useState(false)
+  const [username, setUsernameState] = useState<string | null>(null)
   const relativeMeds: Medicine[] = [
     {
       id: '00000000-0000-4000-8000-0000000000b1',
@@ -68,10 +69,16 @@ export function LabMedicineDemo({
     },
   ]
   const family = {
+    username,
     helpers,
     invites,
     helping: helpingOn
-      ? [{ person: { patientId: 'sample-relative', name: 'Rahima (sample)', helperRowId: '00000000-0000-4000-8000-0000000000aa' }, schedule: scheduleForDay(relativeMeds, logs, today) }]
+      ? [
+          {
+            person: { patientId: 'sample-relative', name: 'Rahima (sample)', username: 'rahima_sample', helperRowId: '00000000-0000-4000-8000-0000000000aa' },
+            schedule: scheduleForDay(relativeMeds, logs, today),
+          },
+        ]
       : [],
   }
 
@@ -194,12 +201,21 @@ export function LabMedicineDemo({
       return (await res.json()).result
     },
     async inviteHelper(prev, fd) {
-      const email = String(fd.get('email') ?? '').trim().toLowerCase()
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { status: 'invalid', key: prev.key }
-      if (helpers.some((x) => x.email === email)) return { status: 'exists', key: prev.key }
-      if (helpers.length >= 3) return { status: 'limit', key: prev.key }
-      setHelpers((hs) => [...hs, { id: crypto.randomUUID(), email, status: 'invited', acceptedAt: null }])
-      return { status: 'sent', key: prev.key + 1 }
+      // The demo has one made-up account to invite: @family_sample.
+      const u = String(fd.get('username') ?? '').trim().replace(/^@/, '').toLowerCase()
+      if (!/^[a-z][a-z0-9._]{2,19}$/.test(u)) return { status: 'invalid', key: prev.key }
+      if (u === username) return { status: 'self', key: prev.key }
+      if (u !== 'family_sample') return { status: 'notFound', key: prev.key }
+      if (helpers.some((x) => x.username === u)) return { status: 'exists', key: prev.key }
+      setHelpers((hs) => [...hs, { id: crypto.randomUUID(), username: u, email: null, status: 'invited', acceptedAt: null }])
+      return { status: 'sent', key: prev.key + 1, to: u }
+    },
+    async setUsername(prev, fd) {
+      const u = String(fd.get('username') ?? '').trim().replace(/^@/, '').toLowerCase()
+      if (!/^[a-z][a-z0-9._]{2,19}$/.test(u) || /[._]{2}|[._]$/.test(u)) return { status: 'invalid', key: prev.key }
+      if (u === 'family_sample' || u === 'rahima_sample') return { status: 'taken', key: prev.key }
+      setUsernameState(u)
+      return { status: 'ok', key: prev.key + 1 }
     },
     async removeHelper(id) {
       if (id === '00000000-0000-4000-8000-0000000000aa') setHelpingOn(false)

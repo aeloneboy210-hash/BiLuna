@@ -23,10 +23,13 @@ import {
   recentDoseLogs,
   recordDose,
   searchPrices,
+  setUsername,
   setQuantity,
   setStopped,
   updateMedicine,
+  type InviteResult,
   type PriceRow,
+  type UsernameResult,
 } from '@/lib/medicine/store'
 
 export type MedicineFormState = { status: 'idle' | 'saved' | 'invalid' | 'limit' | 'failed'; key: number }
@@ -194,17 +197,31 @@ export async function searchPricesAction(q: string): Promise<PriceRow[] | null> 
   return searchPrices(query)
 }
 
-export type HelperFormState = { status: 'idle' | 'sent' | 'invalid' | 'self' | 'limit' | 'exists' | 'failed'; key: number }
+export type HelperFormState = { status: 'idle' | 'sent' | 'invalid' | Exclude<InviteResult, 'ok'>; key: number; to?: string }
 
-/** Invites a family member by email to help with medicines. They accept after signing in with that email. */
+const USERNAME = /^@?[a-zA-Z][a-zA-Z0-9._]{2,19}$/
+
+/** Sends a family-helper invitation to a BiLuna username; it arrives inside BiLuna (no email). */
 export async function inviteHelperAction(prev: HelperFormState, formData: FormData): Promise<HelperFormState> {
   await requirePortal('patient')
-  const email = String(formData.get('email') ?? '').trim().toLowerCase()
-  if (email.length < 3 || email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { status: 'invalid', key: prev.key }
-  const r = await inviteHelper(email)
+  const username = String(formData.get('username') ?? '').trim()
+  if (!USERNAME.test(username)) return { status: 'invalid', key: prev.key }
+  const r = await inviteHelper(username)
   if (r !== 'ok') return { status: r, key: prev.key }
-  revalidatePath('/patient/medicine', 'layout')
-  return { status: 'sent', key: prev.key + 1 }
+  revalidatePath('/patient', 'layout')
+  return { status: 'sent', key: prev.key + 1, to: username.replace(/^@/, '').toLowerCase() }
+}
+
+export type UsernameFormState = { status: 'idle' | UsernameResult; key: number }
+
+/** Sets or changes the signed-in person's username. */
+export async function setUsernameAction(prev: UsernameFormState, formData: FormData): Promise<UsernameFormState> {
+  await requirePortal('patient')
+  const u = String(formData.get('username') ?? '').trim()
+  if (!USERNAME.test(u)) return { status: 'invalid', key: prev.key }
+  const r = await setUsername(u)
+  if (r === 'ok') revalidatePath('/patient', 'layout')
+  return { status: r, key: r === 'ok' ? prev.key + 1 : prev.key }
 }
 
 /** The patient removes a helper, or a helper leaves. Access ends at once. */
@@ -212,7 +229,7 @@ export async function removeHelperAction(id: string): Promise<boolean> {
   await requirePortal('patient')
   if (!UUID.test(id)) return false
   const ok = await removeHelper(id)
-  if (ok) revalidatePath('/patient/medicine', 'layout')
+  if (ok) revalidatePath('/patient', 'layout')
   return ok
 }
 
@@ -221,7 +238,7 @@ export async function answerInviteAction(id: string, accept: boolean): Promise<b
   await requirePortal('patient')
   if (!UUID.test(id) || typeof accept !== 'boolean') return false
   const ok = await answerInvite(id, accept)
-  if (ok) revalidatePath('/patient/medicine', 'layout')
+  if (ok) revalidatePath('/patient', 'layout')
   return ok
 }
 

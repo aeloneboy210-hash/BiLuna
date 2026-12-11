@@ -10,6 +10,7 @@ import { FEATURES, featurePanel, parseFeature } from '@/lib/features'
 import { getMessages, listConversations } from '@/lib/health/chat-store'
 import { getDict, replyLabels } from '@/lib/i18n/server'
 import { feedbackFor } from '@/lib/intelligence/store'
+import { myInvites } from '@/lib/medicine/store'
 
 export const metadata: Metadata = { title: 'Patient Portal' }
 
@@ -37,8 +38,24 @@ export default async function PatientHome({ searchParams }: { searchParams: Prom
   const messages = owned ? await getMessages(owned) : []
   const feedback = await feedbackFor(messages.filter((m) => m.author === 'biluna').map((m) => m.id))
 
+  // A family-helper invitation, delivered inside BiLuna: shown here so it is seen at once.
+  const invites = await myInvites().catch(() => [])
+  const th = dict.medicine.helpers
+
   return (
     <div className="flex flex-col gap-5">
+      {invites.length ? (
+        <Link
+          href="/patient/medicine#family"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-brand/40 bg-tint/60 px-4 py-3 hover:border-brand"
+        >
+          <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <Icon name="users" className="h-5 w-5 shrink-0 text-brand" />
+            {th.banner.replace('{who}', invites[0].patientUsername ? `${invites[0].patientName} (@${invites[0].patientUsername})` : invites[0].patientName)}
+          </span>
+          <span className="text-sm font-bold text-brand">{th.bannerOpen} →</span>
+        </Link>
+      ) : null}
       {feature && tool ? (
         <div className="flex flex-col gap-3">
           <Link

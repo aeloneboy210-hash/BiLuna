@@ -14,6 +14,7 @@ import {
   restoreMedicinesAction,
   saveDraftsAction,
   searchPricesAction,
+  setUsernameAction,
   saveMedicineAction,
   savePurchaseAction,
   stopMedicineAction,
@@ -21,6 +22,7 @@ import {
   type HelperFormState,
   type PurchaseFormState,
   type ReadRxState,
+  type UsernameFormState,
 } from '@/app/(portal)/patient/medicine/actions'
 import type { Attachment } from '@/lib/health/attachment'
 import type { Draft } from '@/lib/medicine/prescription'
@@ -52,6 +54,7 @@ export type MedicineHandlers = {
   /** Prices other BiLuna users recorded (at least 3 people), or null if the lookup failed. */
   prices: (q: string) => Promise<PriceRow[] | null>
   inviteHelper: (prev: HelperFormState, fd: FormData) => Promise<HelperFormState>
+  setUsername: (prev: UsernameFormState, fd: FormData) => Promise<UsernameFormState>
   /** Pharmacies near a position, from BiLuna's server. */
   pharmacies: (lat: number, lon: number, lang: 'en' | 'bn') => Promise<Pharmacy[] | null | 'outside'>
   removeHelper: (id: string) => Promise<boolean>
@@ -71,6 +74,7 @@ export const MedicineHandlersContext = createContext<MedicineHandlers>({
   saveDrafts: saveDraftsAction,
   prices: searchPricesAction,
   inviteHelper: inviteHelperAction,
+  setUsername: setUsernameAction,
   pharmacies: findPharmaciesAction,
   removeHelper: removeHelperAction,
   answerInvite: answerInviteAction,
