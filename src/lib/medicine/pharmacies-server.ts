@@ -3,8 +3,8 @@ import { parsePharmacies, pharmacyQuery, type Pharmacy } from './pharmacies'
 
 /**
  * Asks OpenStreetMap's free map services for pharmacies near a point, from BiLuna's server (so the map service
- * never sees the person's internet address). The public services are shared and sometimes busy or down, so each
- * is tried in turn. The position is used for this one search and not stored or logged.
+ * never sees the person's internet address). The place search goes first; the shared map query services, which
+ * are often busy or refuse shared servers, are tried after it. The position is used once and not stored or logged.
  */
 const SERVICES = [
   'https://overpass-api.de/api/interpreter',
@@ -48,11 +48,12 @@ async function ask(url: string, query: string, trace?: Trace): Promise<unknown |
 }
 
 /**
- * Last fallback: OpenStreetMap's place search (Nominatim), asked for pharmacies in a box around the point.
+ * OpenStreetMap's place search (Nominatim), asked for pharmacies in a box around the point.
  * Its rules allow light use with a named app; BiLuna asks once per search, from its server.
  */
-async function askNominatim(lat: number, lon: number, trace?: Trace): Promise<unknown | null> {
-  const d = 0.03
+async function askNominatim(lat: number, lon: number, radius: number, trace?: Trace): Promise<unknown | null> {
+  // A box about as wide as the search radius (1° of latitude is about 111 km).
+  const d = radius / 111000
   const params = new URLSearchParams({
     format: 'jsonv2',
     amenity: 'pharmacy',
@@ -101,12 +102,12 @@ async function askNominatim(lat: number, lon: number, trace?: Trace): Promise<un
 
 export async function findPharmacies(lat: number, lon: number, lang: 'en' | 'bn', trace?: Trace): Promise<Pharmacy[] | null> {
   for (const radius of [2000, 5000]) {
-    let answer: unknown | null = null
+    // The place search answers reliably; the map query services are tried if it does not.
+    let answer: unknown | null = await askNominatim(lat, lon, radius, trace)
     for (const url of SERVICES) {
-      answer = await ask(url, pharmacyQuery(lat, lon, radius), trace)
       if (answer) break
+      answer = await ask(url, pharmacyQuery(lat, lon, radius), trace)
     }
-    if (!answer) answer = await askNominatim(lat, lon, trace)
     if (!answer) return null
     const list = parsePharmacies(answer, lat, lon, lang)
     if (list.length >= 3 || radius === 5000) return list
