@@ -2,25 +2,12 @@ import Image from 'next/image'
 import { IntroSplash } from '@/components/IntroSplash'
 import Link from 'next/link'
 import { ButtonLink } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
-import { IconTile } from '@/components/ui/IconTile'
 import { getDict } from '@/lib/i18n/server'
 import { getSession } from '@/lib/auth/session'
 import { ROLES, startPageFor } from '@/lib/portals'
-import type { IconName } from '@/lib/ui/icons'
 import { INTRO_GATE_SCRIPT } from '@/lib/ui/intro'
 import { ROLE_ICONS } from '@/lib/ui/module-icons'
-
-const FEATURES: {
-  key: 'care' | 'insights' | 'science' | 'everyone'
-  icon: IconName
-}[] = [
-  { key: 'care', icon: 'heart' },
-  { key: 'insights', icon: 'brain' },
-  { key: 'science', icon: 'dna' },
-  { key: 'everyone', icon: 'users' },
-]
 
 export default async function WelcomePage() {
   const { dict } = await getDict()
@@ -75,21 +62,6 @@ export default async function WelcomePage() {
           </div>
         </div>
       </section>
-
-      {/* The four promises from the bottom of the brand board. */}
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {FEATURES.map((f, i) => (
-          <li key={f.key} className="motion-safe:animate-rise" style={{ animationDelay: `${120 + i * 80}ms` }}>
-            <Card interactive className="flex h-full items-start gap-4 p-5">
-              <IconTile name={f.icon} />
-              <div className="flex flex-col gap-1">
-                <h2 className="font-display text-lg font-semibold">{w.features[f.key].title}</h2>
-                <p className="text-sm leading-relaxed text-body">{w.features[f.key].text}</p>
-              </div>
-            </Card>
-          </li>
-        ))}
-      </ul>
 
       {/* The three portals, as large cards like the dashboard design. */}
       <section className="flex flex-col gap-5">
