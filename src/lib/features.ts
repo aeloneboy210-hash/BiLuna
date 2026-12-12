@@ -28,7 +28,7 @@ export const FEATURES: readonly Feature[] = [
   { id: 'prep', module: 'health', icon: 'stethoscope', ready: true },
   { id: 'profile', module: 'intelligence', icon: 'user', ready: true },
   { id: 'medicine', module: 'medicine', icon: 'pill', ready: true },
-  { id: 'navigator', module: 'navigator', icon: 'hospital', ready: false },
+  { id: 'navigator', module: 'navigator', icon: 'hospital', ready: true },
   { id: 'academy', module: 'academy', icon: 'brain', ready: true },
   { id: 'economics', module: 'economics', icon: 'coins', ready: false },
   { id: 'wellness', module: 'wellness', icon: 'leaf', ready: false },
@@ -45,6 +45,7 @@ export function featureHref(f: Feature): string {
   if (f.id === 'profile') return '/patient/intelligence'
   if (f.id === 'medicine') return '/patient/medicine'
   if (f.id === 'academy') return '/patient/academy'
+  if (f.id === 'navigator') return '/patient/navigator'
   return `/patient?f=${f.id}`
 }
 

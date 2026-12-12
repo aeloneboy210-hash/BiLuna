@@ -1,6 +1,7 @@
 import type { Lang } from './lang'
 import { academyBn, academyEn } from './academy-dict'
 import { securityBn, securityEn } from './security-dict'
+import { navigatorBn, navigatorEn } from './navigator-dict'
 import { officialBn, officialEn } from './official-dict'
 import { pharmacyBn, pharmacyEn } from './pharmacy-dict'
 
@@ -374,8 +375,6 @@ const en = {
       call: 'Call 999 now',
       callNote: 'Free call, any time. Ask them for an ambulance (the ambulance trip itself is paid), police or fire service.',
       call999: 'Call 999 (ambulance)',
-      call16263: 'Call 16263 (doctor on the phone)',
-      helpline: 'Shasthya Batayon 16263: free health advice from doctors by phone, any time.',
       safe: "I'm safe — continue",
       demoNote: 'BiLuna does not call anyone for you.',
       tips: {
@@ -401,7 +400,7 @@ const en = {
       callKpr: 'Call Kaan Pete Roi',
       selfHarmTip: 'Please also reach out to someone you trust right now, and stay with them.',
       sosTitle: 'Emergency help',
-      sosTip: 'If someone could be in danger right now, call 999. For quick advice from a doctor, call 16263.',
+      sosTip: 'If someone could be in danger right now, call 999.',
       close: 'Close',
     },
     care: {
@@ -1212,6 +1211,7 @@ const en = {
   pharmacy: pharmacyEn,
   academy: academyEn,
   security: securityEn,
+  navigator: navigatorEn,
   official: officialEn,
 }
 
@@ -1586,8 +1586,6 @@ const bn: Dictionary = {
       call: 'এখনই ৯৯৯ নম্বরে কল করুন',
       callNote: 'কল বিনামূল্যে, যেকোনো সময়। অ্যাম্বুলেন্স (অ্যাম্বুলেন্সের ভাড়া দিতে হয়), পুলিশ বা ফায়ার সার্ভিস চাইতে পারেন।',
       call999: '৯৯৯ এ কল করুন (অ্যাম্বুলেন্স)',
-      call16263: '১৬২৬৩ এ কল করুন (ফোনে ডাক্তার)',
-      helpline: 'স্বাস্থ্য বাতায়ন ১৬২৬৩: যেকোনো সময় ফোনে ডাক্তারের কাছ থেকে বিনামূল্যে স্বাস্থ্য পরামর্শ।',
       safe: 'আমি নিরাপদ — চালিয়ে যান',
       demoNote: 'বিলুনা আপনার হয়ে কাউকে কল করে না।',
       tips: {
@@ -1613,7 +1611,7 @@ const bn: Dictionary = {
       callKpr: 'কান পেতে রই-তে কল করুন',
       selfHarmTip: 'এখনই আপনার বিশ্বাসের কারও সাথে যোগাযোগ করুন এবং তার সাথে থাকুন।',
       sosTitle: 'জরুরি সাহায্য',
-      sosTip: 'কেউ এখনই বিপদে থাকতে পারলে ৯৯৯ নম্বরে কল করুন। দ্রুত ডাক্তারের পরামর্শের জন্য ১৬২৬৩ নম্বরে কল করুন।',
+      sosTip: 'কেউ এখনই বিপদে থাকতে পারলে ৯৯৯ নম্বরে কল করুন।',
       close: 'বন্ধ করুন',
     },
     care: {
@@ -2421,6 +2419,7 @@ const bn: Dictionary = {
   pharmacy: pharmacyBn,
   academy: academyBn,
   security: securityBn,
+  navigator: navigatorBn,
   official: officialBn,
 }
 

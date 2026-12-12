@@ -12,8 +12,9 @@ test('the patient menu starts with the chat, then features, the dashboard and th
 })
 
 test('planned modules in the sidebar lead to the roadmap', () => {
-  const navigator = navFor('patient').find((i) => i.key === 'navigator')
-  expect(navigator?.href).toBe('/roadmap#navigator')
+  const economics = navFor('patient').find((i) => i.key === 'economics')
+  expect(economics?.href).toBe('/roadmap#economics')
+  expect(navFor('patient').find((i) => i.key === 'navigator')?.href).toBe('/patient/navigator')
   expect(navFor('patient').find((i) => i.key === 'medicine')?.href).toBe('/patient/medicine')
 })
 

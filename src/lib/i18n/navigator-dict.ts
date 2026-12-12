@@ -1,0 +1,411 @@
+/** Words for BiLuna Navigator: finding care, emergencies, BiLuna doctors, appointment requests, saved places. */
+
+export const navigatorEn = {
+  title: "BiLuna Navigator",
+  intro:
+    "Find hospitals, clinics, diagnostic centres and BiLuna doctors near you, ask a doctor for an appointment, and keep your places in one list.",
+  later:
+    "Coming later, with hospital partners: free beds, booking at hospitals and diagnostic centres, test prices and live ambulance information.",
+  sos: {
+    title: "Emergency?",
+    text: "Call 999 now. Free, any time. Do not wait for anything on this page.",
+    call: "Call 999",
+  },
+  tabs: {
+    find: "Find care",
+    emergency: "Emergency",
+    doctors: "BiLuna doctors",
+    mine: "My care",
+  },
+  kinds: {
+    hospital: "Hospitals",
+    clinic: "Clinics",
+    diagnostic: "Diagnostic centres",
+  },
+  kindOne: {
+    hospital: "Hospital",
+    clinic: "Clinic",
+    diagnostic: "Diagnostic centre",
+    doctor: "Doctor",
+  },
+  find: {
+    useLocation: "Use my location",
+    finding: "Looking…",
+    orArea: "Or type an area",
+    areaPlaceholder: "e.g. Mirpur, Dhaka",
+    searchArea: "Search this area",
+    wheelchair: "Only places listed as wheelchair accessible",
+    denied:
+      "Location is not allowed. Type an area instead, or allow location for this site in your browser settings.",
+    unsupported:
+      "This browser cannot share your location. Type an area instead.",
+    failed: "The map service did not answer. Please try again in a minute.",
+    outside: "Navigator works inside Bangladesh only.",
+    noArea:
+      "BiLuna could not find that area. Try a nearby town or district name.",
+    none: "No places of this kind found nearby on the map. Try a wider area or another kind.",
+    noneWheelchair:
+      "None of the places found are listed as wheelchair accessible. Untick the box to see all.",
+    near: "Near {area}",
+    source:
+      "Source: OpenStreetMap, a map that volunteers update. BiLuna looked at {time}.",
+    outOfDate: "Map details can be old or missing. Call before you go.",
+    notRanked:
+      "Listed by distance only. BiLuna does not rank hospitals, clinics or centres.",
+    notConfirmed:
+      "Nothing here confirms a doctor, bed or test slot is free. Only the place itself can confirm that.",
+    emergencyListed: "Emergency department listed on the map",
+    wheelchairYes: "Wheelchair accessible (listed)",
+    wheelchairLimited: "Partly wheelchair accessible (listed)",
+    allDay: "Open 24 hours (listed)",
+    hours: "Hours",
+    mapDate: "Map entry updated {date}",
+    noMapDate: "The map gives no update date",
+    call: "Call",
+    directions: "Directions",
+    save: "Save",
+    saved: "Saved",
+    saveFailed: "Could not save. Please try again.",
+    noPhone: "No phone number on the map",
+  },
+  emergency: {
+    title: "In an emergency, call 999 first",
+    text: "Call 999 and ask for an ambulance (the ambulance trip itself is paid). Do not wait for this list, and do not drive yourself if you feel unwell.",
+    nearest: "Hospitals nearest to you",
+    nearestNote:
+      'Hospitals by distance. "Emergency department listed" comes from the map and may be old; most entries do not say. Hospitals the map lists as having no emergency department are left out. Call the hospital if you can.',
+    show: "Show nearest hospitals",
+    noAmbulance:
+      "BiLuna cannot see ambulances or free beds. Only 999 or the hospital can confirm them.",
+  },
+  doctors: {
+    intro:
+      "Doctors on BiLuna whose BMDC registration the BiLuna team checked by hand. Listed by name: BiLuna does not rank doctors.",
+    none: "There are no checked doctors on BiLuna yet.",
+    specialty: "Specialty",
+    all: "All specialties",
+    speaks: "Speaks",
+    langNames: { en: "English", bn: "Bangla" },
+    checked: "BMDC checked by BiLuna",
+    checkedNote: "BiLuna checked this doctor's BMDC registration by hand.",
+    request: "Ask for an appointment",
+    compare: "Compare",
+    comparing: "Comparing",
+    compareTitle: "Side by side",
+    compareNote:
+      "Facts the doctors gave, side by side. BiLuna does not score or rank doctors.",
+    compareMax: "You can compare up to 3 doctors.",
+    clearCompare: "Clear",
+    rows: {
+      specialty: "Specialty",
+      workplace: "Works at",
+      languages: "Speaks",
+      about: "About",
+      checked: "BMDC checked",
+    },
+    yes: "Yes",
+    save: "Save",
+    saved: "Saved",
+  },
+  form: {
+    title: "Ask {d} for an appointment",
+    reason: "What would you like to see the doctor about?",
+    reasonHint: 'A few words is enough, for example "Headache for a week".',
+    day: "Preferred day",
+    part: "Preferred time",
+    parts: {
+      morning: "Morning",
+      afternoon: "Afternoon",
+      evening: "Evening",
+      any: "Any time",
+    },
+    mode: "How",
+    modes: {
+      in_person: "In person, at the doctor’s workplace",
+      online: "Online or by phone",
+    },
+    privacy:
+      "The doctor sees your name and what you write here. Not your chats, health profile or medicines.",
+    pending:
+      'It stays "Requested, not confirmed" until the doctor confirms a time.',
+    send: "Send request",
+    sending: "Sending…",
+    cancel: "Close",
+    sent: 'Request sent. It is "Requested, not confirmed" until the doctor confirms a time. You will see the answer in My care.',
+    errors: {
+      badReason:
+        "Please write 5 to 500 characters about why you want to see the doctor.",
+      badDay: "Please choose a day from today up to 60 days ahead.",
+      badPart: "Please choose a time.",
+      badMode: "Please choose how.",
+      noDoctor: "This doctor cannot take requests right now.",
+      already: "You already have a request waiting with this doctor.",
+      tooMany:
+        "You have 5 requests waiting. Cancel one or wait for answers first.",
+      limit: "You have sent many requests today. Please try again tomorrow.",
+      failed: "Could not send. Please try again.",
+    },
+  },
+  mine: {
+    news: "New answers",
+    newsNone: "No new answers.",
+    seen: "Mark as seen",
+    requests: "My appointment requests",
+    requestsNone:
+      "No requests yet. Find a BiLuna doctor to ask for an appointment.",
+    status: {
+      requested: "Requested, not confirmed",
+      confirmed: "Confirmed by the doctor",
+      declined: "Declined by the doctor",
+      cancelled: "Cancelled by you",
+    },
+    past: "This time has passed",
+    for: "For",
+    asked: "You asked for {day}, {part}",
+    doctorNote: "Doctor’s note",
+    cancel: "Cancel request",
+    cancelConfirm: "Cancel this request?",
+    cancelFailed: "Could not cancel. Please try again.",
+    places: "Saved places and doctors",
+    placesNone:
+      "Nothing saved yet. Tap Save on a hospital, clinic, centre or doctor.",
+    forget: "Remove",
+    prefs: "My Navigator settings",
+    prefsArea: "My usual area (used when location is off)",
+    prefsWheelchair: "Show only places listed as wheelchair accessible",
+    prefsSave: "Save settings",
+    prefsSaved: "Saved",
+    prefsFailed: "Could not save. Check the area name.",
+    offline:
+      "You are offline. Saved places, your requests and the 999 button still work; searching needs internet.",
+    offlineReady:
+      "This page also opens without internet on this device, with your saved places.",
+  },
+  doctorSide: {
+    title: "Appointment requests",
+    intro:
+      "Patients asked you for an appointment through BiLuna Navigator. A request is confirmed only when you confirm a time.",
+    none: "No appointment requests.",
+    newCount: "Waiting for you",
+    asked: "Asked for {day}, {part}",
+    confirmAt: "Confirm a time (Bangladesh time)",
+    date: "Date",
+    time: "Time",
+    note: "Note for the patient (optional)",
+    notePlaceholder: "e.g. Please bring old reports. Chamber room 4.",
+    confirm: "Confirm this time",
+    change: "Change time",
+    decline: "Decline",
+    saving: "Saving…",
+    confirmedFor: "Confirmed for {time}",
+    errors: {
+      badTime: "Please choose a time between now and 90 days ahead.",
+      badNote: "The note can be up to 300 characters.",
+      notFound: "This request was cancelled or already answered.",
+      failed: "Could not save. Please try again.",
+    },
+  },
+};
+
+export type NavigatorDict = typeof navigatorEn;
+
+export const navigatorBn: NavigatorDict = {
+  title: "বিলুনা নেভিগেটর",
+  intro:
+    "আপনার কাছের হাসপাতাল, ক্লিনিক, ডায়াগনস্টিক সেন্টার ও বিলুনার ডাক্তার খুঁজুন, ডাক্তারের কাছে অ্যাপয়েন্টমেন্টের অনুরোধ করুন, আর আপনার জায়গাগুলো এক তালিকায় রাখুন।",
+  later:
+    "পরে আসবে, হাসপাতালের সাথে অংশীদারিত্বে: খালি বেড, হাসপাতাল ও ডায়াগনস্টিক সেন্টারে বুকিং, টেস্টের দাম এবং অ্যাম্বুলেন্সের সরাসরি তথ্য।",
+  sos: {
+    title: "জরুরি অবস্থা?",
+    text: "এখনই ৯৯৯ নম্বরে কল করুন। বিনামূল্যে, যেকোনো সময়। এই পাতার কোনো কিছুর জন্য অপেক্ষা করবেন না।",
+    call: "৯৯৯ এ কল করুন",
+  },
+  tabs: {
+    find: "সেবা খুঁজুন",
+    emergency: "জরুরি",
+    doctors: "বিলুনার ডাক্তার",
+    mine: "আমার সেবা",
+  },
+  kinds: {
+    hospital: "হাসপাতাল",
+    clinic: "ক্লিনিক",
+    diagnostic: "ডায়াগনস্টিক সেন্টার",
+  },
+  kindOne: {
+    hospital: "হাসপাতাল",
+    clinic: "ক্লিনিক",
+    diagnostic: "ডায়াগনস্টিক সেন্টার",
+    doctor: "ডাক্তার",
+  },
+  find: {
+    useLocation: "আমার অবস্থান ব্যবহার করুন",
+    finding: "খোঁজা হচ্ছে…",
+    orArea: "অথবা একটি এলাকার নাম লিখুন",
+    areaPlaceholder: "যেমন: মিরপুর, ঢাকা",
+    searchArea: "এই এলাকায় খুঁজুন",
+    wheelchair: "শুধু হুইলচেয়ারে যাওয়া যায় বলে লেখা জায়গাগুলো",
+    denied:
+      "অবস্থান ব্যবহারের অনুমতি নেই। এলাকার নাম লিখুন, অথবা ব্রাউজারের সেটিংসে এই সাইটের জন্য অবস্থানের অনুমতি দিন।",
+    unsupported: "এই ব্রাউজার আপনার অবস্থান জানাতে পারে না। এলাকার নাম লিখুন।",
+    failed: "ম্যাপ সেবা উত্তর দেয়নি। এক মিনিট পর আবার চেষ্টা করুন।",
+    outside: "নেভিগেটর শুধু বাংলাদেশের ভেতরে কাজ করে।",
+    noArea:
+      "বিলুনা এই এলাকাটি খুঁজে পায়নি। কাছের কোনো শহর বা জেলার নাম লিখে দেখুন।",
+    none: "ম্যাপে কাছাকাছি এই ধরনের কোনো জায়গা পাওয়া যায়নি। বড় এলাকা বা অন্য ধরন দিয়ে দেখুন।",
+    noneWheelchair:
+      "পাওয়া জায়গাগুলোর কোনোটিতে হুইলচেয়ারে যাওয়া যায় বলে লেখা নেই। সব দেখতে টিক চিহ্নটি তুলে দিন।",
+    near: "{area} এর কাছে",
+    source:
+      "উৎস: ওপেনস্ট্রিটম্যাপ, স্বেচ্ছাসেবকদের হালনাগাদ করা ম্যাপ। বিলুনা দেখেছে {time} এ।",
+    outOfDate: "ম্যাপের তথ্য পুরোনো বা অসম্পূর্ণ হতে পারে। যাওয়ার আগে ফোন করে নিন।",
+    notRanked:
+      "শুধু দূরত্ব অনুযায়ী সাজানো। বিলুনা হাসপাতাল, ক্লিনিক বা সেন্টারের র‍্যাংকিং করে না।",
+    notConfirmed:
+      "এখানে কোনো কিছু নিশ্চিত করে না যে ডাক্তার, বেড বা টেস্টের সময় খালি আছে। শুধু সেই প্রতিষ্ঠানই তা নিশ্চিত করতে পারে।",
+    emergencyListed: "ম্যাপে জরুরি বিভাগ লেখা আছে",
+    wheelchairYes: "হুইলচেয়ারে যাওয়া যায় (লেখা আছে)",
+    wheelchairLimited: "আংশিক হুইলচেয়ারে যাওয়া যায় (লেখা আছে)",
+    allDay: "২৪ ঘণ্টা খোলা (লেখা আছে)",
+    hours: "সময়",
+    mapDate: "ম্যাপের তথ্য হালনাগাদ: {date}",
+    noMapDate: "ম্যাপে হালনাগাদের তারিখ নেই",
+    call: "কল করুন",
+    directions: "পথ দেখুন",
+    save: "রাখুন",
+    saved: "রাখা হয়েছে",
+    saveFailed: "রাখা যায়নি। আবার চেষ্টা করুন।",
+    noPhone: "ম্যাপে ফোন নম্বর নেই",
+  },
+  emergency: {
+    title: "জরুরি অবস্থায় আগে ৯৯৯ নম্বরে কল করুন",
+    text: "৯৯৯ নম্বরে কল করে অ্যাম্বুলেন্স চান (অ্যাম্বুলেন্সের ভাড়া দিতে হয়)। এই তালিকার জন্য অপেক্ষা করবেন না, আর অসুস্থ লাগলে নিজে গাড়ি চালাবেন না।",
+    nearest: "আপনার সবচেয়ে কাছের হাসপাতাল",
+    nearestNote:
+      'দূরত্ব অনুযায়ী হাসপাতাল। "জরুরি বিভাগ লেখা আছে" তথ্যটি ম্যাপ থেকে নেওয়া এবং পুরোনো হতে পারে; বেশিরভাগ জায়গায় এটি লেখা থাকে না। ম্যাপে যেসব হাসপাতালে জরুরি বিভাগ নেই বলে লেখা, সেগুলো বাদ দেওয়া হয়েছে। সম্ভব হলে হাসপাতালে ফোন করুন।',
+    show: "কাছের হাসপাতাল দেখুন",
+    noAmbulance:
+      "বিলুনা অ্যাম্বুলেন্স বা খালি বেড দেখতে পারে না। শুধু ৯৯৯ বা হাসপাতাল তা নিশ্চিত করতে পারে।",
+  },
+  doctors: {
+    intro:
+      "বিলুনার যেসব ডাক্তারের বিএমডিসি নিবন্ধন বিলুনা দল নিজে যাচাই করেছে। নাম অনুযায়ী সাজানো: বিলুনা ডাক্তারদের র‍্যাংকিং করে না।",
+    none: "বিলুনায় এখনো যাচাই করা কোনো ডাক্তার নেই।",
+    specialty: "বিশেষজ্ঞতা",
+    all: "সব বিশেষজ্ঞতা",
+    speaks: "ভাষা",
+    langNames: { en: "ইংরেজি", bn: "বাংলা" },
+    checked: "বিলুনা বিএমডিসি যাচাই করেছে",
+    checkedNote: "বিলুনা এই ডাক্তারের বিএমডিসি নিবন্ধন নিজে যাচাই করেছে।",
+    request: "অ্যাপয়েন্টমেন্ট চান",
+    compare: "তুলনা করুন",
+    comparing: "তুলনায় আছে",
+    compareTitle: "পাশাপাশি তুলনা",
+    compareNote:
+      "ডাক্তারদের দেওয়া তথ্য পাশাপাশি। বিলুনা ডাক্তারদের নম্বর দেয় না বা র‍্যাংকিং করে না।",
+    compareMax: "সর্বোচ্চ ৩ জন ডাক্তারের তুলনা করতে পারবেন।",
+    clearCompare: "মুছুন",
+    rows: {
+      specialty: "বিশেষজ্ঞতা",
+      workplace: "কর্মস্থল",
+      languages: "ভাষা",
+      about: "পরিচিতি",
+      checked: "বিএমডিসি যাচাই",
+    },
+    yes: "হ্যাঁ",
+    save: "রাখুন",
+    saved: "রাখা হয়েছে",
+  },
+  form: {
+    title: "{d} এর কাছে অ্যাপয়েন্টমেন্টের অনুরোধ",
+    reason: "কী বিষয়ে ডাক্তার দেখাতে চান?",
+    reasonHint: 'অল্প কথায় লিখলেই হবে, যেমন "এক সপ্তাহ ধরে মাথাব্যথা"।',
+    day: "পছন্দের দিন",
+    part: "পছন্দের সময়",
+    parts: {
+      morning: "সকাল",
+      afternoon: "দুপুর",
+      evening: "সন্ধ্যা",
+      any: "যেকোনো সময়",
+    },
+    mode: "কীভাবে",
+    modes: { in_person: "সরাসরি, ডাক্তারের কর্মস্থলে", online: "অনলাইনে বা ফোনে" },
+    privacy:
+      "ডাক্তার আপনার নাম আর এখানে যা লিখবেন শুধু তা দেখবেন। আপনার চ্যাট, স্বাস্থ্য প্রোফাইল বা ওষুধ নয়।",
+    pending:
+      'ডাক্তার সময় নিশ্চিত না করা পর্যন্ত এটি "অনুরোধ করা হয়েছে, নিশ্চিত নয়" থাকবে।',
+    send: "অনুরোধ পাঠান",
+    sending: "পাঠানো হচ্ছে…",
+    cancel: "বন্ধ করুন",
+    sent: 'অনুরোধ পাঠানো হয়েছে। ডাক্তার সময় নিশ্চিত না করা পর্যন্ত এটি "অনুরোধ করা হয়েছে, নিশ্চিত নয়"। উত্তর "আমার সেবা" অংশে দেখতে পাবেন।',
+    errors: {
+      badReason: "কেন ডাক্তার দেখাতে চান তা ৫ থেকে ৫০০ অক্ষরে লিখুন।",
+      badDay: "আজ থেকে ৬০ দিনের মধ্যে একটি দিন বেছে নিন।",
+      badPart: "একটি সময় বেছে নিন।",
+      badMode: "কীভাবে দেখাবেন তা বেছে নিন।",
+      noDoctor: "এই ডাক্তার এখন অনুরোধ নিতে পারছেন না।",
+      already: "এই ডাক্তারের কাছে আপনার একটি অনুরোধ আগে থেকেই অপেক্ষায় আছে।",
+      tooMany:
+        "আপনার ৫টি অনুরোধ অপেক্ষায় আছে। একটি বাতিল করুন অথবা আগে উত্তরের অপেক্ষা করুন।",
+      limit: "আজ আপনি অনেক অনুরোধ পাঠিয়েছেন। আগামীকাল আবার চেষ্টা করুন।",
+      failed: "পাঠানো যায়নি। আবার চেষ্টা করুন।",
+    },
+  },
+  mine: {
+    news: "নতুন উত্তর",
+    newsNone: "নতুন কোনো উত্তর নেই।",
+    seen: "দেখেছি",
+    requests: "আমার অ্যাপয়েন্টমেন্টের অনুরোধ",
+    requestsNone:
+      "এখনো কোনো অনুরোধ নেই। অ্যাপয়েন্টমেন্ট চাইতে বিলুনার একজন ডাক্তার খুঁজুন।",
+    status: {
+      requested: "অনুরোধ করা হয়েছে, নিশ্চিত নয়",
+      confirmed: "ডাক্তার নিশ্চিত করেছেন",
+      declined: "ডাক্তার ফিরিয়ে দিয়েছেন",
+      cancelled: "আপনি বাতিল করেছেন",
+    },
+    past: "এই সময় পার হয়ে গেছে",
+    for: "সময়",
+    asked: "আপনি চেয়েছেন {day}, {part}",
+    doctorNote: "ডাক্তারের নোট",
+    cancel: "অনুরোধ বাতিল করুন",
+    cancelConfirm: "এই অনুরোধটি বাতিল করবেন?",
+    cancelFailed: "বাতিল করা যায়নি। আবার চেষ্টা করুন।",
+    places: "রাখা জায়গা ও ডাক্তার",
+    placesNone:
+      'এখনো কিছু রাখা হয়নি। হাসপাতাল, ক্লিনিক, সেন্টার বা ডাক্তারের পাশে "রাখুন" চাপুন।',
+    forget: "সরিয়ে দিন",
+    prefs: "আমার নেভিগেটর সেটিংস",
+    prefsArea: "আমার সাধারণ এলাকা (অবস্থান বন্ধ থাকলে ব্যবহার হবে)",
+    prefsWheelchair: "শুধু হুইলচেয়ারে যাওয়া যায় বলে লেখা জায়গা দেখান",
+    prefsSave: "সেটিংস রাখুন",
+    prefsSaved: "রাখা হয়েছে",
+    prefsFailed: "রাখা যায়নি। এলাকার নামটি দেখে নিন।",
+    offline:
+      "আপনি অফলাইনে আছেন। রাখা জায়গা, আপনার অনুরোধ আর ৯৯৯ বোতাম কাজ করবে; খুঁজতে ইন্টারনেট লাগবে।",
+    offlineReady: "এই ডিভাইসে পাতাটি ইন্টারনেট ছাড়াও আপনার রাখা জায়গাসহ খুলবে।",
+  },
+  doctorSide: {
+    title: "অ্যাপয়েন্টমেন্টের অনুরোধ",
+    intro:
+      "রোগীরা বিলুনা নেভিগেটরের মাধ্যমে আপনার কাছে অ্যাপয়েন্টমেন্ট চেয়েছেন। আপনি সময় নিশ্চিত করলেই কেবল অনুরোধটি নিশ্চিত হয়।",
+    none: "কোনো অ্যাপয়েন্টমেন্টের অনুরোধ নেই।",
+    newCount: "আপনার অপেক্ষায়",
+    asked: "চেয়েছেন {day}, {part}",
+    confirmAt: "একটি সময় নিশ্চিত করুন (বাংলাদেশ সময়)",
+    date: "তারিখ",
+    time: "সময়",
+    note: "রোগীর জন্য নোট (ইচ্ছা হলে)",
+    notePlaceholder: "যেমন: পুরোনো রিপোর্ট সাথে আনবেন। চেম্বার রুম ৪।",
+    confirm: "এই সময় নিশ্চিত করুন",
+    change: "সময় বদলান",
+    decline: "ফিরিয়ে দিন",
+    saving: "রাখা হচ্ছে…",
+    confirmedFor: "নিশ্চিত: {time}",
+    errors: {
+      badTime: "এখন থেকে ৯০ দিনের মধ্যে একটি সময় বেছে নিন।",
+      badNote: "নোট সর্বোচ্চ ৩০০ অক্ষরের হতে পারে।",
+      notFound: "এই অনুরোধটি বাতিল হয়েছে বা আগেই উত্তর দেওয়া হয়েছে।",
+      failed: "রাখা যায়নি। আবার চেষ্টা করুন।",
+    },
+  },
+};
