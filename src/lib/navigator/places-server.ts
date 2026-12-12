@@ -169,53 +169,68 @@ export async function findCare(
 }
 
 /** A typed area in Bangladesh ("Mirpur, Dhaka") as a point, or null when the place search cannot find it. */
+/** Place types that mean a town, city or part of one (preferred over a whole division or district). */
+const LOCAL = new Set([
+  "city",
+  "town",
+  "village",
+  "suburb",
+  "quarter",
+  "neighbourhood",
+  "city_district",
+  "borough",
+  "hamlet",
+  "municipality",
+]);
+
 export async function findArea(
   area: string,
   trace?: Trace,
 ): Promise<{ lat: number; lon: number; label: string } | null> {
-  // A town or city of that name first (so "Sylhet" means the city, not the whole division), then anything.
-  for (const featureType of ["settlement", null]) {
-    const params = new URLSearchParams({
-      format: "jsonv2",
-      q: area,
-      countrycodes: "bd",
-      limit: "1",
-    });
-    if (featureType) params.set("featureType", featureType);
-    try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?${params}`,
-        {
-          headers: { "user-agent": UA, "accept-language": "en,bn" },
-          signal: AbortSignal.timeout(10000),
-          cache: "no-store",
-        },
-      );
-      if (!res.ok) {
-        trace?.push(`nominatim area ${res.status}`);
-        continue;
-      }
-      const rows = (await res.json().catch(() => null)) as
-        NominatimRow[] | null;
-      const r = Array.isArray(rows) ? rows[0] : null;
-      const pos = r ? cleanPosition(Number(r.lat), Number(r.lon)) : null;
-      trace?.push(
-        `nominatim area ${featureType ?? "any"} ${pos ? "ok" : "none"}`,
-      );
-      if (r && pos)
-        return {
-          ...pos,
-          label: String(r.display_name ?? area)
-            .split(",")
-            .slice(0, 3)
-            .join(",")
-            .trim(),
-        };
-    } catch (e) {
-      trace?.push(
-        `nominatim area error ${e instanceof Error ? e.name : "unknown"}`,
-      );
+  const params = new URLSearchParams({
+    format: "jsonv2",
+    q: area,
+    countrycodes: "bd",
+    limit: "8",
+  });
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?${params}`,
+      {
+        headers: { "user-agent": UA, "accept-language": "en,bn" },
+        signal: AbortSignal.timeout(10000),
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) {
+      trace?.push(`nominatim area ${res.status}`);
+      return null;
     }
+    const rows =
+      ((await res.json().catch(() => null)) as
+        (NominatimRow & { addresstype?: string })[] | null) ?? [];
+    // A town or city of that name first (so "Sylhet" means the city, not the whole division), then the best match.
+    const r =
+      (Array.isArray(rows) ? rows : []).find((x) =>
+        LOCAL.has(String(x.addresstype ?? x.type ?? "")),
+      ) ?? (Array.isArray(rows) ? rows[0] : undefined);
+    const pos = r ? cleanPosition(Number(r.lat), Number(r.lon)) : null;
+    trace?.push(
+      `nominatim area ${pos ? `ok ${r?.addresstype ?? r?.type ?? ""}` : "none"}`,
+    );
+    if (!r || !pos) return null;
+    return {
+      ...pos,
+      label: String(r.display_name ?? area)
+        .split(",")
+        .slice(0, 3)
+        .join(",")
+        .trim(),
+    };
+  } catch (e) {
+    trace?.push(
+      `nominatim area error ${e instanceof Error ? e.name : "unknown"}`,
+    );
+    return null;
   }
-  return null;
 }
