@@ -9,7 +9,15 @@ import {
 } from "@/app/(portal)/patient/intelligence/actions";
 import type { HealthProfile } from "@/lib/health/profile-prompt";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
-import { BLOOD_GROUPS } from "@/lib/intelligence/profile-form";
+import { BLOOD_GROUPS, TEXT_FIELDS } from "@/lib/intelligence/profile-form";
+import {
+  ACTIVITY,
+  ALCOHOL,
+  bmi,
+  PREGNANCY,
+  SEXES,
+  USE_LEVELS,
+} from "@/lib/health/profile-prompt";
 
 const inputClass =
   "min-h-11 w-full rounded-xl border border-field bg-surface px-3.5 text-[0.95rem] text-ink placeholder:text-muted";
@@ -63,6 +71,70 @@ export function ProfileForm({
           ? t.saveFailed
           : null;
 
+  const m = t.more;
+  const bmiValue = bmi(shown?.heightCm, shown?.weightKg);
+  const num = (
+    name: string,
+    label: string,
+    value: number | null | undefined,
+    min: number,
+    max: number,
+  ) => (
+    <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink">
+      {label}
+      <input
+        name={name}
+        type="number"
+        min={min}
+        max={max}
+        inputMode="numeric"
+        defaultValue={value ?? ""}
+        className={inputClass}
+      />
+    </label>
+  );
+  const select = <K extends string>(
+    name: string,
+    label: string,
+    value: string | null | undefined,
+    list: readonly K[],
+    words: Record<K, string>,
+  ) => (
+    <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink">
+      {label}
+      <select name={name} defaultValue={value ?? ""} className={inputClass}>
+        <option value="">{m.choose}</option>
+        {list.map((k) => (
+          <option key={k} value={k}>
+            {words[k]}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const text = (
+    name: string,
+    label: string,
+    value: string | null | undefined,
+    max: number,
+    placeholder?: string,
+    wide = false,
+  ) => (
+    <label
+      className={`flex flex-col gap-1.5 text-sm font-semibold text-ink ${wide ? "sm:col-span-2" : ""}`}
+    >
+      {label}
+      <input
+        name={name}
+        maxLength={max}
+        defaultValue={value ?? ""}
+        placeholder={placeholder}
+        autoComplete="off"
+        className={inputClass}
+      />
+    </label>
+  );
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-start justify-between gap-4 rounded-2xl border border-tint bg-soft p-4">
@@ -96,18 +168,32 @@ export function ProfileForm({
         onSubmit={() => setDeleteState({ status: "idle" })}
         className="grid grid-cols-1 gap-4 sm:grid-cols-2"
       >
+        <p className="text-sm text-body sm:col-span-2">{m.intro}</p>
+
+        <h3 className="text-base font-bold text-ink sm:col-span-2">
+          {m.groups.about}
+        </h3>
+        {num("age", t.fields.age, shown?.age, 0, 120)}
+        {select("sex", m.fields.sex, shown?.sex, SEXES, m.options.sex)}
+        {num("heightCm", m.fields.heightCm, shown?.heightCm, 40, 250)}
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink">
-          {t.fields.age}
+          {m.fields.weightKg}
           <input
-            name="age"
+            name="weightKg"
             type="number"
-            min={0}
-            max={120}
-            inputMode="numeric"
-            defaultValue={shown?.age ?? ""}
+            min={1}
+            max={300}
+            step={0.1}
+            inputMode="decimal"
+            defaultValue={shown?.weightKg ?? ""}
             className={inputClass}
           />
         </label>
+        {bmiValue !== null ? (
+          <p className="text-sm text-body sm:col-span-2">
+            {m.bmi.replace("{n}", String(bmiValue))}
+          </p>
+        ) : null}
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink">
           {t.fields.bloodGroup}
           <select
@@ -123,21 +209,128 @@ export function ProfileForm({
             ))}
           </select>
         </label>
-        {(["allergies", "conditions", "medicines"] as const).map((f) => (
-          <label
-            key={f}
-            className="flex flex-col gap-1.5 text-sm font-semibold text-ink sm:col-span-2"
-          >
-            {t.fields[f]}
-            <input
-              name={f}
-              maxLength={200}
-              defaultValue={shown?.[f] ?? ""}
-              autoComplete="off"
-              className={inputClass}
-            />
-          </label>
-        ))}
+        {select(
+          "pregnancy",
+          m.fields.pregnancy,
+          shown?.pregnancy,
+          PREGNANCY,
+          m.options.pregnancy,
+        )}
+        {text(
+          "district",
+          m.fields.district,
+          shown?.district,
+          TEXT_FIELDS.district,
+          m.placeholders.district,
+        )}
+        {text(
+          "occupation",
+          m.fields.occupation,
+          shown?.occupation,
+          TEXT_FIELDS.occupation,
+          m.placeholders.occupation,
+        )}
+
+        <h3 className="mt-2 text-base font-bold text-ink sm:col-span-2">
+          {m.groups.history}
+        </h3>
+        {text(
+          "conditions",
+          t.fields.conditions,
+          shown?.conditions,
+          200,
+          undefined,
+          true,
+        )}
+        {text(
+          "allergies",
+          t.fields.allergies,
+          shown?.allergies,
+          200,
+          undefined,
+          true,
+        )}
+        {text(
+          "medicines",
+          t.fields.medicines,
+          shown?.medicines,
+          200,
+          undefined,
+          true,
+        )}
+        {text(
+          "surgeries",
+          m.fields.surgeries,
+          shown?.surgeries,
+          200,
+          m.placeholders.surgeries,
+          true,
+        )}
+        {text(
+          "familyHistory",
+          m.fields.familyHistory,
+          shown?.familyHistory,
+          200,
+          m.placeholders.familyHistory,
+          true,
+        )}
+        {text(
+          "disabilities",
+          m.fields.disabilities,
+          shown?.disabilities,
+          200,
+          undefined,
+          true,
+        )}
+        {text(
+          "vaccinations",
+          m.fields.vaccinations,
+          shown?.vaccinations,
+          200,
+          undefined,
+          true,
+        )}
+
+        <h3 className="mt-2 text-base font-bold text-ink sm:col-span-2">
+          {m.groups.life}
+        </h3>
+        {select(
+          "smoking",
+          m.fields.smoking,
+          shown?.smoking,
+          USE_LEVELS,
+          m.options.use,
+        )}
+        {select(
+          "chewing",
+          m.fields.chewing,
+          shown?.chewing,
+          USE_LEVELS,
+          m.options.use,
+        )}
+        {select(
+          "alcohol",
+          m.fields.alcohol,
+          shown?.alcohol,
+          ALCOHOL,
+          m.options.alcohol,
+        )}
+        {select(
+          "activity",
+          m.fields.activity,
+          shown?.activity,
+          ACTIVITY,
+          m.options.activity,
+        )}
+        {num("sleepHours", m.fields.sleepHours, shown?.sleepHours, 0, 24)}
+        {text(
+          "diet",
+          m.fields.diet,
+          shown?.diet,
+          TEXT_FIELDS.diet,
+          undefined,
+          true,
+        )}
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
           <button
             type="submit"

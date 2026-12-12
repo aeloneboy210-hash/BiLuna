@@ -12,7 +12,8 @@ import {
 import { FEATURES, featurePanel, parseFeature } from "@/lib/features";
 import { getMessages, listConversations } from "@/lib/health/chat-store";
 import { getDict, replyLabels } from "@/lib/i18n/server";
-import { feedbackFor } from "@/lib/intelligence/store";
+import { feedbackFor, getProfile } from "@/lib/intelligence/store";
+import { profileFilled } from "@/lib/health/profile-prompt";
 import { myInvites } from "@/lib/medicine/store";
 
 export const metadata: Metadata = { title: "Patient Portal" };
@@ -50,6 +51,12 @@ export default async function PatientHome({
 
   // A family-helper invitation, delivered inside BiLuna: shown here so it is seen at once.
   const invites = await myInvites().catch(() => []);
+  // A mostly empty profile, or one BiLuna may not use: the empty chat invites the person to complete it.
+  const profile = await getProfile().catch(() => null);
+  const nudge =
+    !profile?.useInChat || profileFilled(profile) < 6
+      ? dict.intelligence.nudge
+      : null;
   const th = dict.medicine.helpers;
 
   return (
@@ -115,6 +122,7 @@ export default async function PatientHome({
           replyLabels={replyLabels()}
           heading={tf.chatTitle}
           tAssistant={dict.assistant}
+          nudge={nudge}
           intro={tf.chatIntro}
         />
       ) : (

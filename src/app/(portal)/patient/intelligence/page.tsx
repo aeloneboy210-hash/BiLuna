@@ -97,6 +97,7 @@ export default async function IntelligencePage() {
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[3fr_2fr]">
         <Section title={t.memoryTitle} intro={t.memoryIntro}>
+          <div id="profile" className="scroll-mt-24" />
           <ProfileForm profile={profile} t={t} />
         </Section>
 

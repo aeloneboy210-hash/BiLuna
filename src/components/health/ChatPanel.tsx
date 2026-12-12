@@ -173,6 +173,7 @@ export function ChatPanel({
   heading,
   intro,
   tAssistant,
+  nudge,
 }: {
   conversationId: string | null;
   initial: Bubble[];
@@ -203,6 +204,8 @@ export function ChatPanel({
   intro?: string;
   /** Words for the cards the do-anything chat shows; without them, cards are not drawn. */
   tAssistant?: Dictionary["assistant"];
+  /** On an empty chat: invite the person to complete their health profile (when it is mostly empty or switched off). */
+  nudge?: { title: string; text: string; button: string } | null;
 }) {
   const router = useRouter();
   // In the patient app frame the 3D body opens in the side panel (from the top bar or the + menu) and the
@@ -469,6 +472,20 @@ export function ChatPanel({
                 </h1>
                 {intro ? <p className="max-w-xl text-body">{intro}</p> : null}
                 <p className="max-w-xl text-sm text-muted">{t.greeting}</p>
+                {nudge ? (
+                  <a
+                    href="/patient/intelligence#profile"
+                    className="mt-2 flex max-w-xl flex-col items-start gap-1 rounded-2xl border border-brand/30 bg-tint/40 px-4 py-3 text-left hover:border-brand"
+                  >
+                    <span className="font-semibold text-ink">
+                      👤 {nudge.title}
+                    </span>
+                    <span className="text-sm text-body">{nudge.text}</span>
+                    <span className="text-sm font-semibold text-brand">
+                      {nudge.button} →
+                    </span>
+                  </a>
+                ) : null}
               </div>
             ) : (
               <div className="flex items-end gap-2.5">

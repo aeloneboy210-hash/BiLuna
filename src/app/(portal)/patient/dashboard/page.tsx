@@ -230,52 +230,6 @@ export default async function PatientPortal() {
           </ul>
         </Panel>
 
-        {/* The chat card: typing here opens the Health chat with the question already sent. */}
-        <Card className="flex flex-col gap-4 p-5 lg:col-span-2 2xl:col-span-1">
-          <div className="flex items-center gap-3">
-            <Image src="/brand/logo-small-v4.webp" alt="" width={160} height={151} className="h-12 w-auto" />
-            <div className="flex flex-col">
-              <h2 className="text-lg font-semibold">{t.botName}</h2>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ok">
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-ok" />
-                {t.botStatus}
-              </span>
-            </div>
-          </div>
-          <div className="flex items-end gap-2.5">
-            <Image src="/brand/logo-small-v4.webp" alt="" width={160} height={151} className="h-8 w-auto" />
-            <p className="rounded-2xl rounded-bl-sm bg-soft px-4 py-3 text-sm leading-relaxed">
-              {t.botHello} {t.botAsk}
-            </p>
-          </div>
-          {/* A plain GET form: the Health page reads ?q= and sends it as the first question. */}
-          <form action={hrefOf('health')} method="get" className="mt-auto flex flex-col gap-2" aria-describedby="bot-soon">
-            <div className="flex overflow-hidden rounded-xl border border-field bg-surface">
-              <label htmlFor="ask" className="sr-only">
-                {t.askPlaceholder}
-              </label>
-              <input
-                id="ask"
-                name="q"
-                required
-                maxLength={2000}
-                autoComplete="off"
-                placeholder={t.askPlaceholder}
-                className="min-h-12 min-w-0 flex-1 bg-transparent px-4 text-sm placeholder:text-muted"
-              />
-              <button
-                type="submit"
-                aria-label={t.send}
-                className="flex w-14 items-center justify-center bg-brand text-on-brand hover:bg-aqua"
-              >
-                <Icon name="send" className="h-5 w-5" />
-              </button>
-            </div>
-            <p id="bot-soon" className="text-xs text-muted">
-              {t.botSoon}
-            </p>
-          </form>
-        </Card>
 
         <Panel icon="leaf" title={t.tipsTitle} action={{ href: hrefOf('wellness'), label: t.viewAll }}>
           <div className="flex items-center gap-4">

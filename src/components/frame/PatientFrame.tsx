@@ -148,17 +148,6 @@ export function PatientFrame({
         <p className="px-3 pt-1 text-xs font-semibold tracking-wide text-muted uppercase">
           {f.features}
         </p>
-        <button
-          type="button"
-          onClick={() => {
-            setDrawer(false);
-            openBody();
-          }}
-          className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-body hover:bg-soft hover:text-ink"
-        >
-          <Icon name="skullSearch" className="h-5 w-5 shrink-0 text-cyan" />
-          {f.body3d}
-        </button>
         {features.map((l) => (
           <Link
             key={l.href}
@@ -283,16 +272,6 @@ export function PatientFrame({
               <Icon name="history" className="h-5 w-5" />
             </button>
             <span className="my-1 h-px w-8 bg-line" aria-hidden="true" />
-            <button
-              type="button"
-              onClick={openBody}
-              aria-label={f.body3d}
-              title={f.body3d}
-              aria-pressed={onChat && bodyOpen}
-              className={`${railButton} ${onChat && bodyOpen ? "bg-tint text-brand" : ""}`}
-            >
-              <Icon name="skullSearch" className="h-5 w-5" />
-            </button>
             {features.map((l) => (
               <Link
                 key={l.href}

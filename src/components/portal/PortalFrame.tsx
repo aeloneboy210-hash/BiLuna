@@ -3,8 +3,6 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { PatientFrame, type FrameLink } from "@/components/frame/PatientFrame";
 import type { ConversationSummary } from "@/lib/health/chat-store";
-import { MODULES, moduleHref } from "@/lib/modules";
-import { MODULE_ICONS } from "@/lib/ui/module-icons";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { EmergencyButton } from "@/components/health/EmergencyButton";
 import { Icon } from "@/components/ui/Icon";
@@ -47,20 +45,10 @@ export function PortalFrame({
 }) {
   // Patients get the chat-app frame: a slim rail that opens into a sidebar, and a top bar.
   if (session.role === "patient") {
+    // The sidebar shows the dashboard and the Features page; the modules are opened from Features (or the chat).
     const features: FrameLink[] = [
-      ...MODULES.filter((m) => m.id !== "health" && m.status === "working").map(
-        (m) => ({
-          href: moduleHref(m),
-          icon: MODULE_ICONS[m.id],
-          label: dict.moduleNames[m.id].short,
-        }),
-      ),
       { href: "/patient/dashboard", icon: "home", label: dict.frame.dashboard },
-      {
-        href: "/patient/features",
-        icon: "sparkles",
-        label: dict.frame.allFeatures,
-      },
+      { href: "/patient/features", icon: "sparkles", label: dict.frame.allFeatures },
     ];
     return (
       <Suspense fallback={null}>

@@ -4,8 +4,6 @@ import { PatientFrame, type FrameLink } from "@/components/frame/PatientFrame";
 import { ChatPanel } from "@/components/health/ChatPanel";
 import { labAllowed } from "@/lib/ai/lab-allowed";
 import { getDict, replyLabels } from "@/lib/i18n/server";
-import { MODULES, moduleHref } from "@/lib/modules";
-import { MODULE_ICONS } from "@/lib/ui/module-icons";
 import { labSend } from "../chat/actions";
 
 export const metadata: Metadata = {
@@ -19,19 +17,8 @@ export default async function LabFramePage() {
   if (!labAllowed()) notFound();
   const { dict, lang } = await getDict();
   const features: FrameLink[] = [
-    ...MODULES.filter((m) => m.id !== "health" && m.status === "working").map(
-      (m) => ({
-        href: moduleHref(m),
-        icon: MODULE_ICONS[m.id],
-        label: dict.moduleNames[m.id].short,
-      }),
-    ),
     { href: "/patient/dashboard", icon: "home", label: dict.frame.dashboard },
-    {
-      href: "/patient/features",
-      icon: "sparkles",
-      label: dict.frame.allFeatures,
-    },
+    { href: "/patient/features", icon: "sparkles", label: dict.frame.allFeatures },
   ];
   const now = new Date().toISOString();
   return (
