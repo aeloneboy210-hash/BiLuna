@@ -111,3 +111,12 @@ describe('the chat sends a request to its feature first', () => {
     expect(asked).toEqual(['health'])
   })
 })
+
+import { typedLang } from '@/lib/health/lang-detect'
+describe('Banglish requests get Bangla', () => {
+  it('"napa er dam koto" and "kache hospital dekhao" are Bangla', () => {
+    expect(typedLang('napa er dam koto')).toBe('bn')
+    expect(typedLang('kache hospital dekhao')).toBe('bn')
+    expect(typedLang('what is the price of napa')).toBe('en')
+  })
+})

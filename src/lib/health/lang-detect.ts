@@ -27,6 +27,8 @@ const BANGLISH = new Set(
     'mane bujhlam bujhini janina jani janen janen jante chai chaisi chacchi lekha likhse likheche ' +
 
     'chap buke bukh pith komor peshab proshrab paikhana paykhana patla payokhana shorire sorire gaye ' +
+    // Requests in the do-anything chat ("napa er dam koto", "kache hospital dekhao").
+    'er dam daam taka kache kachakachi dekhao dekhan khulo khulen kothai hashpatal haspatal ' +
     'amk amay amare banglai banglay banglate bangla raat sokal bikal shondha ajke aj kalke gotokal porshu shoptaho bochor'
   ).split(' '),
 )
