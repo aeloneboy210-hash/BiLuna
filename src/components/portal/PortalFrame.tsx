@@ -1,6 +1,10 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
+import { PatientFrame, type FrameLink } from '@/components/frame/PatientFrame'
+import type { ConversationSummary } from '@/lib/health/chat-store'
+import { MODULES, moduleHref } from '@/lib/modules'
+import { MODULE_ICONS } from '@/lib/ui/module-icons'
 import { SettingsMenu } from '@/components/SettingsMenu'
 import { EmergencyButton } from '@/components/health/EmergencyButton'
 import { Icon } from '@/components/ui/Icon'
@@ -22,7 +26,39 @@ function labelFor(key: NavKey, dict: Dictionary, role: Session['role']): string 
 }
 
 /** The app frame from the dashboard design: sidebar on the left, a top bar, then the page. */
-export function PortalFrame({ session, dict, lang, children }: { session: Session; dict: Dictionary; lang: Lang; children: ReactNode }) {
+export function PortalFrame({
+  session,
+  dict,
+  lang,
+  conversations = [],
+  children,
+}: {
+  session: Session
+  dict: Dictionary
+  lang: Lang
+  /** The patient's recent chats, for the patient frame's sidebar. */
+  conversations?: ConversationSummary[]
+  children: ReactNode
+}) {
+  // Patients get the chat-app frame: a slim rail that opens into a sidebar, and a top bar.
+  if (session.role === 'patient') {
+    const features: FrameLink[] = [
+      ...MODULES.filter((m) => m.id !== 'health' && m.status === 'working').map((m) => ({
+        href: moduleHref(m),
+        icon: MODULE_ICONS[m.id],
+        label: dict.moduleNames[m.id].short,
+      })),
+      { href: '/patient/dashboard', icon: 'home', label: dict.frame.dashboard },
+      { href: '/patient/features', icon: 'sparkles', label: dict.frame.allFeatures },
+    ]
+    return (
+      <Suspense fallback={null}>
+        <PatientFrame dict={dict} lang={lang} displayName={session.displayName} conversations={conversations} features={features}>
+          {children}
+        </PatientFrame>
+      </Suspense>
+    )
+  }
   const links: SidebarLink[] = navFor(session.role).map((item) => ({
     href: item.href,
     icon: item.icon,
@@ -79,7 +115,7 @@ export function PortalFrame({ session, dict, lang, children }: { session: Sessio
           </label>
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            {session.role === 'patient' || session.role === 'doctor' ? (
+            {session.role === 'doctor' ? (
               <EmergencyButton label={dict.nav.emergency} t={dict.health.danger} />
             ) : null}
             <SettingsMenu current={lang} t={dict.nav} account={session ? dict.account.menu : undefined} />

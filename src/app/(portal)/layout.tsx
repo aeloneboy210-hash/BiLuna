@@ -1,6 +1,7 @@
 import { PortalFrame } from '@/components/portal/PortalFrame'
 import { getSession } from '@/lib/auth/session'
 import { getDict } from '@/lib/i18n/server'
+import { listConversations } from '@/lib/health/chat-store'
 
 /**
  * The frame for the three portals. Each portal page still checks the role itself (requirePortal),
@@ -10,8 +11,9 @@ export default async function PortalLayout({ children }: { children: React.React
   const [{ lang, dict }, session] = await Promise.all([getDict(), getSession()])
   if (!session) return <>{children}</>
 
+  const conversations = session.role === 'patient' ? await listConversations().catch(() => []) : []
   return (
-    <PortalFrame session={session} dict={dict} lang={lang}>
+    <PortalFrame session={session} dict={dict} lang={lang} conversations={conversations}>
       {children}
     </PortalFrame>
   )

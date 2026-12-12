@@ -84,6 +84,14 @@ export const ICONS = {
     c(12, 12, 3),
   ],
   bell: [p('M6 9.5a6 6 0 0 1 12 0c0 5.5 2.5 7 2.5 7h-17S6 15 6 9.5Z'), p('M10 20a2 2 0 0 0 4 0')],
+  // The chat app frame: menu, new chat, chat history, side panel, the desk (3D anatomy), more, plus.
+  menu: [p('M4 7h16'), p('M4 12h16'), p('M4 17h16')],
+  pencil: [p('M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z'), p('m14.5 7.5 3 3')],
+  history: [p('M3.5 12a8.5 8.5 0 1 0 2.5-6'), p('M3.5 4.5V9H8'), p('M12 7.5V12l3 2')],
+  panel: [r(3.5, 4.5, 17, 15, 2.5), p('M14.5 4.5v15')],
+  desk: [r(3.5, 4.5, 17, 11, 1.5), p('M9 19.5h6'), p('M12 15.5v4')],
+  more: [c(6, 12, 1), c(12, 12, 1), c(18, 12, 1)],
+  plus: [p('M12 5v14'), p('M5 12h14')],
   search: [c(11, 11, 6.5), p('m20 20-4.2-4.2')],
   home: [p('M3.5 11 12 4l8.5 7'), p('M5.5 9.5V20h13V9.5'), p('M10 20v-5h4v5')],
   logout: [
