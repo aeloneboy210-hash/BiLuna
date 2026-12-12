@@ -204,6 +204,10 @@ export function LabMedicineDemo({
       const k = q.toLowerCase().replace(/\s+/g, ' ').replace(/(\d)\s+(mg|mcg|g|ml)\b/g, '$1$2').trim()
       return sample.filter((r) => r.item.startsWith(k) || k.startsWith(r.item.split(' ')[0]))
     },
+    async packPrices(q) {
+      const res = await fetch('/lab/medicine/pack-prices', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q }) })
+      return res.ok ? res.json() : null
+    },
     async pharmacies(lat, lon, l) {
       const res = await fetch('/lab/medicine/pharmacies', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lat, lon, lang: l }) })
       if (!res.ok) return null

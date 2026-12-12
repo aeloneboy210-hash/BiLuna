@@ -197,6 +197,30 @@ export async function searchPrices(q: string): Promise<PriceRow[] | null> {
   }))
 }
 
+export type PackPrice = { name: string; mrp: number; source: string; seenOn: string }
+
+/**
+ * Prices printed on the pack (MRP) for the medicine searched, from BiLuna's reference list (0039_pack_prices.sql).
+ * Matched on letters and digits only, so "Napa 500 mg" finds "Napa 500mg Tablet 10pcs". Readable by everyone.
+ */
+export async function searchPackPrices(q: string): Promise<PackPrice[] | null> {
+  const key = q.toLowerCase().replace(/[^a-z0-9]+/g, '')
+  if (key.length < 2 || key.length > 60) return []
+  const { data, error } = await (await db())
+    .from('pack_prices')
+    .select('name, mrp, source, seen_on')
+    .like('name_key', `%${key}%`)
+    .order('name')
+    .limit(8)
+  if (error) return null
+  return ((data ?? []) as { name: string; mrp: number | string; source: string; seen_on: string }[]).map((r) => ({
+    name: r.name,
+    mrp: Number(r.mrp),
+    source: r.source,
+    seenOn: r.seen_on,
+  }))
+}
+
 // Family helper, invited by username and delivered inside BiLuna.
 
 export type Helper = { id: string; username: string | null; email: string | null; status: 'invited' | 'active'; acceptedAt: string | null }

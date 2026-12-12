@@ -9,7 +9,7 @@ import { alarmCount, medicineCalendar } from '@/lib/medicine/calendar'
 import { compareLists, type Comparison } from '@/lib/medicine/compare'
 import type { Purchase } from '@/lib/medicine/costs'
 import type { DoseLog, Medicine } from '@/lib/medicine/logic'
-import type { PriceRow } from '@/lib/medicine/store'
+import type { PackPrice, PriceRow } from '@/lib/medicine/store'
 import { findingKey, findingText } from '@/lib/medicine/text'
 import { inputClass, MedicineHandlersContext } from './MedicineClient'
 
@@ -416,11 +416,12 @@ export function PhoneAlarms({ t, medicines, today }: { t: T; medicines: Medicine
 
 /** What other BiLuna users paid for a medicine (at least 3 people; never who or where). */
 export function PriceLookup({ t, lang, mine }: { t: T; lang: 'en' | 'bn'; mine: string[] }) {
-  const { prices } = useContext(MedicineHandlersContext)
+  const { prices, packPrices } = useContext(MedicineHandlersContext)
   const p = t.prices
   const [q, setQ] = useState('')
   const [asked, setAsked] = useState('')
   const [rows, setRows] = useState<PriceRow[] | null | undefined>(undefined)
+  const [packs, setPacks] = useState<PackPrice[] | null | undefined>(undefined)
   const [pending, start] = useTransition()
   const money = (n: number) => `৳${n.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-US', { maximumFractionDigits: 2 })}`
 
@@ -429,7 +430,11 @@ export function PriceLookup({ t, lang, mine }: { t: T; lang: 'en' | 'bn'; mine: 
     if (v.length < 2) return
     setQ(v)
     setAsked(v)
-    start(async () => setRows(await prices(v)))
+    start(async () => {
+      const [users, printed] = await Promise.all([prices(v), packPrices(v).catch(() => null)])
+      setRows(users)
+      setPacks(printed)
+    })
   }
 
   return (
@@ -457,6 +462,31 @@ export function PriceLookup({ t, lang, mine }: { t: T; lang: 'en' | 'bn'; mine: 
               {m}
             </button>
           ))}
+        </div>
+      ) : null}
+      {packs !== undefined && asked ? (
+        <div className="flex flex-col gap-2">
+          <h4 className="text-sm font-bold text-ink">{p.packTitle}</h4>
+          {packs && packs.length ? (
+            <>
+              <ul className="flex flex-col gap-2">
+                {packs.map((r) => (
+                  <li key={r.name} className="flex flex-wrap items-baseline justify-between gap-2 rounded-2xl border border-brand/30 bg-tint/40 p-4">
+                    <span className="font-semibold text-ink">{r.name}</span>
+                    <span className="font-display text-lg font-bold text-ink">MRP {money(r.mrp)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-body">
+                {p.packNote
+                  .replace('{source}', packs[0].source)
+                  .replace('{date}', new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(packs[0].seenOn)))}
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-body">{p.packNone}</p>
+          )}
+          <h4 className="mt-1 text-sm font-bold text-ink">{p.usersTitle}</h4>
         </div>
       ) : null}
       {rows === null ? (

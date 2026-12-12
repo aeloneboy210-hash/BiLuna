@@ -1056,6 +1056,10 @@ const en = {
       failed: 'That did not work. Please try again.',
       notVerified: 'Recorded by BiLuna users, not verified. The price at your pharmacy may be different.',
       help: 'Record your purchases with how many you bought, and your price helps others (without your name).',
+      packTitle: 'Price printed on the pack (MRP)',
+      packNote: 'MRP is the highest price a shop may charge. From an online pharmacy’s list ({source}, {date}); the pack size is theirs. Check the price printed on your own pack — it is not an official government price list.',
+      packNone: 'BiLuna’s printed-price list has no match for this yet.',
+      usersTitle: 'What BiLuna users paid',
     },
     helpers: {
       title: 'Family helper',
@@ -2267,6 +2271,10 @@ const bn: Dictionary = {
       failed: 'কাজটি হয়নি। আবার চেষ্টা করুন।',
       notVerified: 'বিলুনা ব্যবহারকারীদের লেখা, যাচাই করা নয়। আপনার ফার্মেসিতে দাম আলাদা হতে পারে।',
       help: 'কয়টি কিনেছেন তাসহ আপনার কেনাকাটা লিখলে আপনার দাম অন্যদের কাজে লাগে (আপনার নাম ছাড়া)।',
+      packTitle: 'প্যাকেটে লেখা দাম (MRP)',
+      packNote: 'MRP হলো দোকান সর্বোচ্চ যে দাম নিতে পারে। একটি অনলাইন ফার্মেসির তালিকা থেকে ({source}, {date}); প্যাকের আকার তাদের। নিজের প্যাকেটে লেখা দাম মিলিয়ে নিন — এটি সরকারি দামের তালিকা নয়।',
+      packNone: 'বিলুনার প্যাকেট-দামের তালিকায় এটি এখনো নেই।',
+      usersTitle: 'বিলুনা ব্যবহারকারীরা যা দিয়েছেন',
     },
     helpers: {
       title: 'পরিবারের সাহায্যকারী',

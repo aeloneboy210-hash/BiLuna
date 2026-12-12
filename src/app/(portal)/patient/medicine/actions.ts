@@ -23,12 +23,14 @@ import {
   recentDoseLogs,
   recordDose,
   searchPrices,
+  searchPackPrices,
   setUsername,
   setQuantity,
   setStopped,
   updateMedicine,
   type InviteResult,
   type PriceRow,
+  type PackPrice,
   type UsernameResult,
 } from '@/lib/medicine/store'
 
@@ -195,6 +197,15 @@ export async function searchPricesAction(q: string): Promise<PriceRow[] | null> 
   const query = q.trim().slice(0, 80)
   if (query.length < 2) return []
   return searchPrices(query)
+}
+
+/** Prices printed on the pack (MRP) from BiLuna's reference list. */
+export async function packPricesAction(q: string): Promise<PackPrice[] | null> {
+  await requirePortal('patient')
+  if (typeof q !== 'string') return null
+  const query = q.trim().slice(0, 80)
+  if (query.length < 2) return []
+  return searchPackPrices(query)
 }
 
 export type HelperFormState = { status: 'idle' | 'sent' | 'invalid' | Exclude<InviteResult, 'ok'>; key: number; to?: string }
