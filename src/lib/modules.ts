@@ -24,7 +24,7 @@ export const MODULES: readonly BiLunaModule[] = [
   { id: 'wellness', scope: 'roadmap', name: 'BiLuna Wellness', status: 'planned' },
   { id: 'academy', scope: 'demo', name: 'BiLuna Academy', status: 'working' },
   { id: 'careers', scope: 'roadmap', name: 'BiLuna Careers', status: 'planned' },
-  { id: 'economics', scope: 'demo', name: 'BiLuna Economics', status: 'planned' },
+  { id: 'economics', scope: 'demo', name: 'BiLuna Economics', status: 'working' },
 ]
 
 export function moduleHref(m: Pick<BiLunaModule, 'id' | 'status'>): string {

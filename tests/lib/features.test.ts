@@ -22,6 +22,7 @@ test('the features ready today, in order', () => {
     'medicine',
     'navigator',
     'academy',
+    'economics',
   ])
 })
 
@@ -33,9 +34,10 @@ test('a ready feature opens in the portal, never the roadmap', () => {
 })
 
 test('a coming-soon feature leads to its module on the roadmap', () => {
-  const economics = FEATURES.find((f) => f.id === 'economics')!
-  expect(economics.ready).toBe(false)
-  expect(featureHref(economics)).toBe('/roadmap#economics')
+  const wellness = FEATURES.find((f) => f.id === 'wellness')!
+  expect(wellness.ready).toBe(false)
+  expect(featureHref(wellness)).toBe('/roadmap#wellness')
+  expect(featureHref(FEATURES.find((f) => f.id === 'economics')!)).toBe('/patient/economics')
   expect(featureHref(FEATURES.find((f) => f.id === 'navigator')!)).toBe('/patient/navigator')
   expect(featureHref(FEATURES.find((f) => f.id === 'medicine')!)).toBe('/patient/medicine')
 })

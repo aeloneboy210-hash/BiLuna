@@ -16,6 +16,7 @@ export const SUMMARY_KINDS = [
   'research_items',
   'appointments',
   'saved_places',
+  'health_expenses',
   'history_entries',
 ] as const
 export type SummaryKind = (typeof SUMMARY_KINDS)[number]
