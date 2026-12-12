@@ -235,16 +235,14 @@ export async function saveNavPrefs(p: NavPrefs): Promise<boolean> {
   const supabase = await db();
   const me = (await supabase.auth.getUser()).data.user?.id;
   if (!me) return false;
-  const { error } = await supabase
-    .from("navigator_prefs")
-    .upsert(
-      {
-        owner_id: me,
-        area: p.area,
-        wheelchair: p.wheelchair,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "owner_id" },
-    );
+  const { error } = await supabase.from("navigator_prefs").upsert(
+    {
+      owner_id: me,
+      area: p.area,
+      wheelchair: p.wheelchair,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "owner_id" },
+  );
   return !error;
 }

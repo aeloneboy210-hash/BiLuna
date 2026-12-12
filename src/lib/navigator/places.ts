@@ -169,9 +169,43 @@ export function parseCare(
         day(tags.check_date) ?? day(tags["survey:date"]) ?? day(e.timestamp),
     });
   }
-  return out
-    .sort((a, b) => a.distance - b.distance || a.name.localeCompare(b.name))
-    .slice(0, 30);
+  return mergeTwins(
+    out.sort((a, b) => a.distance - b.distance || a.name.localeCompare(b.name)),
+  ).slice(0, 30);
+}
+
+const sameName = (a: string, b: string) =>
+  a.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "") ===
+  b.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/**
+ * The map often has one place twice (a point and its building). Entries with the same name within 300 m are shown
+ * once, keeping the nearer one and filling in what only the other one says.
+ */
+export function mergeTwins(list: readonly CarePlace[]): CarePlace[] {
+  const out: CarePlace[] = [];
+  for (const p of list) {
+    const twin = out.find(
+      (q) =>
+        sameName(q.name, p.name) && distanceM(q.lat, q.lon, p.lat, p.lon) < 300,
+    );
+    if (!twin) {
+      out.push({ ...p });
+      continue;
+    }
+    twin.phone ||= p.phone;
+    twin.address ||= p.address;
+    twin.hours ||= p.hours;
+    twin.allDay ||= p.allDay;
+    twin.emergency =
+      twin.emergency === "yes" || p.emergency === "yes"
+        ? "yes"
+        : (twin.emergency ?? p.emergency);
+    twin.wheelchair ??= p.wheelchair;
+    if (p.mapDate && (!twin.mapDate || p.mapDate > twin.mapDate))
+      twin.mapDate = p.mapDate;
+  }
+  return out;
 }
 
 /** Only places the map lists as wheelchair accessible (fully or partly), when the person asks for that. */
