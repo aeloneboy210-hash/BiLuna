@@ -9,7 +9,7 @@ export const askAi: AskAi = async (system, user) => {
   for (let attempt = 0; attempt < 2; attempt++) {
     const r = await cloudflareChat(CLOUDFLARE_MODEL, system, user)
     if (r.ok && r.text.trim()) return { ok: true, text: r.text }
-    if (!r.ok && r.error.startsWith('429')) return { ok: false, error: 'busy' }
+    if (!r.ok && (r.error.startsWith('429') || r.error === 'suspended')) return { ok: false, error: 'busy' }
     if (!r.ok && /^4\d\d/.test(r.error)) return { ok: false, error: 'error' }
   }
   return { ok: false, error: 'busy' }

@@ -1,4 +1,5 @@
 import 'server-only'
+import { serviceSuspended } from '@/lib/security/switches'
 
 /**
  * Cloudflare Workers AI through its OpenAI-compatible chat endpoint. Cloudflare keeps no data and does
@@ -13,6 +14,8 @@ export function cloudflareReady(): boolean {
 }
 
 export async function cloudflareChat(model: string, system: string, user: string): Promise<CloudflareReply> {
+  // The owner can suspend the AI service from the admin page.
+  if (await serviceSuspended('ai')) return { ok: false, error: 'suspended', ms: 0 }
   const started = Date.now()
   const account = process.env.CLOUDFLARE_ACCOUNT_ID
   const token = process.env.CLOUDFLARE_AI_TOKEN
@@ -102,6 +105,8 @@ const TRY_MS = 45_000
  * too, the patient sees the calm "busy, try again in a minute" message instead of "something went wrong".
  */
 export async function cloudflareGenerate({ instructions, messages }: { instructions: string; messages: Message[] }) {
+  // Suspended by the owner: the patient sees the calm "try again later" message; the danger check still runs.
+  if (await serviceSuspended('ai')) throw new BusyError('AI service suspended')
   const account = process.env.CLOUDFLARE_ACCOUNT_ID
   const token = process.env.CLOUDFLARE_AI_TOKEN
   if (!account || !token) throw new Error('Cloudflare is not set up')

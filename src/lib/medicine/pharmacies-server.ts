@@ -1,4 +1,5 @@
 import 'server-only'
+import { serviceSuspended } from '@/lib/security/switches'
 import { parsePharmacies, pharmacyQuery, type Pharmacy } from './pharmacies'
 
 /**
@@ -101,6 +102,7 @@ async function askNominatim(lat: number, lon: number, radius: number, trace?: Tr
 }
 
 export async function findPharmacies(lat: number, lon: number, lang: 'en' | 'bn', trace?: Trace): Promise<Pharmacy[] | null> {
+  if (await serviceSuspended('maps')) return null
   for (const radius of [2000, 5000]) {
     // The place search answers reliably; the map query services are tried if it does not.
     let answer: unknown | null = await askNominatim(lat, lon, radius, trace)

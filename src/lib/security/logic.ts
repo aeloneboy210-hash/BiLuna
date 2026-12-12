@@ -20,7 +20,41 @@ export type SummaryKind = (typeof SUMMARY_KINDS)[number]
 
 export type HistoryEntry = { at: string; action: string; role: string; name: string | null; byMe: boolean }
 export type SignIn = { id: string; signedInAt: string; lastActive: string; device: string; network: string | null; twoStep: boolean; current: boolean }
-export type AuditRow = { id: number; at: string; role: string; action: string; objectType: string | null; subjectName: string | null }
+export type AuditRow = {
+  id: number
+  at: string
+  role: string
+  action: string
+  objectType: string | null
+  objectId: string | null
+  subjectName: string | null
+  actorName: string | null
+  detail: Record<string, unknown> | null
+}
+
+export const REPORT_ABOUT = ['doctor_note', 'pharmacist_answer', 'pharmacy_answer', 'medicine', 'health_profile', 'chat', 'other'] as const
+export type ReportAbout = (typeof REPORT_ABOUT)[number]
+export type RecordReport = {
+  id: string
+  about: ReportAbout
+  details: string
+  status: 'open' | 'fixed' | 'not_changed'
+  ownerNote: string | null
+  createdAt: string
+  decidedAt: string | null
+  patientName?: string | null
+  bilunaId?: string | null
+}
+export type ServiceSwitch = { service: string; suspended: boolean; reason: string | null; changedAt: string | null }
+export type ReportError = 'badDetails' | 'limit' | 'demo' | 'failed'
+
+/** A database refusal code from a report, as a dictionary key. */
+export function reportError(message: string): ReportError {
+  if (message.includes('bad_details')) return 'badDetails'
+  if (message.includes('limit')) return 'limit'
+  if (message.includes('demo_account')) return 'demo'
+  return 'failed'
+}
 
 /** "Chrome on Android" from a browser's user-agent text; "Unknown device" when it says nothing useful. */
 export function describeDevice(ua: string): string {

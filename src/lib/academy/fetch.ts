@@ -1,4 +1,5 @@
 import 'server-only'
+import { serviceSuspended } from '@/lib/security/switches'
 import type { Lang } from '@/lib/i18n/lang'
 import { CONTACT, keywordQuery, parseWiki, parseWork, parseWorks, weave, wikiUrl, workUrl, worksUrl, type Paper, type PaperSort, type WikiPage } from './sources'
 
@@ -19,11 +20,13 @@ async function getJson(url: string, timeoutMs = 15_000): Promise<unknown | null>
 }
 
 export async function searchPapers(q: string, sort: PaperSort = 'relevance', fromYear: number | null = null): Promise<Paper[] | null> {
+  if (await serviceSuspended('papers')) return null
   const body = await getJson(worksUrl(q, sort, fromYear))
   return body === null ? null : parseWorks(body)
 }
 
 export async function getPaper(id: string): Promise<Paper | null> {
+  if (await serviceSuspended('papers')) return null
   const body = await getJson(workUrl(id))
   return body === null ? null : parseWork(body)
 }
@@ -43,6 +46,7 @@ async function searchWiki(q: string, lang: Lang): Promise<WikiPage[] | null> {
 
 /** Encyclopedia pages for a topic: Bangla Wikipedia first for Bangla, then English when it has nothing. */
 export async function wikiPages(q: string, lang: Lang): Promise<WikiPage[] | null> {
+  if (await serviceSuspended('encyclopedia')) return null
   const pages = await searchWiki(q, lang)
   if (lang === 'en' || (pages && pages.length > 0)) return pages
   return (await searchWiki(q, 'en')) ?? pages

@@ -1,4 +1,5 @@
 import 'server-only'
+import { serviceSuspended } from '@/lib/security/switches'
 import { ALERTS_URL, parseAlertIds, parseAlertPage, parseRegisterPage, REGISTER_PAGE_SIZE, REGISTER_URL, uniqueAlerts, type Alert, type RegisterImportRow } from './logic'
 
 /** Fetching DGDA's public pages from BiLuna's server (the owner's Update buttons). */
@@ -9,6 +10,7 @@ async function get(url: string, accept: string, timeoutMs = 25_000): Promise<Res
 
 /** How many products the register has, and when it was last changed at the source. */
 export async function registerInfo(): Promise<{ total: number; updated: string | null } | null> {
+  if (await serviceSuspended('dgda')) return null
   try {
     const [count, source] = await Promise.all([
       get(`${REGISTER_URL}concepts/?limit=1`, 'application/json'),
@@ -25,6 +27,7 @@ export async function registerInfo(): Promise<{ total: number; updated: string |
 
 /** One page of the register (1-based). */
 export async function registerPage(page: number): Promise<RegisterImportRow[] | null> {
+  if (await serviceSuspended('dgda')) return null
   try {
     const res = await get(`${REGISTER_URL}concepts/?limit=${REGISTER_PAGE_SIZE}&verbose=true&page=${page}`, 'application/json', 60_000)
     if (!res.ok) return null
@@ -36,6 +39,7 @@ export async function registerPage(page: number): Promise<RegisterImportRow[] | 
 
 /** All dated DGDA and WHO alerts on DGDA's public list, with their details. */
 export async function fetchAlerts(): Promise<Alert[] | null> {
+  if (await serviceSuspended('dgda')) return null
   try {
     const list = await get(ALERTS_URL, 'text/html')
     if (!list.ok) return null

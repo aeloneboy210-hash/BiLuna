@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { requireSignedIn } from "@/lib/auth/require-portal";
 import { getDict } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
-import { isAdminAccount } from "@/lib/security/store";
+import { isAdminAccount, myBilunaId } from "@/lib/security/store";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 
@@ -22,6 +22,7 @@ export default async function AccountPage() {
     : "";
   // Only the owner's account: the database says who the admin is.
   const admin = !session.isDemo && (await isAdminAccount());
+  const bilunaId = await myBilunaId();
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
@@ -44,6 +45,14 @@ export default async function AccountPage() {
             <Icon name="arrowRight" className="h-5 w-5 text-brand" />
           </Card>
         </Link>
+      ) : null}
+      {bilunaId ? (
+        <p className="text-sm text-body">
+          {dict.security.id.title}:{" "}
+          <span className="font-mono font-bold tracking-wider text-brand select-all">
+            {bilunaId}
+          </span>
+        </p>
       ) : null}
       <Link href="/account/privacy" className="block rounded-2xl">
         <Card interactive className="flex items-center gap-4 p-5">

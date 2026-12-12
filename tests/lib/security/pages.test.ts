@@ -45,9 +45,16 @@ describe.each(['en', 'bn'] as const)('in %s', (l) => {
     replies.my_data_summary = { data: [{ kind: 'medicines', n: 2 }, { kind: 'chats', n: 0 }] }
     replies.my_access_history = { data: [{ at: '2026-12-12T03:00:00Z', action: 'doctor_opened', actor_role: 'doctor', actor_name: 'Dr. Karim', by_me: false }] }
     replies.my_sessions = { data: [{ id: 'a', signed_in_at: '2026-12-12T01:00:00Z', last_active: '2026-12-12T03:00:00Z', device: 'Chrome/131 Android', network: '103.120.x.x', two_step: false, current: true }] }
+    replies.my_biluna_id = { data: 'BL-0A1B2C3D4E' }
+    replies.my_record_reports = { data: [{ id: 'r1', about: 'doctor_note', details: 'The note says I smoke.', status: 'fixed', owner_note: 'Corrected.', created_at: '2026-12-12T03:00:00Z', decided_at: null }] }
     const out = await html(PrivacyPage)
+    expect(out).toContain('BL-0A1B2C3D4E')
+    expect(out).toContain(t.report.title)
+    expect(out).toContain('The note says I smoke.')
+    expect(out).toContain(t.report.status.fixed)
+    expect(out).toContain('Corrected.')
     expect(out).toContain(t.keeps.kinds.medicines)
-    expect(out).not.toContain(t.keeps.kinds.chats)
+    expect(out).not.toContain(`<dt class="text-body">${t.keeps.kinds.chats}</dt>`)
     expect(out).toContain('Dr. Karim')
     expect(out).toContain(t.history.actions.doctor_opened)
     expect(out).toContain('103.120.x.x')

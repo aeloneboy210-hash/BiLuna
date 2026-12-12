@@ -1,6 +1,7 @@
 import 'server-only'
 import type { Lang } from '@/lib/i18n/lang'
 import { createClient } from '@/lib/supabase/server'
+import { withRefusalLog } from '@/lib/security/refusal-log'
 import type { ChatTurn } from './model'
 
 /**
@@ -10,7 +11,8 @@ import type { ChatTurn } from './model'
 export async function db() {
   const supabase = await createClient()
   if (!supabase) throw new Error('Database is not configured')
-  return supabase
+  // Refused requests are recorded in the audit log (see refusal-log.ts).
+  return withRefusalLog(supabase)
 }
 
 export type ConversationSummary = { id: string; title: string; createdAt: string }

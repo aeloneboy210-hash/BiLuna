@@ -5,7 +5,9 @@ import { getSession } from '@/lib/auth/session'
 import { requireSignedIn } from '@/lib/auth/require-portal'
 import { createClient } from '@/lib/supabase/server'
 import { cleanCode, type SignIn } from './logic'
-import { endSignIn, logMyAction, signIns, verifyAudit } from './store'
+import { decideReport, endSignIn, logMyAction, myRecordReports, reportMistake, setSwitch, signIns, verifyAudit, adminRecordReports, adminSwitches } from './store'
+import { forgetSwitches } from './switches'
+import { REPORT_ABOUT, type RecordReport, type ReportError, type ServiceSwitch } from './logic'
 
 /** Sign-ins and two-step sign-in. Each action works on the signed-in person's own account only. */
 
@@ -117,4 +119,32 @@ export async function turnOffTwoStepAction(): Promise<CodeResult> {
 export async function verifyAuditAction(): Promise<{ total: number; brokenAt: number | null } | null> {
   await requireSignedIn()
   return verifyAudit()
+}
+
+export type ReportResult = { ok: true; reports: RecordReport[] } | { ok: false; error: ReportError }
+
+/** A patient reports a mistake in their record; BiLuna's owner reviews it. */
+export async function reportMistakeAction(about: string, details: string): Promise<ReportResult> {
+  await requireSignedIn()
+  if (!(REPORT_ABOUT as readonly string[]).includes(about)) return { ok: false, error: 'failed' }
+  const text = typeof details === 'string' ? details.trim().slice(0, 1001) : ''
+  const r = await reportMistake(about, text)
+  if (!r.ok) return r
+  return { ok: true, reports: await myRecordReports() }
+}
+
+/** The owner's decision on a report (the database checks it is the owner, with two-step sign-in). */
+export async function decideReportAction(id: string, status: 'fixed' | 'not_changed', note: string): Promise<RecordReport[] | null> {
+  await requireSignedIn()
+  if (!UUID.test(id) || (status !== 'fixed' && status !== 'not_changed')) return null
+  if (!(await decideReport(id, status, typeof note === 'string' ? note.trim().slice(0, 500) : ''))) return null
+  return adminRecordReports()
+}
+
+/** The owner suspends or resumes an outside service. */
+export async function setSwitchAction(service: string, suspended: boolean, reason: string): Promise<ServiceSwitch[] | null> {
+  await requireSignedIn()
+  if (!(await setSwitch(service, suspended === true, typeof reason === 'string' ? reason.trim().slice(0, 300) : ''))) return null
+  forgetSwitches()
+  return adminSwitches()
 }
