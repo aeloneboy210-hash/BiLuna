@@ -1,10 +1,10 @@
-'use client'
+"use client";
 
-import { useRef } from 'react'
-import { Icon } from '@/components/ui/Icon'
-import type { Dictionary } from '@/lib/i18n/dictionaries'
+import { useRef } from "react";
+import { Icon } from "@/components/ui/Icon";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
 
-type T = Dictionary['health']['attach']
+type T = Dictionary["health"]["attach"];
 
 /** Opens above the message box: choose a photo or PDF. The shared demo account also gets fictional samples to try. */
 export function AttachPanel({
@@ -14,14 +14,14 @@ export function AttachPanel({
   busy,
   t,
 }: {
-  onFile: (file: File) => void
+  onFile: (file: File) => void;
   /** Only for the shared demo account; real accounts see no samples. */
-  onSample?: (path: string, name: string) => void
-  onClose: () => void
-  busy: boolean
-  t: T
+  onSample?: (path: string, name: string) => void;
+  onClose: () => void;
+  busy: boolean;
+  t: T;
 }) {
-  const input = useRef<HTMLInputElement>(null)
+  const input = useRef<HTMLInputElement>(null);
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-3">
       <div className="flex items-start justify-between gap-2">
@@ -29,7 +29,11 @@ export function AttachPanel({
           <p className="font-bold text-ink">{t.title}</p>
           <p className="text-xs text-muted">{t.hint}</p>
         </div>
-        <button type="button" onClick={onClose} className="min-h-9 rounded-full border border-line px-3 text-sm text-body hover:bg-soft">
+        <button
+          type="button"
+          onClick={onClose}
+          className="min-h-9 rounded-full border border-line px-3 text-sm text-body hover:bg-soft"
+        >
           {t.close}
         </button>
       </div>
@@ -39,9 +43,9 @@ export function AttachPanel({
         accept="image/jpeg,image/png,image/webp,application/pdf"
         className="hidden"
         onChange={(e) => {
-          const f = e.target.files?.[0]
-          if (f) onFile(f)
-          e.target.value = ''
+          const f = e.target.files?.[0];
+          if (f) onFile(f);
+          e.target.value = "";
         }}
       />
       <button
@@ -59,7 +63,12 @@ export function AttachPanel({
             <button
               type="button"
               disabled={busy}
-              onClick={() => onSample('/samples/sample-lab-report.jpg', 'Sample lab report.jpg')}
+              onClick={() =>
+                onSample(
+                  "/samples/sample-lab-report.jpg",
+                  "Sample lab report.jpg",
+                )
+              }
               className="min-h-10 rounded-full border border-brand px-4 text-sm font-semibold text-brand hover:bg-soft disabled:opacity-60"
             >
               🧪 {t.sampleReport}
@@ -67,7 +76,12 @@ export function AttachPanel({
             <button
               type="button"
               disabled={busy}
-              onClick={() => onSample('/samples/sample-handwritten-prescription.jpg', 'Sample handwritten prescription.jpg')}
+              onClick={() =>
+                onSample(
+                  "/samples/sample-handwritten-prescription.jpg",
+                  "Sample handwritten prescription.jpg",
+                )
+              }
               className="min-h-10 rounded-full border border-brand px-4 text-sm font-semibold text-brand hover:bg-soft disabled:opacity-60"
             >
               ✍️ {t.sampleHandwritten}
@@ -75,7 +89,12 @@ export function AttachPanel({
             <button
               type="button"
               disabled={busy}
-              onClick={() => onSample('/samples/sample-prescription.jpg', 'Sample prescription.jpg')}
+              onClick={() =>
+                onSample(
+                  "/samples/sample-prescription.jpg",
+                  "Sample prescription.jpg",
+                )
+              }
               className="min-h-10 rounded-full border border-brand px-4 text-sm font-semibold text-brand hover:bg-soft disabled:opacity-60"
             >
               💊 {t.samplePrescription}
@@ -85,5 +104,5 @@ export function AttachPanel({
         </>
       ) : null}
     </div>
-  )
+  );
 }

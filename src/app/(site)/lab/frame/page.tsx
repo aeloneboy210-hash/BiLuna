@@ -73,6 +73,7 @@ export default async function LabFramePage() {
             lab={labSend.bind(null, "none")}
             replyLabels={replyLabels()}
             heading={dict.features.chatTitle}
+            tAssistant={dict.assistant}
             intro={dict.features.chatIntro}
           />
         </div>

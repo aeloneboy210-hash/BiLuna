@@ -1,15 +1,15 @@
-import type { Lang } from '@/lib/i18n/lang'
-import { METER_WORDS, sureLevel } from '@/lib/health/sure-meter'
+import type { Lang } from "@/lib/i18n/lang";
+import { METER_WORDS, sureLevel } from "@/lib/health/sure-meter";
 
-const BAR_COLORS = ['bg-[#f59e0b]', 'bg-[#2580eb]', 'bg-[#1a64c8]']
+const BAR_COLORS = ["bg-[#f59e0b]", "bg-[#2580eb]", "bg-[#1a64c8]"];
 
 /**
  * BiLuna's "How sure I am" line as a small meter: three steps BiLuna can fill, and a fourth that only a
  * doctor fills. The words stay exactly what BiLuna wrote.
  */
 export function SureMeter({ lang, text }: { lang: Lang; text: string }) {
-  const words = METER_WORDS[lang]
-  const level = sureLevel(text)
+  const words = METER_WORDS[lang];
+  const level = sureLevel(text);
   return (
     <div
       lang={lang}
@@ -17,7 +17,9 @@ export function SureMeter({ lang, text }: { lang: Lang; text: string }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-brand">
-          <span aria-hidden className="sure-meter-icon text-base">🧭</span>
+          <span aria-hidden className="sure-meter-icon text-base">
+            🧭
+          </span>
           {words.title}
         </span>
         <div
@@ -31,8 +33,11 @@ export function SureMeter({ lang, text }: { lang: Lang; text: string }) {
           {[1, 2, 3].map((step) => (
             <span
               key={step}
-              style={{ height: `${8 + step * 4}px`, animationDelay: `${step * 140}ms` }}
-              className={`sure-meter-bar w-2.5 rounded-sm ${step <= level ? BAR_COLORS[level - 1] : 'bg-line'}`}
+              style={{
+                height: `${8 + step * 4}px`,
+                animationDelay: `${step * 140}ms`,
+              }}
+              className={`sure-meter-bar w-2.5 rounded-sm ${step <= level ? BAR_COLORS[level - 1] : "bg-line"}`}
             />
           ))}
           <span
@@ -42,11 +47,13 @@ export function SureMeter({ lang, text }: { lang: Lang; text: string }) {
           >
             🩺
           </span>
-          <span className="ml-1.5 text-xs font-semibold text-ink">{words.levels[level]}</span>
+          <span className="ml-1.5 text-xs font-semibold text-ink">
+            {words.levels[level]}
+          </span>
         </div>
       </div>
       <p className="mt-2 text-sm font-medium text-ink">{text}</p>
       <p className="mt-1.5 text-xs text-ok">🩺 {words.doctor}</p>
     </div>
-  )
+  );
 }

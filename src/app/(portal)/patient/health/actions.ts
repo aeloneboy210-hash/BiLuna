@@ -17,6 +17,7 @@ import {
   spendAiQuota,
 } from '@/lib/health/chat-store'
 import { askBiLuna } from '@/lib/health/model'
+import { routeRequest } from '@/lib/assistant/route'
 import { profileForPrompt } from '@/lib/health/profile-prompt'
 import { handleSend, type SendResult } from '@/lib/health/send'
 import { getProfile, logEvent, setFeedback } from '@/lib/intelligence/store'
@@ -54,6 +55,7 @@ export async function sendMessage(input: {
         loadProfile: async () => profileForPrompt(await getProfile()),
         ask: (history, lang, profile, file) => askBiLuna(history, lang, { profile, attachment: file, simple }),
         logEvent,
+        route: routeRequest,
       },
     )
   } catch (error) {

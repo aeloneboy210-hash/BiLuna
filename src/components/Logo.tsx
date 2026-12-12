@@ -1,5 +1,5 @@
-import Image from 'next/image'
-import Link from 'next/link'
+import Image from "next/image";
+import Link from "next/link";
 
 /** The BiLuna logo from the owner's brand board, with the wordmark and the motto. */
 export function Logo({ name, motto }: { name: string; motto: string }) {
@@ -13,11 +13,13 @@ export function Logo({ name, motto }: { name: string; motto: string }) {
         className="brand-art h-11 w-auto transition-transform duration-300 group-hover:scale-105"
       />
       <span className="flex flex-col">
-        <span className="text-gradient font-display text-2xl leading-none font-bold tracking-tight">{name}</span>
+        <span className="text-gradient font-display text-2xl leading-none font-bold tracking-tight">
+          {name}
+        </span>
         <span className="mt-1 hidden text-[0.6rem] font-semibold tracking-[0.22em] text-muted uppercase sm:block">
           {motto}
         </span>
       </span>
     </Link>
-  )
+  );
 }

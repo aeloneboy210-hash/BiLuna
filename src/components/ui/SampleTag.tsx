@@ -5,5 +5,5 @@ export function SampleTag({ label }: { label: string }) {
       <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-warn" />
       {label}
     </span>
-  )
+  );
 }

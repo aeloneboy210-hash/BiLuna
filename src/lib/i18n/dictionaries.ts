@@ -3,6 +3,7 @@ import { academyBn, academyEn } from './academy-dict'
 import { securityBn, securityEn } from './security-dict'
 import { navigatorBn, navigatorEn } from './navigator-dict'
 import { economicsBn, economicsEn } from './economics-dict'
+import { assistantBn, assistantEn } from './assistant-dict'
 import { officialBn, officialEn } from './official-dict'
 import { pharmacyBn, pharmacyEn } from './pharmacy-dict'
 
@@ -1240,6 +1241,7 @@ const en = {
   security: securityEn,
   navigator: navigatorEn,
   economics: economicsEn,
+  assistant: assistantEn,
   official: officialEn,
 }
 
@@ -2475,6 +2477,7 @@ const bn: Dictionary = {
   security: securityBn,
   navigator: navigatorBn,
   economics: economicsBn,
+  assistant: assistantBn,
   official: officialBn,
 }
 

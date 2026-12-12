@@ -1,6 +1,6 @@
-import Link from 'next/link'
-import type { IconName } from '@/lib/ui/icons'
-import { Icon } from './ui/Icon'
+import Link from "next/link";
+import type { IconName } from "@/lib/ui/icons";
+import { Icon } from "./ui/Icon";
 
 /** A pill-shaped shortcut in a portal hero. The first one is filled, the rest are outlined. */
 export function QuickAction({
@@ -9,22 +9,22 @@ export function QuickAction({
   label,
   primary = false,
 }: {
-  href: string
-  icon: IconName
-  label: string
-  primary?: boolean
+  href: string;
+  icon: IconName;
+  label: string;
+  primary?: boolean;
 }) {
   return (
     <Link
       href={href}
       className={`inline-flex min-h-12 items-center gap-2 rounded-full px-5 text-sm font-semibold transition-all ${
         primary
-          ? 'bg-brand text-on-brand hover:bg-aqua'
-          : 'border border-brand bg-surface text-brand hover:bg-soft'
+          ? "bg-brand text-on-brand hover:bg-aqua"
+          : "border border-brand bg-surface text-brand hover:bg-soft"
       }`}
     >
       <Icon name={icon} className="h-5 w-5" />
       {label}
     </Link>
-  )
+  );
 }

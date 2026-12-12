@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
-import type { IconName } from '@/lib/ui/icons'
-import { Hero } from './Hero'
+import type { ReactNode } from "react";
+import type { IconName } from "@/lib/ui/icons";
+import { Hero } from "./Hero";
 
 /** The common frame of every portal page: the hero, then the page's own content. */
 export function PortalShell({
@@ -12,13 +12,13 @@ export function PortalShell({
   actions,
   children,
 }: {
-  icon: IconName
-  portalName: string
-  title: string
-  subtitle: string
-  sampleLabel?: string
-  actions?: ReactNode
-  children: ReactNode
+  icon: IconName;
+  portalName: string;
+  title: string;
+  subtitle: string;
+  sampleLabel?: string;
+  actions?: ReactNode;
+  children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-8">
@@ -32,5 +32,5 @@ export function PortalShell({
       />
       {children}
     </div>
-  )
+  );
 }

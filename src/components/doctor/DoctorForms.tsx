@@ -1,8 +1,8 @@
-'use client'
+"use client";
 
-import { useActionState, useState } from 'react'
-import { Button } from '@/components/ui/Button'
-import { SPECIALTIES } from '@/lib/doctor/apply'
+import { useActionState, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { SPECIALTIES } from "@/lib/doctor/apply";
 import {
   applyAsDoctor,
   decideDoctor,
@@ -10,35 +10,63 @@ import {
   type ApplyState,
   type DecisionState,
   type ProfileState,
-} from '@/lib/doctor/actions'
-import { BIO_MAX } from '@/lib/doctor/profile'
-import { decidePharmacistAction, decidePharmacyAction } from '@/lib/pharmacy/actions'
-import type { Dictionary } from '@/lib/i18n/dictionaries'
+} from "@/lib/doctor/actions";
+import { BIO_MAX } from "@/lib/doctor/profile";
+import {
+  decidePharmacistAction,
+  decidePharmacyAction,
+} from "@/lib/pharmacy/actions";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
 
-const field = 'min-h-12 w-full rounded-xl border border-field bg-ground px-3.5 text-base text-ink placeholder:text-muted'
-const check = 'mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-brand)]'
+const field =
+  "min-h-12 w-full rounded-xl border border-field bg-ground px-3.5 text-base text-ink placeholder:text-muted";
+const check = "mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-brand)]";
 
 function Message({ text }: { text: string | null }) {
   return (
-    <p role="alert" aria-live="polite" className="min-h-5 text-sm font-semibold text-danger">
+    <p
+      role="alert"
+      aria-live="polite"
+      className="min-h-5 text-sm font-semibold text-danger"
+    >
       {text}
     </p>
-  )
+  );
 }
 
-type Start = { specialty?: string; bmdc?: string; workplace?: string; languages?: string[] }
+type Start = {
+  specialty?: string;
+  bmdc?: string;
+  workplace?: string;
+  languages?: string[];
+};
 
 /** Specialty, BMDC number, workplace and languages. Used to join, and to send again after a "not approved". */
-export function DoctorJoinForm({ t, start = {} }: { t: Dictionary['joinDoctor']; start?: Start }) {
-  const [state, action, pending] = useActionState<ApplyState, FormData>(applyAsDoctor, { error: null })
-  const langs = start.languages ?? []
+export function DoctorJoinForm({
+  t,
+  start = {},
+}: {
+  t: Dictionary["joinDoctor"];
+  start?: Start;
+}) {
+  const [state, action, pending] = useActionState<ApplyState, FormData>(
+    applyAsDoctor,
+    { error: null },
+  );
+  const langs = start.languages ?? [];
   return (
     <form action={action} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <label htmlFor="specialty" className="text-sm font-semibold">
           {t.specialty}
         </label>
-        <select id="specialty" name="specialty" required defaultValue={start.specialty ?? ''} className={field}>
+        <select
+          id="specialty"
+          name="specialty"
+          required
+          defaultValue={start.specialty ?? ""}
+          className={field}
+        >
           <option value="" disabled>
             {t.chooseSpecialty}
           </option>
@@ -61,7 +89,7 @@ export function DoctorJoinForm({ t, start = {} }: { t: Dictionary['joinDoctor'];
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
-          defaultValue={start.bmdc ?? ''}
+          defaultValue={start.bmdc ?? ""}
           aria-describedby="bmdc-hint"
           className={field}
         />
@@ -79,7 +107,7 @@ export function DoctorJoinForm({ t, start = {} }: { t: Dictionary['joinDoctor'];
           required
           minLength={2}
           maxLength={120}
-          defaultValue={start.workplace ?? ''}
+          defaultValue={start.workplace ?? ""}
           className={field}
         />
       </div>
@@ -91,13 +119,19 @@ export function DoctorJoinForm({ t, start = {} }: { t: Dictionary['joinDoctor'];
               type="checkbox"
               name="languages"
               value="bn"
-              defaultChecked={langs.includes('bn') || langs.length === 0}
+              defaultChecked={langs.includes("bn") || langs.length === 0}
               className={check}
             />
             বাংলা
           </label>
           <label className="flex min-h-11 items-center gap-3 text-ink">
-            <input type="checkbox" name="languages" value="en" defaultChecked={langs.includes('en')} className={check} />
+            <input
+              type="checkbox"
+              name="languages"
+              value="en"
+              defaultChecked={langs.includes("en")}
+              className={check}
+            />
             English
           </label>
         </div>
@@ -107,32 +141,43 @@ export function DoctorJoinForm({ t, start = {} }: { t: Dictionary['joinDoctor'];
         {pending ? t.sending : t.submit}
       </Button>
     </form>
-  )
+  );
 }
 
-const DECIDE = { doctor: decideDoctor, pharmacist: decidePharmacistAction, pharmacy: decidePharmacyAction }
+const DECIDE = {
+  doctor: decideDoctor,
+  pharmacist: decidePharmacistAction,
+  pharmacy: decidePharmacyAction,
+};
 
 /** Approve, or Reject with a reason the doctor (or pharmacist, or pharmacy) will see. */
 export function DecisionForm({
   t,
   doctorId,
   current,
-  kind = 'doctor',
+  kind = "doctor",
 }: {
-  t: Dictionary['admin']
+  t: Dictionary["admin"];
   /** The id of whoever is being decided on: a doctor's or pharmacist's account, or a pharmacy. */
-  doctorId: string
-  current: 'pending' | 'approved' | 'rejected'
-  kind?: keyof typeof DECIDE
+  doctorId: string;
+  current: "pending" | "approved" | "rejected";
+  kind?: keyof typeof DECIDE;
 }) {
-  const [state, action, pending] = useActionState<DecisionState, FormData>(DECIDE[kind], { error: null })
-  const [open, setOpen] = useState(current === 'pending')
+  const [state, action, pending] = useActionState<DecisionState, FormData>(
+    DECIDE[kind],
+    { error: null },
+  );
+  const [open, setOpen] = useState(current === "pending");
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="min-h-11 self-start text-sm font-semibold text-brand hover:underline">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="min-h-11 self-start text-sm font-semibold text-brand hover:underline"
+      >
         {t.undo}
       </button>
-    )
+    );
   }
   return (
     <form action={action} className="flex flex-col gap-3">
@@ -141,23 +186,40 @@ export function DecisionForm({
         <label htmlFor={`reason-${doctorId}`} className="text-sm font-semibold">
           {t.reason}
         </label>
-        <textarea id={`reason-${doctorId}`} name="reason" maxLength={300} rows={2} className={`${field} py-2.5`} />
+        <textarea
+          id={`reason-${doctorId}`}
+          name="reason"
+          maxLength={300}
+          rows={2}
+          className={`${field} py-2.5`}
+        />
       </div>
       <Message text={state.error} />
       <div className="flex flex-wrap gap-3">
-        {current === 'approved' ? null : (
-          <Button type="submit" name="decision" value="approved" disabled={pending}>
+        {current === "approved" ? null : (
+          <Button
+            type="submit"
+            name="decision"
+            value="approved"
+            disabled={pending}
+          >
             ✅ {pending ? t.saving : t.approve}
           </Button>
         )}
-        {current === 'rejected' ? null : (
-          <Button type="submit" name="decision" value="rejected" variant="secondary" disabled={pending}>
+        {current === "rejected" ? null : (
+          <Button
+            type="submit"
+            name="decision"
+            value="rejected"
+            variant="secondary"
+            disabled={pending}
+          >
             ✖ {pending ? t.saving : t.reject}
           </Button>
         )}
       </div>
     </form>
-  )
+  );
 }
 
 /** The doctor's own profile: workplace, languages and a short "about me". Specialty and BMDC stay as checked. */
@@ -165,27 +227,50 @@ export function DoctorProfileForm({
   t,
   start,
 }: {
-  t: Dictionary['doctor']['profile']
-  start: { workplace: string; languages: string[]; bio: string | null }
+  t: Dictionary["doctor"]["profile"];
+  start: { workplace: string; languages: string[]; bio: string | null };
 }) {
-  const [state, action, pending] = useActionState<ProfileState, FormData>(updateDoctorProfile, { error: null, saved: false })
+  const [state, action, pending] = useActionState<ProfileState, FormData>(
+    updateDoctorProfile,
+    { error: null, saved: false },
+  );
   return (
     <form action={action} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <label htmlFor="workplace" className="text-sm font-semibold">
           {t.workplace}
         </label>
-        <input id="workplace" name="workplace" required minLength={2} maxLength={120} defaultValue={start.workplace} className={field} />
+        <input
+          id="workplace"
+          name="workplace"
+          required
+          minLength={2}
+          maxLength={120}
+          defaultValue={start.workplace}
+          className={field}
+        />
       </div>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-semibold">{t.languages}</legend>
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           <label className="flex min-h-11 items-center gap-3 text-ink">
-            <input type="checkbox" name="languages" value="bn" defaultChecked={start.languages.includes('bn')} className={check} />
+            <input
+              type="checkbox"
+              name="languages"
+              value="bn"
+              defaultChecked={start.languages.includes("bn")}
+              className={check}
+            />
             বাংলা
           </label>
           <label className="flex min-h-11 items-center gap-3 text-ink">
-            <input type="checkbox" name="languages" value="en" defaultChecked={start.languages.includes('en')} className={check} />
+            <input
+              type="checkbox"
+              name="languages"
+              value="en"
+              defaultChecked={start.languages.includes("en")}
+              className={check}
+            />
             English
           </label>
         </div>
@@ -199,7 +284,7 @@ export function DoctorProfileForm({
           name="bio"
           rows={4}
           maxLength={BIO_MAX}
-          defaultValue={start.bio ?? ''}
+          defaultValue={start.bio ?? ""}
           aria-describedby="bio-hint"
           className={`${field} py-2.5`}
         />
@@ -219,5 +304,5 @@ export function DoctorProfileForm({
         ) : null}
       </div>
     </form>
-  )
+  );
 }

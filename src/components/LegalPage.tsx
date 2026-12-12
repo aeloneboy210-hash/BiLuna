@@ -1,8 +1,16 @@
-import { Card } from '@/components/ui/Card'
-import type { LegalPage as Page } from '@/lib/legal/content'
+import { Card } from "@/components/ui/Card";
+import type { LegalPage as Page } from "@/lib/legal/content";
 
 /** The Privacy Policy or the Terms, in the site's language. */
-export function LegalPage({ page, updatedLabel, updated }: { page: Page; updatedLabel: string; updated: string }) {
+export function LegalPage({
+  page,
+  updatedLabel,
+  updated,
+}: {
+  page: Page;
+  updatedLabel: string;
+  updated: string;
+}) {
   return (
     <Card className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 sm:p-10">
       <div className="flex flex-col gap-2">
@@ -22,7 +30,9 @@ export function LegalPage({ page, updatedLabel, updated }: { page: Page; updated
           </ul>
         </section>
       ))}
-      <p className="border-t border-line pt-4 text-sm text-muted">{page.notLawyer}</p>
+      <p className="border-t border-line pt-4 text-sm text-muted">
+        {page.notLawyer}
+      </p>
     </Card>
-  )
+  );
 }

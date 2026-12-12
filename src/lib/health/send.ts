@@ -29,6 +29,11 @@ export type SendDeps = {
   loadProfile: () => Promise<string | null>
   ask: (history: ChatTurn[], lang: Lang, profile: string | null, attachment?: Attachment) => Promise<AskResult>
   logEvent: (kind: AiEventKind, lang?: Lang) => Promise<void>
+  /**
+   * The do-anything chat: a request one of BiLuna's features can do is answered by that feature, as a short line and
+   * a card. null (or no route) means the normal health chat answers.
+   */
+  route?: (words: string, lang: Lang) => Promise<string | null>
 }
 
 /**
@@ -67,6 +72,21 @@ export async function handleSend(
 
   const saved = await deps.addMessage(conversationId, 'patient', text, lang)
   if (!saved.ok) return { ok: false, error: saved.error, conversationId }
+
+  if (!file && deps.route) {
+    let routed: string | null = null
+    try {
+      routed = await deps.route(words, lang)
+    } catch {
+      routed = null
+    }
+    if (routed) {
+      const stored = await deps.addMessage(conversationId, 'biluna', routed, lang)
+      if (!stored.ok) return { ok: false, error: 'error', conversationId }
+      await log('reply', lang)
+      return { ok: true, conversationId, reply: { id: stored.id, body: routed, lang } }
+    }
+  }
 
   const [history, profile] = await Promise.all([deps.loadHistory(conversationId), deps.loadProfile()])
   if (profile) await log('profile_used')

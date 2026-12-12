@@ -45,6 +45,8 @@ import type { SendError, SendResult } from "@/lib/health/send";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Lang } from "@/lib/i18n/lang";
 import { useChatUI } from "@/components/frame/chat-ui";
+import { ChatCard } from "@/components/assistant/ChatCard";
+import { extractCard } from "@/lib/assistant/intent";
 
 /** A mouse or trackpad: a computer with a real keyboard, not a phone. */
 const hasKeyboard = () =>
@@ -170,6 +172,7 @@ export function ChatPanel({
   rx,
   heading,
   intro,
+  tAssistant,
 }: {
   conversationId: string | null;
   initial: Bubble[];
@@ -198,12 +201,16 @@ export function ChatPanel({
   /** The big greeting on an empty chat in the app frame. */
   heading?: string;
   intro?: string;
+  /** Words for the cards the do-anything chat shows; without them, cards are not drawn. */
+  tAssistant?: Dictionary["assistant"];
 }) {
   const router = useRouter();
   // In the patient app frame the 3D body opens in the side panel (from the top bar or the + menu) and the
   // top bar's "Share with a doctor" opens the summary; on the test page the chat keeps its own panels.
   const ui = useChatUI();
   const [plusOpen, setPlusOpen] = useState(false);
+  // Replies that arrived on this screen: only their cards offer "Add" or "Send", so an old card is never used twice.
+  const [fresh, setFresh] = useState<string[]>([]);
   // The language BiLuna replies in: the language of the patient's latest message (an old chat goes on in
   // its own language), then whatever they type. Only the replies follow it; the page, its buttons and the
   // emergency card stay in the language chosen under Settings.
@@ -343,6 +350,14 @@ export function ChatPanel({
         );
       }
       if (result.ok) {
+        setFresh((f) => [...f, result.reply.id]);
+        const arrived = extractCard(result.reply.body).card;
+        if (
+          arrived?.kind === "open" &&
+          arrived.feature === "body3d" &&
+          ui.inFrame
+        )
+          ui.setBodyOpen(true);
         setMessages((m) => [
           ...m,
           { id: result.reply.id, author: "biluna", body: result.reply.body },
@@ -514,7 +529,8 @@ export function ChatPanel({
                   </Fragment>
                 );
               }
-              const traced = extractTrace(m.body);
+              const carded = extractCard(m.body);
+              const traced = extractTrace(carded.text);
               const verified = extractChecked(traced.text);
               const cited = extractSources(verified.text);
               const tagged = extractBodyTag(cited.text);
@@ -541,6 +557,14 @@ export function ChatPanel({
                     >
                       <span className="sr-only">{t.biluna}: </span>
                       <ReplyText body={reply.text} />
+                      {carded.card && tAssistant ? (
+                        <ChatCard
+                          card={carded.card}
+                          t={tAssistant}
+                          lang={lang}
+                          live={!lab && fresh.includes(m.id)}
+                        />
+                      ) : null}
                       {cited.ids.length ? (
                         <SourceList
                           ids={cited.ids}

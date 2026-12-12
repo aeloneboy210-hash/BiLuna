@@ -1,16 +1,22 @@
-'use client'
+"use client";
 
-import { useRef } from 'react'
-import { Icon } from '@/components/ui/Icon'
-import type { Dictionary } from '@/lib/i18n/dictionaries'
-import { EmergencyCard } from './EmergencyCard'
+import { useRef } from "react";
+import { Icon } from "@/components/ui/Icon";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { EmergencyCard } from "./EmergencyCard";
 
 /**
  * The red Emergency button in the patient's top bar. It opens the emergency card at once: no typing and
  * no AI involved, so it works even when the chat or the model is down.
  */
-export function EmergencyButton({ label, t }: { label: string; t: Dictionary['health']['danger'] }) {
-  const ref = useRef<HTMLDialogElement>(null)
+export function EmergencyButton({
+  label,
+  t,
+}: {
+  label: string;
+  t: Dictionary["health"]["danger"];
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
   return (
     <>
       <button
@@ -26,7 +32,7 @@ export function EmergencyButton({ label, t }: { label: string; t: Dictionary['he
         ref={ref}
         aria-label={t.sosTitle}
         onClick={(e) => {
-          if (e.target === ref.current) ref.current?.close()
+          if (e.target === ref.current) ref.current?.close();
         }}
         className="m-auto w-[calc(100%-1.5rem)] max-w-lg rounded-3xl bg-surface p-3 backdrop:bg-ink/50 sm:p-4"
       >
@@ -42,5 +48,5 @@ export function EmergencyButton({ label, t }: { label: string; t: Dictionary['he
         </div>
       </dialog>
     </>
-  )
+  );
 }

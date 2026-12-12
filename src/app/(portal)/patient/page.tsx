@@ -114,6 +114,7 @@ export default async function PatientHome({
           tThread={dict.thread}
           replyLabels={replyLabels()}
           heading={tf.chatTitle}
+          tAssistant={dict.assistant}
           intro={tf.chatIntro}
         />
       ) : (
@@ -148,6 +149,7 @@ export default async function PatientHome({
             tThread={dict.thread}
             replyLabels={replyLabels()}
             heading={tf.chatTitle}
+            tAssistant={dict.assistant}
             intro={tf.chatIntro}
           />
         </div>
