@@ -239,7 +239,7 @@ export function ProfileForm({
           t.fields.conditions,
           shown?.conditions,
           200,
-          undefined,
+          m.placeholders.conditions,
           true,
         )}
         {text(
@@ -247,7 +247,7 @@ export function ProfileForm({
           t.fields.allergies,
           shown?.allergies,
           200,
-          undefined,
+          m.placeholders.allergies,
           true,
         )}
         {text(
@@ -255,7 +255,7 @@ export function ProfileForm({
           t.fields.medicines,
           shown?.medicines,
           200,
-          undefined,
+          m.placeholders.medicines,
           true,
         )}
         {text(
@@ -279,7 +279,7 @@ export function ProfileForm({
           m.fields.disabilities,
           shown?.disabilities,
           200,
-          undefined,
+          m.placeholders.disabilities,
           true,
         )}
         {text(
@@ -287,7 +287,7 @@ export function ProfileForm({
           m.fields.vaccinations,
           shown?.vaccinations,
           200,
-          undefined,
+          m.placeholders.vaccinations,
           true,
         )}
 
@@ -328,7 +328,7 @@ export function ProfileForm({
           m.fields.diet,
           shown?.diet,
           TEXT_FIELDS.diet,
-          undefined,
+          m.placeholders.diet,
           true,
         )}
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">

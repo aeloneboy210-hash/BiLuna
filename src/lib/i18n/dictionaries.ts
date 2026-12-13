@@ -507,7 +507,7 @@ const en = {
     chooseBlood: 'Choose…',
     nudge: { title: 'Tell BiLuna about you', text: 'Add your age, health history and daily habits, and switch on “use my profile”, so BiLuna’s answers fit you.', button: 'Complete my profile' },
     more: {
-      intro: 'The more BiLuna knows about you, the better its answers fit you. Fill in only what you want to; every answer is optional and only you can see it.',
+      intro: 'The more BiLuna knows about you, the better its answers fit you. Fill in only what you want to; every answer is optional and only you can see it. If something does not apply to you, leave it empty.',
       groups: { about: 'About you', history: 'Health history', life: 'Daily life' },
       fields: {
         sex: 'Sex',
@@ -531,7 +531,13 @@ const en = {
         district: 'e.g. Rangpur',
         occupation: 'e.g. rickshaw driver, student, garment worker',
         surgeries: 'e.g. appendix operation 2019',
-        familyHistory: 'e.g. father has diabetes',
+        familyHistory: 'e.g. father has diabetes, mother has high blood pressure',
+        conditions: 'e.g. diabetes, high blood pressure, asthma',
+        allergies: 'e.g. penicillin, dust, shrimp',
+        medicines: 'e.g. metformin 500 mg twice a day',
+        disabilities: 'e.g. weak eyesight, hard of hearing, uses a wheelchair',
+        vaccinations: 'e.g. COVID-19 (2 doses), hepatitis B',
+        diet: 'e.g. rice and fish, little vegetables, lots of sweets',
       },
       options: {
         sex: { female: 'Female', male: 'Male', other: 'Other' },
@@ -1784,7 +1790,7 @@ const bn: Dictionary = {
     chooseBlood: 'বেছে নিন…',
     nudge: { title: 'বিলুনাকে আপনার কথা বলুন', text: 'আপনার বয়স, স্বাস্থ্যের ইতিহাস ও প্রতিদিনের অভ্যাস যোগ করুন এবং “আমার প্রোফাইল ব্যবহার করুন” চালু করুন, যাতে বিলুনার উত্তর আপনার জন্য মানানসই হয়।', button: 'প্রোফাইল পূরণ করুন' },
     more: {
-      intro: 'বিলুনা আপনার সম্পর্কে যত বেশি জানবে, উত্তর তত বেশি আপনার জন্য মানানসই হবে। যতটুকু চান ততটুকুই পূরণ করুন; প্রতিটি প্রশ্ন ঐচ্ছিক এবং শুধু আপনি দেখতে পারবেন।',
+      intro: 'বিলুনা আপনার সম্পর্কে যত বেশি জানবে, উত্তর তত বেশি আপনার জন্য মানানসই হবে। যতটুকু চান ততটুকুই পূরণ করুন; প্রতিটি প্রশ্ন ঐচ্ছিক এবং শুধু আপনি দেখতে পারবেন। কোনো প্রশ্ন আপনার ক্ষেত্রে প্রযোজ্য না হলে খালি রাখুন।',
       groups: { about: 'আপনার সম্পর্কে', history: 'স্বাস্থ্যের ইতিহাস', life: 'প্রতিদিনের জীবন' },
       fields: {
         sex: 'লিঙ্গ',
@@ -1808,7 +1814,13 @@ const bn: Dictionary = {
         district: 'যেমন: রংপুর',
         occupation: 'যেমন: রিকশাচালক, শিক্ষার্থী, পোশাককর্মী',
         surgeries: 'যেমন: ২০১৯ সালে অ্যাপেন্ডিক্স অপারেশন',
-        familyHistory: 'যেমন: বাবার ডায়াবেটিস আছে',
+        familyHistory: 'যেমন: বাবার ডায়াবেটিস, মায়ের উচ্চ রক্তচাপ',
+        conditions: 'যেমন: ডায়াবেটিস, উচ্চ রক্তচাপ, হাঁপানি',
+        allergies: 'যেমন: পেনিসিলিন, ধুলা, চিংড়ি',
+        medicines: 'যেমন: মেটফরমিন ৫০০ মি.গ্রা. দিনে দুইবার',
+        disabilities: 'যেমন: চোখে কম দেখি, কানে কম শুনি, হুইলচেয়ার ব্যবহার করি',
+        vaccinations: 'যেমন: কোভিড-১৯ (২ ডোজ), হেপাটাইটিস বি',
+        diet: 'যেমন: ভাত-মাছ, সবজি কম, মিষ্টি বেশি',
       },
       options: {
         sex: { female: 'নারী', male: 'পুরুষ', other: 'অন্যান্য' },
