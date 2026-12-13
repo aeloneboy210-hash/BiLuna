@@ -3,6 +3,8 @@
  * General advice for everyone, based on common public-health guidance (WHO, DGHS Bangladesh):
  * no diagnosis, no medicine doses, nothing that replaces a doctor. Bangla uses আপনি.
  */
+import type { IconName } from "@/lib/ui/icons";
+
 export type TipCategory =
   | "water"
   | "food"
@@ -22,18 +24,18 @@ export type Tip = {
   bn: { title: string; text: string };
 };
 
-/** A picture for each kind of tip (no photos: they would not match every tip). */
-export const TIP_EMOJI: Record<TipCategory, string> = {
-  water: "💧",
-  food: "🥗",
-  move: "🚶",
-  sleep: "😴",
-  mind: "🧠",
-  hygiene: "🧼",
-  safety: "🦺",
-  habits: "🚭",
-  checkups: "🩺",
-  season: "🌦️",
+/** BiLuna's own line icon for each kind of tip, drawn in the brand blue. */
+export const TIP_ICON: Record<TipCategory, IconName> = {
+  water: "droplet",
+  food: "utensils",
+  move: "activity",
+  sleep: "moon",
+  mind: "brain",
+  hygiene: "sparkles",
+  safety: "shield",
+  habits: "pill",
+  checkups: "stethoscope",
+  season: "sun",
 };
 
 type Row = [TipCategory, string, string, string, string];

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { DoctorReply } from "@/components/consult/DoctorReply";
 import { buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { IconTile } from "@/components/ui/IconTile";
 import { Icon } from "@/components/ui/Icon";
 import { SampleTag } from "@/components/ui/SampleTag";
 import { requirePortal } from "@/lib/auth/require-portal";
@@ -15,7 +16,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { getDict } from "@/lib/i18n/server";
 import { MODULES, moduleHref, type ModuleId } from "@/lib/modules";
 import type { IconName } from "@/lib/ui/icons";
-import { TIP_EMOJI, tipForDate } from "@/lib/wellness/tips";
+import { TIP_ICON, tipForDate } from "@/lib/wellness/tips";
 
 export const metadata: Metadata = { title: "My dashboard" };
 
@@ -298,12 +299,7 @@ export default async function PatientPortal() {
           action={{ href: "/patient/tips", label: t.viewAll }}
         >
           <div className="flex items-center gap-4">
-            <span
-              aria-hidden="true"
-              className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-soft text-5xl"
-            >
-              {TIP_EMOJI[tip.cat]}
-            </span>
+            <IconTile name={TIP_ICON[tip.cat]} size="lg" />
             <div className="flex flex-col gap-1">
               <span className="text-xs font-semibold tracking-wide text-aqua uppercase">
                 {t.tipToday}
