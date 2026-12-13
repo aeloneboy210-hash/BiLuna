@@ -58,6 +58,7 @@ const en = {
     intro: 'Use any of these just by chatting with BiLuna, or open one on its own.',
     open: 'Open',
     soon: 'Coming soon',
+    underDev: 'Under development',
     back: 'Full chat',
     chatTitle: 'How can I help today?',
     chatIntro: 'Type how you feel, tap the body, or add a report. BiLuna picks the right tool for you.',
@@ -158,8 +159,8 @@ const en = {
   },
   moduleStatus: {
     working: 'Open',
-    comingNext: 'Coming next',
-    roadmap: 'On the roadmap',
+    comingNext: 'Under development',
+    roadmap: 'Under development',
   },
   signIn: {
     title: 'Sign in',
@@ -576,7 +577,7 @@ const en = {
     },
     mapTitle: 'All 35 parts of BiLuna Intelligence',
     mapIntro: 'From the BiLuna blueprint, marked honestly by how far each is built.',
-    status: { working: 'Working', demo: 'Coming in this demo', roadmap: 'Roadmap' },
+    status: { working: 'Working', demo: 'Under development', roadmap: 'Under development' },
     rulesTitle: 'Rules BiLuna always follows',
     rules: [
       'Never gives a diagnosis or names "the cause". It offers possibilities.',
@@ -849,9 +850,11 @@ const en = {
   },
   roadmap: {
     title: 'Roadmap',
-    intro: 'BiLuna has eight modules. This page shows which are working in the demo today and which come next.',
-    inDemo: 'Planned for this demo',
-    later: 'Planned for later',
+    intro: 'These parts of BiLuna are still being built. Everything else already works in BiLuna.',
+    inDemo: 'Coming soon',
+    later: 'Coming soon',
+    modules: 'Modules',
+    intelligence: 'BiLuna Intelligence',
   },
   setup: {
     title: 'Set up the demo accounts',
@@ -1342,6 +1345,7 @@ const bn: Dictionary = {
     intro: 'বিলুনার সাথে চ্যাট করেই এগুলোর যেকোনোটি ব্যবহার করতে পারেন, অথবা আলাদা করে একটি খুলতে পারেন।',
     open: 'খুলুন',
     soon: 'শীঘ্রই আসছে',
+    underDev: 'উন্নয়নাধীন',
     back: 'পূর্ণ চ্যাট',
     chatTitle: 'আজ কীভাবে সাহায্য করতে পারি?',
     chatIntro: 'কেমন লাগছে লিখুন, শরীরে ট্যাপ করুন, বা রিপোর্ট যোগ করুন। বিলুনা আপনার জন্য ঠিক টুলটি বেছে নেবে।',
@@ -1442,8 +1446,8 @@ const bn: Dictionary = {
   },
   moduleStatus: {
     working: 'খুলুন',
-    comingNext: 'শিগগিরই আসছে',
-    roadmap: 'রোডম্যাপে আছে',
+    comingNext: 'উন্নয়নাধীন',
+    roadmap: 'উন্নয়নাধীন',
   },
   signIn: {
     title: 'সাইন ইন',
@@ -1859,7 +1863,7 @@ const bn: Dictionary = {
     },
     mapTitle: 'বিলুনা ইন্টেলিজেন্সের ৩৫টি অংশ',
     mapIntro: 'বিলুনা ব্লুপ্রিন্ট থেকে, কোনটি কতটা তৈরি হয়েছে তা সততার সঙ্গে চিহ্নিত।',
-    status: { working: 'চালু আছে', demo: 'এই ডেমোতে আসছে', roadmap: 'রোডম্যাপ' },
+    status: { working: 'চালু আছে', demo: 'উন্নয়নাধীন', roadmap: 'উন্নয়নাধীন' },
     rulesTitle: 'বিলুনা যে নিয়ম সবসময় মানে',
     rules: [
       'কখনো রোগ নির্ণয় করে না বা "আসল কারণ" বলে না। সম্ভাবনা জানায়।',
@@ -2129,9 +2133,11 @@ const bn: Dictionary = {
   },
   roadmap: {
     title: 'রোডম্যাপ',
-    intro: 'বিলুনার আটটি মডিউল আছে। কোনগুলো আজ ডেমোতে চালু আর কোনগুলো পরে আসবে তা এই পাতায় দেখানো হয়েছে।',
-    inDemo: 'এই ডেমোর জন্য পরিকল্পিত',
-    later: 'পরের জন্য পরিকল্পিত',
+    intro: 'বিলুনার এই অংশগুলো এখনো তৈরি হচ্ছে। বাকি সবকিছু এখনই বিলুনায় চালু আছে।',
+    inDemo: 'শীঘ্রই আসছে',
+    later: 'শীঘ্রই আসছে',
+    modules: 'মডিউল',
+    intelligence: 'বিলুনা ইন্টেলিজেন্স',
   },
   setup: {
     title: 'ডেমো অ্যাকাউন্ট সেট আপ করুন',

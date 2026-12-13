@@ -45,7 +45,7 @@ export function FeatureGrid({
         <Link
           href={hrefFor(f)}
           className="block h-full rounded-2xl"
-          aria-label={`${words.title}${f.ready ? "" : ` (${t.soon})`}`}
+          aria-label={`${words.title}${f.ready ? "" : ` (${t.underDev})`}`}
         >
           <Card
             className={`flex h-full flex-col gap-3 p-4 sm:p-5 ${f.ready ? "feature-card" : "opacity-60"}`}
@@ -61,7 +61,7 @@ export function FeatureGrid({
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold tracking-wide uppercase ${f.ready ? "bg-soft text-brand" : "bg-[#fff4dc] text-warn"}`}
               >
-                {f.ready ? words.tag : t.soon}
+                {f.ready ? words.tag : t.underDev}
               </span>
             </div>
             <span className="font-display text-lg leading-snug font-semibold text-ink">
