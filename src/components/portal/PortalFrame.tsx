@@ -4,7 +4,6 @@ import { Suspense, type ReactNode } from "react";
 import { PatientFrame, type FrameLink } from "@/components/frame/PatientFrame";
 import type { ConversationSummary } from "@/lib/health/chat-store";
 import { SettingsMenu } from "@/components/SettingsMenu";
-import { EmergencyButton } from "@/components/health/EmergencyButton";
 import { Icon } from "@/components/ui/Icon";
 import type { Lang } from "@/lib/i18n/lang";
 import type { Session } from "@/lib/auth/session";
@@ -43,13 +42,28 @@ export function PortalFrame({
   conversations?: ConversationSummary[];
   children: ReactNode;
 }) {
-  // Patients get the chat-app frame: a slim rail that opens into a sidebar, and a top bar.
-  if (session.role === "patient") {
-    // The sidebar shows the dashboard and the Features page; the modules are opened from Features (or the chat).
-    const features: FrameLink[] = [
-      { href: "/patient/dashboard", icon: "home", label: dict.frame.dashboard },
-      { href: "/patient/features", icon: "sparkles", label: dict.frame.allFeatures },
-    ];
+  // Patients and doctors get the chat-app frame: a slim rail that opens into a sidebar, and a top bar.
+  if (session.role === "patient" || session.role === "doctor") {
+    // Patients: the dashboard and the Features page (the modules are opened from Features or the chat).
+    // Doctors: their portal and the roadmap; "My health" is the chat itself (new chat / past chats).
+    const features: FrameLink[] =
+      session.role === "patient"
+        ? [
+            {
+              href: "/patient/dashboard",
+              icon: "home",
+              label: dict.frame.dashboard,
+            },
+            {
+              href: "/patient/features",
+              icon: "sparkles",
+              label: dict.frame.allFeatures,
+            },
+          ]
+        : [
+            { href: "/doctor", icon: "home", label: dict.nav.doctorPortal },
+            { href: "/roadmap", icon: "map", label: dict.nav.roadmap },
+          ];
     return (
       <Suspense fallback={null}>
         <PatientFrame
@@ -140,12 +154,6 @@ export function PortalFrame({
           </label>
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            {session.role === "doctor" ? (
-              <EmergencyButton
-                label={dict.nav.emergency}
-                t={dict.health.danger}
-              />
-            ) : null}
             <SettingsMenu
               current={lang}
               t={dict.nav}

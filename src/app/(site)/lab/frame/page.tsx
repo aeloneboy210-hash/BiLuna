@@ -13,20 +13,39 @@ export const metadata: Metadata = {
 export const maxDuration = 300;
 
 /** Preview links only (404 on the live site): the patient app frame and chat, with no sign-in and nothing saved. */
-export default async function LabFramePage() {
+export default async function LabFramePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ role?: string }>;
+}) {
   if (!labAllowed()) notFound();
+  // ?role=doctor shows the doctor's version of the frame.
+  const doctor = (await searchParams).role === "doctor";
   const { dict, lang } = await getDict();
-  const features: FrameLink[] = [
-    { href: "/patient/dashboard", icon: "home", label: dict.frame.dashboard },
-    { href: "/patient/features", icon: "sparkles", label: dict.frame.allFeatures },
-  ];
+  const features: FrameLink[] = doctor
+    ? [
+        { href: "/doctor", icon: "home", label: dict.nav.doctorPortal },
+        { href: "/roadmap", icon: "map", label: dict.nav.roadmap },
+      ]
+    : [
+        {
+          href: "/patient/dashboard",
+          icon: "home",
+          label: dict.frame.dashboard,
+        },
+        {
+          href: "/patient/features",
+          icon: "sparkles",
+          label: dict.frame.allFeatures,
+        },
+      ];
   const now = new Date().toISOString();
   return (
     <div className="fixed inset-0 z-30 bg-white">
       <PatientFrame
         dict={dict}
         lang={lang}
-        displayName="Test Patient"
+        displayName={doctor ? "Test Doctor" : "Test Patient"}
         conversations={[
           {
             id: "00000000-0000-4000-8000-000000000001",

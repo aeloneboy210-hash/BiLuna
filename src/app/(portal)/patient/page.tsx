@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChatPanel } from "@/components/health/ChatPanel";
-import { ConversationList } from "@/components/health/ConversationList";
 import { Icon } from "@/components/ui/Icon";
 import { IconTile } from "@/components/ui/IconTile";
 import { requirePortal } from "@/lib/auth/require-portal";
@@ -96,72 +95,35 @@ export default async function PatientHome({
           </div>
         </div>
       ) : null}
-      {session.role === "patient" ? (
-        <ChatPanel
-          key={`${owned ?? "new"}-${tool ?? ""}`}
-          conversationId={owned}
-          initial={messages.map(({ id, author, body }) => ({
-            id,
-            author,
-            body,
-          }))}
-          feedback={feedback}
-          firstQuestion={owned ? "" : q}
-          startPanel={tool ? featurePanel(tool) : null}
-          rx={dict.medicine.rx}
-          t={dict.health}
-          lang={lang}
-          emergency={dict.common.emergency}
-          summary={owned ? await summaryForConversation(owned) : null}
-          doctors={await doctorsToShareWith().catch(() => [])}
-          isDemo={session.isDemo}
-          tSummary={dict.summary}
-          tReview={dict.review}
-          tSpecialties={dict.joinDoctor.specialties}
-          tThread={dict.thread}
-          replyLabels={replyLabels()}
-          heading={tf.chatTitle}
-          tAssistant={dict.assistant}
-          nudge={nudge}
-          intro={tf.chatIntro}
-        />
-      ) : (
-        // A doctor using BiLuna for their own health keeps the earlier layout, with past chats beside the chat.
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[17rem_1fr]">
-          <ConversationList
-            conversations={conversations}
-            activeId={owned}
-            t={dict.health}
-          />
-          <ChatPanel
-            key={`${owned ?? "new"}-${tool ?? ""}`}
-            conversationId={owned}
-            initial={messages.map(({ id, author, body }) => ({
-              id,
-              author,
-              body,
-            }))}
-            feedback={feedback}
-            firstQuestion={owned ? "" : q}
-            startPanel={tool ? featurePanel(tool) : null}
-            rx={dict.medicine.rx}
-            t={dict.health}
-            lang={lang}
-            emergency={dict.common.emergency}
-            summary={owned ? await summaryForConversation(owned) : null}
-            doctors={await doctorsToShareWith().catch(() => [])}
-            isDemo={session.isDemo}
-            tSummary={dict.summary}
-            tReview={dict.review}
-            tSpecialties={dict.joinDoctor.specialties}
-            tThread={dict.thread}
-            replyLabels={replyLabels()}
-            heading={tf.chatTitle}
-            tAssistant={dict.assistant}
-            intro={tf.chatIntro}
-          />
-        </div>
-      )}
+      {/* Patients and doctors (for their own health) get the same full-height chat. */}
+      <ChatPanel
+        key={`${owned ?? "new"}-${tool ?? ""}`}
+        conversationId={owned}
+        initial={messages.map(({ id, author, body }) => ({
+          id,
+          author,
+          body,
+        }))}
+        feedback={feedback}
+        firstQuestion={owned ? "" : q}
+        startPanel={tool ? featurePanel(tool) : null}
+        rx={dict.medicine.rx}
+        t={dict.health}
+        lang={lang}
+        emergency={dict.common.emergency}
+        summary={owned ? await summaryForConversation(owned) : null}
+        doctors={await doctorsToShareWith().catch(() => [])}
+        isDemo={session.isDemo}
+        tSummary={dict.summary}
+        tReview={dict.review}
+        tSpecialties={dict.joinDoctor.specialties}
+        tThread={dict.thread}
+        replyLabels={replyLabels()}
+        heading={tf.chatTitle}
+        tAssistant={dict.assistant}
+        nudge={session.role === "patient" ? nudge : null}
+        intro={tf.chatIntro}
+      />
     </div>
   );
 }
