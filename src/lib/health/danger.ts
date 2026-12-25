@@ -138,7 +138,18 @@ const RULES: [DangerKind, RegExp[]][] = [
     'poison',
     [/\bpoison/, /\boverdose/, /\btoo many (pills|tablets)\b/, /\bdrank (bleach|kerosene|pesticide)\b/, /বিষ খে/, /বেশি ওষুধ খে/, /কীটনাশক/,
       /\b(took|swallowed|ate|drank) \d+ (\w+ )?(pills|tablets)\b/, /\bswallowed (\w+ )?(poison|bleach|kerosene|battery)/, /\bbish khe/, /অনেক ?গুলো? (ঘুমের )?(ওষুধ|ট্যাবলেট) খে/,
-      /\b(tablet|trablet|pills?|ওষুধ|ট্যাবলেট)\b.{0,25}\b(kheyeche|khaiyeche|kheyechhe|khaise)\b/],
+      /\b(tablet|trablet|pills?|ওষুধ|ট্যাবলেট)\b.{0,25}\b(kheyeche|khaiyeche|kheyechhe|khaise)\b/,
+      // A child (or anyone) swallowing medicine, with no number: "my child swallowed tablets". "took" alone is not
+      // enough here, because "my child took the tablet after lunch" is ordinary.
+      /\b(child|baby|kid|toddler|infant|son|daughter|boy|girl|brother|sister)\b[^.\n]{0,30}\b(swallowed|ate|eaten|chewed)\b[^.\n]{0,25}\b(pills?|tablets?|capsules?|medicines?|medications?|meds)\b/,
+      /\b(took|taken|swallowed|ate|eaten|gulped)\b[^.\n]{0,15}\b(a lot of|lots of|loads of|so many|too many|many|several|a handful of|handful of)\b[^.\n]{0,12}\b(pills?|tablets?|capsules?|medicines?|medications?|meds)\b/,
+      /\b(took|taken|swallowed|ate|eaten)\b[^.\n]{0,15}\bthe (whole|entire) (strip|bottle|packet|box|pack)\b/,
+      /\b(took|taken|swallowed|gave|given|give)\b[^.\n]{0,25}\btoo much\b[^.\n]{0,20}\b(medicines?|medications?|meds|paracetamol|napa|tablets?|pills?|drugs?)\b/,
+      // Banglish and Bangla "kheye felse" (has eaten them), third person only: "kheye felechi" (I have taken it) is ordinary.
+      /\b(tablet|trablet|pills?|oshud?h?|ushud?h?|osud?h?|medicine)\b.{0,25}\b(khey?e|khaiy?a|khay?e) ?(fel(se|eche|echhe|ese)|phel(se|eche|echhe))\b/,
+      /\b(onek|besi|beshi)\b.{0,12}\b(tablet|trablet|pills?|oshud?h?|ushud?h?|osud?h?|medicine)\b.{0,20}\b(khey?e|khaiy?a|khay?e)/,
+      /(ওষুধ|ঔষধ|ট্যাবলেট|বড়ি)[^।\n]{0,25}খেয়ে ফেলে(ছে|ছেন)/,
+      /অনেক (গুলো? )?(ওষুধ|ঔষধ|ট্যাবলেট|বড়ি)[^।\n]{0,10}খে/],
   ],
   ['allergy', [/\bthroat (is )?(swell|closing|closing up)/, /\bswollen throat\b/, /\banaphyla/, /গলা ফুলে/, /\b(lips|tongue|face)( and (lips|tongue|face))? (is |are )?swell/, /জিভ ফুলে/, /ঠোঁট ফুলে/, /\bgola fule\b/]],
   ['snake', [/\bsnake ?bite\b/, /\bbitten by a snake\b/, /সাপে? কামড়/, /\bshap(e)? kamor\b/, /\bsnake (bit|bite|bitten)\b/, /সাপে কেটে/, /\bshap(e)? kete\b/]],
